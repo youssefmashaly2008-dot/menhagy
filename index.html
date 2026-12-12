@@ -1176,6 +1176,45 @@ a{transition:color .16s var(--ease),opacity .16s var(--ease)}
 .adm-chip{flex:1;padding:8px 6px;border-radius:10px;border:1px solid var(--line-2);background:transparent;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;transition:background .16s var(--ease),color .16s var(--ease)}
 .adm-chip.on{background:var(--accent);border-color:transparent;color:#fff;font-weight:600}
 .adm-chip:disabled{opacity:.5}
+/* admin ball + command bar */
+.aball{position:fixed;z-index:60;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  border:1px solid rgba(var(--tint),.20);color:#F2F4F8;cursor:pointer;touch-action:none;
+  background:radial-gradient(120% 120% at 30% 18%,rgba(255,255,255,.20),rgba(255,255,255,0) 58%),linear-gradient(160deg,#33406B,#11141D);
+  box-shadow:0 14px 30px -12px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.20);
+  transition:transform .2s var(--ease),box-shadow .2s var(--ease),opacity .18s var(--ease)}
+.aball svg{width:22px;height:22px;pointer-events:none}
+.aball::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:1px solid rgba(140,170,255,.30);pointer-events:none}
+.aball .adot{position:absolute;top:2px;inset-inline-end:2px;width:10px;height:10px;border-radius:50%;background:#5BD08A;box-shadow:0 0 0 2px rgba(10,11,13,.7)}
+.aball.nokey .adot{background:#E0A24A}
+.aball.drag{transition:none;transform:scale(1.08);box-shadow:0 20px 44px -14px rgba(0,0,0,.95)}
+.aball.hide{opacity:0;pointer-events:none;transform:scale(.6)}
+.abar{position:fixed;z-index:61;inset-inline:10px;bottom:12px;padding:12px;border-radius:18px;
+  border:1px solid var(--line-2);background:var(--surface);
+  box-shadow:0 30px 70px -30px rgba(0,0,0,.95);
+  display:flex;flex-direction:column;gap:9px;animation:abIn .18s var(--ease)}
+@keyframes abIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.abar[hidden]{display:none}
+.abar-h{display:flex;align-items:center;gap:8px}
+.abar-h b{font-size:13px;color:var(--ink)}
+.abar-tag{font-size:10px;padding:3px 7px;border-radius:999px;border:1px solid var(--line-2);color:var(--faint)}
+.abar-tag.model{color:#8FC7A2;border-color:rgba(91,208,138,.35)}
+.abar-x{margin-inline-start:auto;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font:inherit}
+.abar-in{display:flex;gap:6px;align-items:center}
+.abar-in input{flex:1;min-width:0;height:42px;padding:0 12px;border-radius:12px;border:1px solid var(--line-2);background:var(--bg);color:var(--ink);font:inherit;font-size:13.5px}
+.abar-in input:focus{outline:none;border-color:var(--accent)}
+.abar-go{width:42px;height:42px;flex:none;border-radius:12px;border:0;background:var(--accent);color:#fff;font:inherit;font-size:17px;cursor:pointer}
+.abar-go:disabled{opacity:.5}
+.abar-say{font-size:12px;line-height:1.65;color:var(--muted);min-height:0}
+.abar-act{display:flex;gap:6px;align-items:stretch}
+.abar-run{flex:1;display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-2);background:rgba(var(--tint),.05);color:var(--ink);font:inherit;font-size:12.5px;line-height:1.5;text-align:start;cursor:pointer}
+.abar-who{font-size:13px;color:var(--ink);unicode-bidi:plaintext;word-break:break-all;text-align:start}
+[dir="rtl"] .abar-who{text-align:right}
+.abar-meta{display:flex;align-items:center;gap:8px}
+.abar-tier{font-style:normal;padding:2px 8px;border-radius:7px;background:rgba(var(--tint),.11);font-size:11.5px;color:var(--ink)}
+.abar-run b{margin-inline-start:auto;flex:none;padding:6px 12px;border-radius:9px;background:var(--accent);color:#fff;font-size:12px;font-weight:600}
+.abar-drop{padding:0 12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--faint);font:inherit;font-size:12px;cursor:pointer}
+.abar-pick{display:flex;flex-direction:column;gap:5px}
+.abar-pick button{padding:8px 10px;border-radius:10px;border:1px solid var(--line-2);background:transparent;color:var(--muted);font:inherit;font-size:12px;text-align:start;cursor:pointer}
 .uname{display:flex;flex-direction:column;gap:8px}
 .uname-row{display:flex;gap:8px;align-items:stretch}
 .uname-row .set-input{flex:1;min-width:0}
@@ -4053,10 +4092,11 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '85dc0f';
+const BUILD_ID = 'd6aa53';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
+  admBall: null,
   depth: 'normal', defaultMode: 'ask', verifySci: false, given: true, strongModel: 'gemini-flash-latest', lang: 'ar', eq: 'typeset',
   sbUrl: '', sbKey: '',
   followSubject: true, langOverride: 'ar', langBy: { ar:'ar', en:'en', math:'ar', phy:'ar', chem:'ar' },
@@ -5097,6 +5137,425 @@ function setAdminPanel(){
 }
 
 /* ================= username: claimed on the server, one person per name ================= */
+
+/* ================= admin ball + command bar ================= */
+function abText(ar, en){ return langOf(SET.lang).rtl ? ar : en; }
+const AB = { accounts: null, last: null, busy: false, ball: null, bar: null, say: null, act: null, input: null, tag: null };
+
+function abTierLabel(t){
+  return t === 'admin' ? T('Admin') : t === 'subscriber' ? T('Subscriber') : T('User');
+}
+function abTiers(){ return [['user', T('User')], ['subscriber', T('Subscriber')], ['admin', T('Admin')]]; }
+
+function abDockTop(){
+  const d = document.getElementById('composer');
+  if(!d) return window.innerHeight - 90;
+  const r = d.getBoundingClientRect();
+  return r.top > 0 ? r.top : window.innerHeight - 90;
+}
+function abPlaceBall(){
+  const b = AB.ball;
+  if(!b) return;
+  const size = 52, pad = 12;
+  const p = SET.admBall && typeof SET.admBall === 'object' ? SET.admBall : { side: 'right', y: 0.94 };
+  const minY = 76;
+  const maxY = Math.max(minY + 20, abDockTop() - size - pad);
+  const y = Math.round(minY + (maxY - minY) * Math.min(1, Math.max(0, Number(p.y) || 0.5)));
+  b.style.top = y + 'px';
+  b.style.left = (p.side === 'left' ? pad : (window.innerWidth - size - pad)) + 'px';
+  b.style.right = 'auto';
+}
+function abSaveBall(side, y){
+  const size = 52, pad = 12, minY = 76;
+  const maxY = Math.max(minY + 20, abDockTop() - size - pad);
+  const f = maxY > minY ? (y - minY) / (maxY - minY) : 0.5;
+  SET.admBall = { side: side, y: Math.min(1, Math.max(0, f)) };
+  setSave();
+}
+function abBallSync(){
+  const want = state.role === 'admin';
+  if(!want){ if(AB.ball) AB.ball.classList.add('hide'); return; }
+  if(!AB.ball) abMount();
+  if(AB.ball){
+    AB.ball.classList.remove('hide');
+    AB.ball.classList.toggle('nokey', !String(state.key || '').trim());
+    abPlaceBall();
+  }
+}
+function abMount(){
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'aball';
+  b.setAttribute('aria-label', T('Admin panel'));
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M12 3l7 3v5.5c0 4.2-2.9 7.6-7 9.5-4.1-1.9-7-5.3-7-9.5V6l7-3z"/><path d="M9 12l2 2 4-4.5"/></svg>'
+    + '<span class="adot" aria-hidden="true"></span>';
+  document.body.appendChild(b);
+  AB.ball = b;
+  let down = null, moved = false;
+  b.addEventListener('pointerdown', (e) => {
+    down = { x: e.clientX, y: e.clientY, top: b.offsetTop, left: b.offsetLeft };
+    moved = false;
+    b.classList.add('drag');
+    try{ b.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  b.addEventListener('pointermove', (e) => {
+    if(!down) return;
+    const dx = e.clientX - down.x, dy = e.clientY - down.y;
+    if(Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
+    if(!moved) return;
+    const size = 52, pad = 12;
+    const minY = 76, maxY = Math.max(minY + 20, abDockTop() - size - pad);
+    const y = Math.min(maxY, Math.max(minY, down.top + dy));
+    const x = Math.min(window.innerWidth - size - pad, Math.max(pad, down.left + dx));
+    b.style.top = y + 'px';
+    b.style.left = x + 'px';
+  });
+  const end = () => {
+    if(!down) return;
+    const y = b.offsetTop, x = b.offsetLeft;
+    down = null;
+    b.classList.remove('drag');
+    if(!moved){ abBarToggle(); return; }
+    const side = (x + 26) < window.innerWidth / 2 ? 'left' : 'right';
+    abSaveBall(side, y);
+    b.style.transition = 'left .22s var(--ease)';
+    abPlaceBall();
+    setTimeout(() => { b.style.transition = ''; }, 240);
+  };
+  let lastEnd = 0;
+  const end2 = () => { lastEnd = Date.now(); end(); };
+  b.addEventListener('pointerup', end2);
+  b.addEventListener('pointercancel', () => { down = null; b.classList.remove('drag'); });
+  b.addEventListener('click', (e) => { e.preventDefault(); if(Date.now() - lastEnd > 400) abBarToggle(); });
+  window.addEventListener('resize', () => { abPlaceBall(); abPlaceBar(); });
+  if(window.visualViewport) window.visualViewport.addEventListener('resize', () => { abPlaceBall(); abPlaceBar(); });
+}
+function abPlaceBar(){
+  const bar = AB.bar;
+  if(!bar || bar.hidden) return;
+  const top = abDockTop();
+  const h = bar.offsetHeight || 150;
+  const bottom = Math.max(12, window.innerHeight - top + 10);
+  bar.style.bottom = bottom + 'px';
+  if(h + bottom > window.innerHeight - 40) bar.style.maxHeight = (window.innerHeight - bottom - 40) + 'px';
+}
+function abBarToggle(){
+  if(AB.bar && !AB.bar.hidden){ abClose(); return; }
+  abOpen();
+}
+function abClose(){
+  if(AB.bar) AB.bar.hidden = true;
+  try{ abBallSync(); }catch(e){}
+}
+
+function abSay(text, cls){
+  if(!AB.say) return;
+  AB.say.textContent = text || '';
+  AB.say.style.color = cls === 'bad' ? 'var(--danger)' : cls === 'ok' ? 'var(--ink)' : 'var(--muted)';
+}
+function abTag(text, model){
+  if(!AB.tag) return;
+  AB.tag.textContent = text;
+  AB.tag.className = 'abar-tag' + (model ? ' model' : '');
+}
+function abAction(email, tier, run){
+  if(!AB.act) return;
+  AB.act.innerHTML = '';
+  AB.act.hidden = false;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'abar-run';
+  const who = document.createElement('span');
+  who.className = 'abar-who';
+  who.dir = 'ltr';
+  who.textContent = email;
+  const meta = document.createElement('span');
+  meta.className = 'abar-meta';
+  const chip = document.createElement('i');
+  chip.className = 'abar-tier';
+  chip.textContent = abTierLabel(tier);
+  const go = document.createElement('b');
+  go.textContent = abText('نفّذ', 'Run');
+  meta.appendChild(chip); meta.appendChild(go);
+  b.appendChild(who);
+  b.appendChild(meta);
+  b.addEventListener('click', () => { AB.act.hidden = true; run(); });
+  const drop = document.createElement('button');
+  drop.type = 'button';
+  drop.className = 'abar-drop';
+  drop.textContent = abText('تجاهل', 'Dismiss');
+  drop.addEventListener('click', () => { AB.act.hidden = true; });
+  AB.act.appendChild(b);
+  AB.act.appendChild(drop);
+}
+function abChoices(emails, run){
+  if(!AB.act) return;
+  AB.act.innerHTML = '';
+  AB.act.hidden = false;
+  const wrap = document.createElement('div');
+  wrap.className = 'abar-pick';
+  for(const em of emails){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = em;
+    b.dir = 'ltr';
+    b.addEventListener('click', () => { AB.act.hidden = true; run(em); });
+    wrap.appendChild(b);
+  }
+  AB.act.appendChild(wrap);
+}
+function abOpen(){
+  if(!AB.bar) abBuildBar();
+  AB.bar.hidden = false;
+  if(AB.ball) AB.ball.classList.add('hide');
+  abPlaceBar();
+  abTag(String(state.key || '').trim() ? abText('بالموديل', 'model') : abText('من غير الموديل', 'no model'), !!String(state.key || '').trim());
+  if(!AB.accounts) abLoadAccounts();
+  setTimeout(() => { try{ AB.input.focus(); }catch(e){} abPlaceBar(); }, 60);
+}
+function abBuildBar(){
+  const bar = document.createElement('div');
+  bar.className = 'abar';
+  bar.id = 'abar';
+  bar.hidden = true;
+  bar.setAttribute('dir', langOf(SET.lang).rtl ? 'rtl' : 'ltr');
+  const h = document.createElement('div');
+  h.className = 'abar-h';
+  const t = document.createElement('b');
+  t.textContent = T('Admin panel');
+  const tag = document.createElement('span');
+  tag.className = 'abar-tag';
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'abar-x';
+  x.textContent = '×';
+  x.setAttribute('aria-label', abText('إغلاق', 'Close'));
+  x.addEventListener('click', abClose);
+  h.appendChild(t); h.appendChild(tag); h.appendChild(x);
+  const form = document.createElement('form');
+  form.className = 'abar-in';
+  const inp = document.createElement('input');
+  inp.type = 'text';
+  inp.id = 'abarInput';
+  inp.placeholder = abText('اكتب اللي عايزه: ادّي يوسف باقة مشترك', 'Say what you want: give yousef the subscriber plan');
+  const go = document.createElement('button');
+  go.type = 'submit';
+  go.className = 'abar-go';
+  go.textContent = '↑';
+  go.setAttribute('aria-label', abText('نفّذ الجملة', 'Run the sentence'));
+  form.appendChild(inp); form.appendChild(go);
+  const say = document.createElement('div');
+  say.className = 'abar-say';
+  const act = document.createElement('div');
+  act.className = 'abar-act';
+  act.hidden = true;
+  bar.appendChild(h); bar.appendChild(form); bar.appendChild(say); bar.appendChild(act);
+  document.body.appendChild(bar);
+  AB.bar = bar; AB.tag = tag; AB.say = say; AB.act = act; AB.input = inp;
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const s = String(inp.value || '').trim();
+    if(!s || AB.busy) return;
+    inp.value = '';
+    abRun(s);
+  });
+  window.addEventListener('resize', abPlaceBar);
+}
+
+function abLoadAccountsP(){
+  return new Promise((resolve) => {
+    const base = sbBase();
+    if(!base || !SET.sbKey){ abSay(abText('وصّل مشروع Supabase الأول من الاتصال.', 'Connect your Supabase project first, in Connection.'), 'bad'); resolve(null); return; }
+    const a = acctGet();
+    if(!a || !a.token){ abSay(abText('سجّل الدخول الأول، الحسابات على السيرفر.', 'Sign in first. The accounts live on the server.'), 'bad'); resolve(null); return; }
+    abSay(abText('بقرا الحسابات…', 'Reading the accounts…'));
+    fetch(base + '/rest/v1/profiles?select=id,email,full_name,tier&order=email.asc', { headers: sbHeaders() })
+      .then(async r => {
+        const txt = await r.text();
+        let rows = null;
+        try{ rows = JSON.parse(txt); }catch(e){}
+        if(!r.ok){
+          abSay(abText('Supabase رفض ({s}).', 'Supabase refused ({s}).').replace('{s}', r.status) + (txt ? ' ' + txt.slice(0, 100) : ''), 'bad');
+          resolve(null); return;
+        }
+        const list = Array.isArray(rows) ? rows : [];
+        const mine = list.filter(x => x.id === acctUid())[0];
+        if(!mine || mine.tier !== 'admin'){
+          abSay(abText('الحساب ده مش مشرف، فمش هيقدر يغيّر حساب حد.', 'This account is not an admin, so it cannot change anyone tier.'), 'bad');
+          resolve(null); return;
+        }
+        AB.accounts = list;
+        abSay(abText('{n} حساب. اكتب اللي عايزه.', '{n} accounts. Say what you want.').replace('{n}', list.length));
+        resolve(list);
+      })
+      .catch(e => {
+        abSay(abText('مش قادر أوصل Supabase.', 'Could not reach Supabase.') + (e && e.message ? ' ' + e.message : ''), 'bad');
+        resolve(null);
+      });
+  });
+}
+function abLoadAccounts(cb){ abLoadAccountsP().then(cb || function(){}); }
+
+function abValidate(obj, list){
+  if(!obj || typeof obj !== 'object') return { action: 'unknown', why: '' };
+  const act = String(obj.action || '').toLowerCase();
+  if(act === 'ambiguous'){
+    const emails = (Array.isArray(obj.emails) ? obj.emails : []).filter(e => list.some(a => a.email === e));
+    const at = String(obj.tier || '').trim();
+    const okTier = ['user', 'subscriber', 'admin'].indexOf(at) >= 0 ? at : '';
+    if(emails.length > 1) return { action: 'ambiguous', emails: emails, tier: okTier, why: obj.why || '' };
+    return { action: 'unknown', why: obj.why || '' };
+  }
+  if(act !== 'set_tier') return { action: 'unknown', why: obj.why || '' };
+  const email = String(obj.email || '').trim();
+  const tier = String(obj.tier || '').trim();
+  const row = list.filter(a => String(a.email).toLowerCase() === email.toLowerCase())[0];
+  if(!row) return { action: 'unknown', why: obj.why || '' };
+  if(['user', 'subscriber', 'admin'].indexOf(tier) < 0) return { action: 'unknown', why: obj.why || '' };
+  return { action: 'set_tier', email: row.email, tier: tier, why: obj.why || '' };
+}
+
+async function abModelParse(sentence, list){
+  const key = String(state.key || '').trim();
+  const rows = list.map(a => '- ' + a.email + ' | ' + (a.full_name || '-') + ' | ' + (a.tier || 'user')).join('\n');
+  const head = [
+    abText('انت بتترجم جملة من مشرف التطبيق لعملية واحدة على الحسابات.', 'You turn one sentence from the app admin into one operation on the accounts.'),
+    abText('العملية الوحيدة المسموحة: تغيير نوع حساب واحد (tier).', 'The only allowed operation: change one account tier.'),
+    abText('الأنواع: user (مستخدم عادي), subscriber (مشترك مدفوع), admin (مشرف).', 'Tiers: user, subscriber, admin.'),
+    abText('الحسابات المتاحة (الإيميل زي ما هو بالظبط):', 'The accounts (emails exactly as written):'),
+    rows,
+    '',
+    abText('رد بـ JSON بس، من غير أي كلام تاني، بالشكل ده:', 'Answer with JSON only, no other text, in this shape:'),
+    '{"action":"set_tier","email":"<email from the list>","tier":"user|subscriber|admin","why":"<short reason>"}',
+    '{"action":"ambiguous","emails":["<a>","<b>"],"tier":"user|subscriber|admin","why":"<short reason>"}',
+    abText('أو لو الجملة مش واضحة: {"action":"unknown","why":"<بالعربي: مش فاهم ايه>"}', 'Or if the sentence is unclear: {"action":"unknown","why":"<why>"}'),
+    abText('أو لو الاسم ينطبق على أكتر من حساب: {"action":"ambiguous","emails":["<a>","<b>"],"why":"<بالعربي>"}', 'Or if the name matches more than one account: {"action":"ambiguous","emails":["<a>","<b>"],"why":"<why>"}'),
+    abText('متخمنش. لو مش متأكد من الحساب رد unknown. مفيش عمليات تانية خالص.', 'Do not guess. If you are not sure which account, answer unknown. No other operations exist.')
+  ].join('\n');
+  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-goog-api-key': key },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: head + '\n\n' + abText('الجملة:', 'Sentence:') + '\n' + sentence }] }],
+      generationConfig: { temperature: 0.1, responseMimeType: 'application/json', maxOutputTokens: 240 }
+    })
+  });
+  if(!res.ok){
+    let d = '';
+    try{ const j = await res.json(); d = (j && j.error && (j.error.message || j.error.status)) || ''; }catch(e){}
+    throw new Error('Google ' + res.status + (d ? ' · ' + String(d).slice(0, 80) : ''));
+  }
+  const j = await res.json();
+  const parts = ((((j.candidates || [])[0] || {}).content || {}).parts) || [];
+  const txt = parts.map(p => p.text || '').join('');
+  const clean = String(txt).replace(/```json/gi, '').replace(/```/g, '').trim();
+  let obj = null;
+  try{ obj = JSON.parse(clean); }catch(e){ obj = null; }
+  return abValidate(obj, list);
+}
+
+function abLocalParse(sentence, list){
+  const s = ' ' + String(sentence || '').toLowerCase().replace(/[،,.!?؟]/g, ' ') + ' ';
+  let tier = '';
+  if(/(^|\s)(مشرف|ادمن|أدمن|admin|supervisor)/.test(s)) tier = 'admin';
+  else if(/(^|\s)(مشترك|اشتراك|إشتراك|subscriber|subscription|paid)/.test(s)) tier = 'subscriber';
+  else if(/(^|\s)(مستخدم عادي|عادي|user|free|مجان|ببلاش)/.test(s)) tier = 'user';
+  if(!tier) return { action: 'unknown', why: abText('مش فاهم نوع الحساب. قول: مستخدم، مشترك، أو مشرف.', 'I could not tell the tier. Say user, subscriber or admin.') };
+  const words = s.split(/\s+/).filter(w => w.length > 2);
+  let hit = list.filter(a => s.indexOf(String(a.email).toLowerCase()) > -1).map(a => a.email);
+  if(!hit.length){
+    hit = list.filter(a => a.full_name && s.indexOf(String(a.full_name).toLowerCase()) > -1).map(a => a.email);
+  }
+  if(!hit.length){
+    hit = list.filter(a => words.some(w => {
+      const em = String(a.email).toLowerCase(), nm = String(a.full_name || '').toLowerCase();
+      return em.indexOf(w) > -1 || (nm && nm.indexOf(w) > -1);
+    })).map(a => a.email);
+  }
+  if(hit.length > 1) return { action: 'ambiguous', emails: hit, why: abText('الاسم ده ينطبق على أكتر من حساب.', 'That name matches more than one account.') };
+  if(!hit.length) return { action: 'unknown', why: abText('مش لاقي الحساب ده. اكتب الإيميل أو الاسم زي ما هو في القايمة.', 'I could not find that account. Use the email or the name as it appears in the list.') };
+  return { action: 'set_tier', email: hit[0], tier: tier, why: '' };
+}
+
+function abPresent(p, list){
+  if(!AB.act) return;
+  AB.act.hidden = true;
+  if(!p || p.action === 'unknown'){
+    abSay((p && p.why) ? p.why : abText('مش فاهم الجملة. جرّب: ادّي <الإيميل> باقة مشترك.', 'I did not understand. Try: give <email> the subscriber plan.'), 'bad');
+    return;
+  }
+  if(p.action === 'ambiguous'){
+    abSay((p.why || abText('الاسم ده ينطبق على أكتر من حساب. اختار واحد.', 'That name matches more than one account. Pick one.')));
+    abChoices(p.emails, (em) => {
+      if(p.tier){ abPresent({ action: 'set_tier', email: em, tier: p.tier }, list); return; }
+      abSay(em + ' · ' + abText('اكتب الباقة كمان: مستخدم، مشترك، أو مشرف.', 'now say the tier: user, subscriber or admin.'), 'bad');
+      if(AB.input){ AB.input.value = em + ' '; AB.input.focus(); }
+    });
+    return;
+  }
+  abSay((p.why ? p.why + ' · ' : '') + abText('دوس نفّذ.', 'Tap Run.'), 'ok');
+  abAction(p.email, p.tier, () => abApplyTier(p.email, p.tier));
+}
+function abTierFromLast(){ return (AB.last && AB.last.tier) || ''; }
+async function abRun(sentence){
+  if(AB.busy) return;
+  AB.busy = true;
+  AB.sentence = sentence;
+  if(AB.act) AB.act.hidden = true;
+  abSay(abText('بقرا الجملة…', 'Reading the sentence…'));
+  let list = AB.accounts;
+  if(!list || !list.length) list = await abLoadAccountsP();
+  if(!list || !list.length){ AB.busy = false; return; }
+  const key = String(state.key || '').trim();
+  let parsed = null, mode = 'local', note = '';
+  if(key){
+    try{
+      parsed = await abModelParse(sentence, list);
+      if(parsed) mode = 'model';
+    }catch(e){
+      note = (e && e.message) ? e.message : '';
+    }
+  }
+  if(!parsed || parsed.action === 'unknown'){
+    const local = abLocalParse(sentence, list);
+    if(local.action !== 'unknown' || !parsed) parsed = local;
+  }
+  if(parsed && parsed.action === 'set_tier') AB.last = parsed;
+  abTag(mode === 'model' ? abText('بالموديل', 'model') : abText('من غير الموديل', 'no model'), mode === 'model');
+  if(note && mode !== 'model'){
+    abSay(abText('الموديل مش راضي يرد ({m}). بفهم الجملة بكلمات مفتاحية دلوقتي.', 'The model did not answer ({m}). I am reading the sentence by keywords for now.').replace('{m}', note));
+  }
+  abPresent(parsed, list);
+  AB.busy = false;
+}
+function abApplyTier(email, tier){
+  const base = sbBase();
+  const row = (AB.accounts || []).filter(a => a.email === email)[0];
+  if(!base || !row){ abSay(abText('مش لاقي الحساب ده في القايمة.', 'That account is not in the list.'), 'bad'); return; }
+  abSay(abText('بكتب على السيرفر…', 'Saving on the server…'));
+  fetch(base + '/rest/v1/profiles?id=eq.' + encodeURIComponent(row.id), {
+    method: 'PATCH',
+    headers: sbHeaders({ Prefer: 'return=representation' }),
+    body: JSON.stringify({ tier: tier })
+  }).then(async r => {
+    const txt = await r.text();
+    if(!r.ok){
+      abSay(abText('Supabase رفض ({s}).', 'Supabase refused ({s}).').replace('{s}', r.status) + (txt ? ' ' + txt.slice(0, 100) : ''), 'bad');
+      return;
+    }
+    row.tier = tier;
+    abSay(email + ' ' + abText('بقى', 'is now') + ' ' + abTierLabel(tier) + '.', 'ok');
+    const panel = document.querySelector('.adm-list');
+    if(panel && typeof setOpen === 'function'){
+      const sec = document.getElementById('view-settings');
+      if(sec && sec.classList.contains('on') && (sec.dataset.sec === 'adminpanel')) setOpen('adminpanel');
+    }
+  }).catch(e => {
+    abSay(abText('مش قادر أوصل Supabase.', 'Could not reach Supabase.') + (e && e.message ? ' ' + e.message : ''), 'bad');
+  });
+}
+
 function setUsernameControl(){
   const wrap = document.createElement('div');
   wrap.className = 'uname';
@@ -6084,6 +6543,7 @@ function syncAccountFacts(done){
       const row = (Array.isArray(rows) && rows.length) ? rows[0] : null;
       if(row && row.tier){
         state.role = row.tier;
+        try{ abBallSync(); }catch(e){}
         try{ localStorage.setItem('menhagy.role.v1', row.tier); }catch(e){}
       }
     }).catch(() => {});
@@ -6751,6 +7211,7 @@ if(window.visualViewport){
 })();
 const cameBackFromAuth = authReturn();
 if(acctGet() && acctGet().token) syncAccountFacts();
+try{ abBallSync(); }catch(e){}
 state.exhausted = Number(localStorage.getItem('menhagy.exhausted.v1') || 0) || 0;
 applyI18n(document.body);
 watchI18n();
