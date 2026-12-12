@@ -4117,7 +4117,9 @@ async function callGemini(body, onDelta){
   /* With no key on the phone the answer comes from our own function, which holds
      the key as a project secret and checks the caller's session first. */
   const acctNow = (typeof acctGet === 'function') ? acctGet() : null;
-  const viaServer = !state.key;
+  /* v71: every signed-in request goes through our function, so the daily cap is always
+     enforced. The key on the phone stays only as a fallback for a signed-out device. */
+  const viaServer = !!(acctNow && acctNow.token) || !state.key;
   const target = viaServer ? askUrl() : apiUrl();
   const head = viaServer
     ? { 'Content-Type': 'application/json', apikey: String(SET.sbKey || ''), Authorization: 'Bearer ' + String((acctNow && acctNow.token) || '') }
@@ -4919,7 +4921,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '8278ac';
+const BUILD_ID = 'dc930d';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
