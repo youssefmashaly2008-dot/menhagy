@@ -4607,7 +4607,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '45852a';
+const BUILD_ID = 'd83baa';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -5490,6 +5490,9 @@ const DICT_V46 = {
     'The link has expired. Ask for a new one.': 'اللينك انتهى. اطلب واحد جديد.',
     'Use at least 8 characters, with a capital, a small letter, a number and a symbol, or 14 characters or more.': 'استخدم ٨ حروف على الأقل، فيهم حرف كبير وحرف صغير ورقم ورمز، أو ١٤ حرف وأكثر.',
     'The answer stopped early: the rest did not come back. Tap Send again if you need the rest.': 'الإجابة وقفت بدري: الباقي مجاش. دوس إرسال تاني لو محتاج الباقي.',
+    'Open My account': 'افتح حسابي',
+    'Your date of birth': 'تاريخ ميلادك',
+    'The server has no place for the date of birth yet. The site owner has to add the column once, then this saves.': 'السيرفر لسه مفيهوش خانة لتاريخ الميلاد. صاحب الموقع لازم يضيف العمود مرة واحدة، وبعدها ده هيتحفظ.',
     'Password': 'كلمة السر',
     'Change it here. Your current password is asked first, and nothing changes if it is wrong.': 'غيّرها من هنا. بنسألك على كلمة السر الحالية الأول، ولو غلط مش هيتغير حاجة.',
     'Sign in first, then you can change the password here.': 'سجّل دخول الأول، وبعدها تقدر تغيّر كلمة السر من هنا.',
@@ -6715,7 +6718,12 @@ function birthBlock(){
         method: 'PATCH', headers: sbHeaders({ Prefer: 'return=representation' }),
         body: JSON.stringify({ birth_date: dv })
       }).then(async r => {
-        note.textContent = r.ok ? T('Saved.') : T('Could not save it yet.');
+        if(r.ok){ note.textContent = T('Saved.'); return; }
+        let why = '';
+        try{ why = await r.text(); }catch(e){}
+        note.textContent = /PGRST204|column|schema/i.test(why)
+          ? T('The server has no place for the date of birth yet. The site owner has to add the column once, then this saves.')
+          : T('Could not save it yet.');
       }).catch(() => { note.textContent = T('Could not reach the server.'); });
     });
   }
@@ -9379,7 +9387,8 @@ function authPanel(onChange){
           if(onChange) onChange();
         };
         const hdrs = { apikey: String(SET.sbKey || ''), Authorization: 'Bearer ' + String(j.access_token || '') };
-        fetch(sbBase() + '/rest/v1/profiles?select=name&id=eq.' + encodeURIComponent(uid2), { headers: hdrs })
+        /* the username lives in the usernames table, keyed by user_id; profiles has no name column */
+        fetch(sbBase() + '/rest/v1/usernames?select=name&user_id=eq.' + encodeURIComponent(uid2), { headers: hdrs })
           .then(function(r){ return r.ok ? r.json() : null; })
           .then(function(rows){ const row = (Array.isArray(rows) && rows[0]) ? rows[0] : null; finish(!!(row && row.name), row && row.name); })
           .catch(function(){ finish(false, ''); });
@@ -9518,6 +9527,14 @@ function acctBlock(standalone){
         AUTH_NOTE = '';
         wrap.appendChild(n);
       }
+      /* the date of birth lives on the screen that asks him to add it */
+      try{ wrap.appendChild(birthBlock()); }catch(e){}
+      const toAcct = document.createElement('button');
+      toAcct.type = 'button';
+      toAcct.className = 'acct-swap';
+      toAcct.textContent = T('Open My account');
+      toAcct.addEventListener('click', () => { try{ openSettings(); setOpen('account'); }catch(e){} });
+      wrap.appendChild(toAcct);
       const out = document.createElement('button');
       out.type = 'button'; out.className = 'glass-btn'; out.textContent = T('Sign out');
       out.addEventListener('click', askConfirm);
