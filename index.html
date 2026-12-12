@@ -324,7 +324,7 @@ html[dir="rtl"] .tabs{
 .sheet-scrim{position:absolute;inset:0;background:var(--scrim)}
 /* v67: the + sheet's dim is driven frame by frame with the sheet, so it can never
    arrive before it. Every other sheet keeps the plain scrim. */
-#plusSheet .sheet-scrim{opacity:0}
+#plusSheet .sheet-scrim{opacity:0;will-change:opacity}
 .sheet-plus{padding-top:4px}
 .plus-row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 10px;border:0;border-radius:14px;background:transparent;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
 .plus-row:active{background:color-mix(in srgb, var(--accent) 14%, transparent)}
@@ -411,6 +411,8 @@ html[data-palette="light"] .plus-row .pr-ico svg{
     var(--lift);
   touch-action:none;
   will-change:transform;
+  transform:translateZ(0);
+  contain:paint;
 }
 /* the specular highlight that crosses the top edge once as the sheet settles: a moving
    gradient on a 2px line, nothing else. No filters, no displacement, no SVG. */
@@ -443,6 +445,12 @@ html.no-glass .sheet-plus{
 .so-t{display:block;font-size:var(--t5);font-weight:600;margin-bottom:3px}
 .so-d{display:block;font-size:var(--t3);line-height:1.5;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.sheet,.sheet-scrim,.sheet>*{animation:none}}
+
+/* v73: nothing empty is allowed to leave a box on the screen. A photo message whose
+   thumbnail is missing used to render as an empty bubble with a broken-image mark. */
+.msg-user .bubble:empty{display:none}
+.msg img.msg-att{display:block;max-width:100%;border-radius:10px}
+.msg img.msg-att.broken{display:none}
 
 /* v68: one press language and one motion rhythm for the whole app. Press states change
    colour and scale only, never geometry, so nothing shifts and nothing flickers with the
@@ -3626,11 +3634,18 @@ function messageNode(m){
     const b = document.createElement('div');
     b.className = 'bubble ar';
     b.dir = 'rtl';
-    if(m.att && m.att.thumb){
+    if(m.att && m.att.thumb && /^(data:|blob:|https?:)/.test(String(m.att.thumb))){
       const im = document.createElement('img');
       im.className = 'msg-att';
       im.src = m.att.thumb;
       im.alt = 'Photo sent with this question';
+      /* a thumbnail that will not load must not leave a box behind */
+      im.addEventListener('error', function(){
+        im.classList.add('broken');
+        setTimeout(function(){
+          if(!b.querySelector('img:not(.broken)') && !String(b.textContent || '').trim()) b.remove();
+        }, 0);
+      });
       b.appendChild(im);
     }
     const tx = document.createElement('span');
@@ -4921,7 +4936,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'dc930d';
+const BUILD_ID = 'd0e21d';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -10233,16 +10248,14 @@ function renderAttach(){
     let raf = 0, y = 0, v = 0, drag = null, moved = false, track = [];
     let sheen = box.querySelector('.sheen');
     if(!sheen){ sheen = document.createElement('i'); sheen.className = 'sheen'; sheen.setAttribute('aria-hidden', 'true'); box.appendChild(sheen); }
-    const H = () => box.offsetHeight || 300;
+    let hCache = 0;
+    const H = () => hCache || box.offsetHeight || 300;
     const calm = () => document.documentElement.classList.contains('no-motion')
       || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     function paint(){
       const h = H();
       const p = Math.max(0, Math.min(1, 1 - y / h));
       box.style.transform = 'translateY(' + y.toFixed(2) + 'px)';
-      const r = 30 + 16 * (1 - p);
-      box.style.borderTopLeftRadius = r.toFixed(1) + 'px';
-      box.style.borderTopRightRadius = r.toFixed(1) + 'px';
       scrim.style.opacity = p.toFixed(3);
       if(p > 0.5){
         const t = Math.min(1, (p - 0.5) / 0.5);
@@ -10257,8 +10270,6 @@ function renderAttach(){
     function settle(){
       y = 0; v = 0;
       box.style.transform = '';
-      box.style.borderTopLeftRadius = '';
-      box.style.borderTopRightRadius = '';
       scrim.style.opacity = '';
       sheen.style.opacity = '0';
       sheen.style.transform = 'translateX(-60%)';
@@ -10290,6 +10301,7 @@ function renderAttach(){
     const OPEN = { k: 300, c: 26 }, CLOSE = { k: 430, c: 44 }, BACK = { k: 320, c: 28 };
     function open(){
       wrap.hidden = false;
+      hCache = 0;
       y = H(); v = 0;
       paint();
       run(0, 0, OPEN);
@@ -10344,11 +10356,31 @@ function renderAttach(){
     }, true);
     return { open, close, stop };
   })(sheet);
+  /* v74: the language pass over the four rows used to run on every open, which meant a
+     style recalc and a layout of the sheet on the frame he tapped. It runs once at boot
+     and again only when the language changes. */
+  try{ localisePlus(); }catch(e){}
   const openSheet = (v) => {
     if(!sheet) return;
-    if(v){ sheet.hidden = false; try{ localisePlus(); }catch(e){} motion.open(); }
+    if(v){ sheet.hidden = false; motion.open(); }
     else { if(sheet.hidden) return; motion.close(); }
   };
+  /* warm the glass once, off screen, so the first open is not the first time the blur,
+     the shadow and the gradients are rastered */
+  requestAnimationFrame(() => {
+    try{
+      const wasHidden = sheet.hidden;
+      sheet.hidden = false;
+      const box = sheet.querySelector('.sheet');
+      const prevVis = box.style.visibility;
+      box.style.visibility = 'hidden';
+      box.style.transform = 'translateY(120%)';
+      void box.offsetHeight;
+      box.style.transform = '';
+      box.style.visibility = prevVis;
+      if(wasHidden) sheet.hidden = true;
+    }catch(e){}
+  });
   plus.addEventListener('click', () => { if(sheet) openSheet(sheet.hidden); else { fin.value = ''; fin.click(); } });
   if(sheet){
     sheet.querySelectorAll('[data-close]').forEach(n => n.addEventListener('click', () => openSheet(false)));
