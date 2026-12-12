@@ -320,9 +320,11 @@ html[data-motion="0"] .deco span,html[data-notrans="1"] .deco span{animation:non
   position:relative;width:100%;max-width:520px;
   background:var(--surface);border:1px solid var(--line);
   border-radius:20px 20px 0 0;padding:8px 8px calc(12px + env(safe-area-inset-bottom));
-  animation:sheetUp var(--m-sheet,260ms) cubic-bezier(.3,1.18,.42,1) both;
+  animation:sheetUp 200ms cubic-bezier(.22,.61,.36,1) both;
 }
-@keyframes sheetUp{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+@keyframes sheetUp{from{transform:translateY(16px);opacity:.86}to{transform:none;opacity:1}}
+.sheet>*{animation:sheetIn 200ms cubic-bezier(.22,.61,.36,1) both}
+@keyframes sheetIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .sheet-grip{width:36px;height:4px;border-radius:2px;background:rgba(var(--tint),.16);margin:2px auto 10px}
 .sheet-opt{
   display:block;width:100%;text-align:start;padding:12px 12px;border-radius:14px;
@@ -332,7 +334,7 @@ html[data-motion="0"] .deco span,html[data-notrans="1"] .deco span{animation:non
 .sheet-opt[aria-current="true"]{background:rgba(var(--tint),.055)}
 .so-t{display:block;font-size:var(--t5);font-weight:600;margin-bottom:3px}
 .so-d{display:block;font-size:var(--t3);line-height:1.5;color:var(--muted)}
-@media (prefers-reduced-motion:reduce){.sheet,.sheet-scrim{animation:none}}
+@media (prefers-reduced-motion:reduce){.sheet,.sheet-scrim,.sheet>*{animation:none}}
 
 /* ---------- chat ---------- */
 .thread{
@@ -1002,7 +1004,9 @@ html[data-notrans="1"] .switch, html[data-notrans="1"] .switch::after{backdrop-f
 .set-item:active{background:rgba(var(--tint),.1)}
 .set-rail-foot{padding:12px 16px calc(12px + env(safe-area-inset-bottom));font-size:var(--t2);color:var(--faint);border-top:1px solid var(--line)}
 .set-pane{display:none;flex-direction:column;flex:1;min-width:0;height:100%;background:var(--bg)}
-.set.pane-open .set-pane{display:flex}
+.set.pane-open .set-pane{display:flex;animation:paneIn 200ms cubic-bezier(.22,.61,.36,1) both}
+@keyframes paneIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.set.pane-open .set-pane{animation:none}}
 .set.pane-open .set-rail{display:none}
 .set-pane-top{
   display:flex;align-items:center;gap:6px;flex:none;
@@ -1216,6 +1220,23 @@ a{transition:color .16s var(--ease),opacity .16s var(--ease)}
 .abar-pick{display:flex;flex-direction:column;gap:5px}
 .abar-pick button{padding:8px 10px;border-radius:10px;border:1px solid var(--line-2);background:transparent;color:var(--muted);font:inherit;font-size:12px;text-align:start;cursor:pointer}
 /* auth: one panel, one button */
+.pal-sw{width:44px;height:44px;border-radius:12px;border:1px solid var(--line-2);cursor:pointer;flex:none;padding:0}
+.pal-sw.on{outline:2px solid var(--accent);outline-offset:2px}
+.pal-slot{padding:2px 0 10px}
+.pick{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:14px;border:1px solid var(--line-2);background:var(--surface)}
+.pick-sq{position:relative;height:230px;border-radius:10px;touch-action:none;cursor:crosshair;
+  background-image:linear-gradient(to top,#000,rgba(0,0,0,0)),linear-gradient(to right,#fff,var(--hue,#f00));}
+.pick-dot{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:2px solid #fff;
+  box-shadow:0 0 0 1px rgba(0,0,0,.55),0 3px 10px -2px rgba(0,0,0,.8);pointer-events:none}
+.pick-hue{position:relative;height:26px;border-radius:8px;touch-action:none;cursor:ew-resize;
+  background:linear-gradient(to right,#f00 0%,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,#f00 100%)}
+.pick-hdot{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2px solid #fff;
+  box-shadow:0 0 0 1px rgba(0,0,0,.5),0 3px 10px -2px rgba(0,0,0,.7);pointer-events:none}
+.pick-row{display:flex;align-items:center;gap:8px}
+.pick-prev{width:34px;height:34px;border-radius:9px;border:1px solid var(--line-2);flex:none}
+.pick-hex{flex:1;min-width:0;height:40px;padding:0 11px;border-radius:10px;border:1px solid var(--line-2);
+  background:var(--bg);color:var(--ink);font:inherit;font-size:13.5px;font-family:var(--mono);letter-spacing:.04em;text-align:center}
+.pick-hex:focus{outline:none;border-color:var(--accent)}
 .grade-note{margin:10px 0 2px;padding:9px 11px;border-radius:11px;border:1px solid var(--line-2);background:rgba(var(--tint),.04);font-size:12px;line-height:1.6;color:var(--muted)}
 .authx{display:flex;flex-direction:column;gap:10px}
 .auth-seg{display:flex;gap:4px;padding:4px;border-radius:12px;border:1px solid var(--line);background:rgba(var(--tint),.04)}
@@ -2586,6 +2607,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 let micRecog = null, micOn = false;
 function micSupported(){ return !!SR; }
 function micNote(text){
+  text = T(text);
   const ph = inputEl.placeholder;
   inputEl.placeholder = text;
   setTimeout(() => { if(inputEl.placeholder === text) inputEl.placeholder = ph; }, 3500);
@@ -4165,7 +4187,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'e62e85';
+const BUILD_ID = 'e61328';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -4402,6 +4424,14 @@ const DICT = {"ar":{"Thanaweya Amma · 2027":"الثانوية العامة · �
    the table above, so the audited block stays exactly as it was. */
 const DICT_ADD = {
   ar: {
+    'This browser cannot listen. Use Chrome on Android for voice.': 'المتصفح ده مش بيسمع. استخدم كروم على أندرويد للصوت.',
+    'This browser has no speech recognition. Chrome on Android does.': 'المتصفح ده مفيهوش تعرّف على الكلام. كروم على أندرويد فيه.',
+    'Microphone is blocked. Allow it for this page in Chrome settings.': 'المايك مقفول. اسمح بيه للصفحة دي من إعدادات كروم.',
+    'I did not hear anything. Tap the mic and speak again.': 'مسمعتش حاجة. دوس على المايك واتكلم تاني.',
+    'No microphone was found on this phone.': 'مفيش مايك في التليفون ده.',
+    'Speech recognition needs a connection and it dropped. Try again.': 'التعرّف على الكلام محتاج نت والاتصال قطع. جرّب تاني.',
+    'Speech recognition stopped. Tap the mic and try again.': 'التعرّف على الكلام وقف. دوس على المايك وجرّب تاني.',
+    'Signed in, and the profile row says this account is not an admin yet. The admin panel appears only when that row says admin: run the SQL on the project, then reopen Settings.': 'الحساب ده متسجل، وبصفتك في البروفايل لسه مش مشرف. لوحة المشرف بتظهر بس لما البروفايل يبقى admin: شغّل الـ SQL على المشروع وافتح الإعدادات تاني.',
     'Nothing was sent: there is no Gemini key on this phone yet. Add it once in Settings, and your message goes through.': 'مفيش حاجة اتبعتت: مفيش مفتاح Gemini على التليفون ده لسه. ضيفه مرة واحدة من الإعدادات، ورسالتك هتتبعت.',
     'Open Settings': 'افتح الإعدادات',
     'Language': 'اللغة',
@@ -4603,6 +4633,7 @@ function relang(){
     if(!node.isConnected){ I18N_NODES.splice(I18N_NODES.indexOf(node), 1); continue; }
     trText(node);
   }
+  try{ if(typeof syncStrong === 'function') syncStrong(); }catch(e){}
   for(const pair of I18N_ATTRS.slice()){
     if(!pair[0].isConnected){ I18N_ATTRS.splice(I18N_ATTRS.indexOf(pair), 1); continue; }
     trAttr(pair[0], pair[1]);
@@ -4672,6 +4703,7 @@ function thinkingCfg(){
 const SECTIONS = [
   { id:'account', group:'Account', label:'My account', icon:'user', controls:[
     { t:'acct' },
+    { t:'info', act:'tierState' },
     { t:'username' },
     { t:'text', k:'name', label:'Your name', ph:'Youssef', desc:'Stored on this phone and used in your profile.' },
     { t:'select', k:'grade', label:'Grade', opts:[['1','First secondary · supported'],['2','Second secondary · baccalaureate (not built)'],['3','Third secondary · baccalaureate (not built)']], desc:'First secondary carries every scientific subject: Arabic, English, the second foreign language, maths, physics, chemistry and biology. The two baccalaureate years are not built here.' },
@@ -5069,26 +5101,44 @@ function setPaletteControl(){
       const lab = document.createElement('span');
       lab.className = 'pal-lab';
       lab.textContent = T(label);
-      const sw = document.createElement('input');
-      sw.type = 'color';
+      const sw = document.createElement('button');
+      sw.type = 'button';
       sw.className = 'pal-sw';
-      sw.value = cur[k];
+      sw.style.background = cur[k];
+      sw.setAttribute('aria-label', T(label));
       const code = document.createElement('span');
       code.className = 'pal-code';
       code.dir = 'ltr';
       code.textContent = String(cur[k]).toUpperCase();
       hexes[k] = code;
-      sw.addEventListener('input', () => {
+      const slot = document.createElement('div');
+      slot.className = 'pal-slot';
+      slot.hidden = true;
+      let picker = null;
+      const apply = (hex) => {
         const p = Object.assign({}, effectivePalette(), { name: (SET.palette && SET.palette.name) || 'custom' });
-        p[k] = sw.value;
-        code.textContent = String(sw.value).toUpperCase();
+        p[k] = hex;
+        code.textContent = hex.toUpperCase();
+        sw.style.background = hex;
         grid.querySelectorAll('.pal-card').forEach(x => x.classList.remove('on'));
         setPalette(p);
+      };
+      sw.addEventListener('click', () => {
+        const openNow = slot.hidden;
+        rows.querySelectorAll('.pal-slot').forEach(x => { x.hidden = true; x.innerHTML = ''; });
+        rows.querySelectorAll('.pal-sw').forEach(x => x.classList.remove('on'));
+        if(!openNow) return;
+        sw.classList.add('on');
+        slot.hidden = false;
+        picker = colourPicker(String(cur[k]).toUpperCase(), apply);
+        slot.appendChild(picker);
+        slot.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       });
       row.appendChild(lab);
       row.appendChild(code);
       row.appendChild(sw);
       rows.appendChild(row);
+      rows.appendChild(slot);
     }
   }
   paint();
@@ -5828,6 +5878,7 @@ function setControl(c){
       }
       sel.appendChild(g);
     }
+    if(c.opts === 'models' && !(SET.models && SET.models.length)) sel.disabled = true;
     sel.addEventListener('change', () => setSet(c.k, sel.value));
     ctl.appendChild(sel);
     row.classList.add('stack');
@@ -6197,6 +6248,14 @@ function setInfo(c){
       : T('This grade is a placeholder. The baccalaureate syllabus is not built here, so answers follow the current Egyptian syllabus and nothing is invented.');
     return box;
   }
+  if(c.act === 'tierState'){
+    const a = acctGet();
+    const role = String(state.role || '');
+    if(a && a.token && role && role !== 'admin'){
+      box.textContent = T('Signed in, and the profile row says this account is not an admin yet. The admin panel appears only when that row says admin: run the SQL on the project, then reopen Settings.');
+    } else { box.hidden = true; }
+    return box;
+  }
   if(c.act === 'studioLocal'){
     box.textContent = T('What you change in the studio is saved on this phone only. It does not reach your account until sign-in works.');
     return box;
@@ -6500,7 +6559,7 @@ const btnStrong = document.getElementById('btnStrong');
 function syncStrong(){
   if(!btnStrong) return;
   btnStrong.setAttribute('aria-pressed', state.strong ? 'true' : 'false');
-  btnStrong.textContent = state.strong ? 'Strong · 1 left of ~20' : 'Strong';
+  btnStrong.textContent = T('Strong');
 }
 if(btnStrong){
   btnStrong.addEventListener('click', () => {
@@ -6532,7 +6591,7 @@ if(!micSupported()){
   const mb = document.getElementById('micBtn');
   mb.classList.add('off');
   mb.setAttribute('aria-disabled', 'true');
-  mb.title = 'This browser has no speech recognition. Chrome on Android does.';
+  mb.title = T('This browser has no speech recognition. Chrome on Android does.');
 }
 $('#btnHistory').addEventListener('click', () => { renderHistory(); openView('view-history'); });
 $('#btnNewChat').addEventListener('click', () => {
@@ -6759,6 +6818,159 @@ function acctStore(j, email, fallbackName){
   syncAccountFacts();
 }
 
+
+/* ================= colour picker: square, hue, hex ================= */
+function hexToHsv(hex){
+  let h = String(hex || '').replace('#', '').trim();
+  if(h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  if(!/^[0-9a-f]{6}$/i.test(h)) return null;
+  const r = parseInt(h.slice(0, 2), 16) / 255, g = parseInt(h.slice(2, 4), 16) / 255, b = parseInt(h.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let hh = 0;
+  if(d){
+    if(max === r) hh = ((g - b) / d) % 6;
+    else if(max === g) hh = (b - r) / d + 2;
+    else hh = (r - g) / d + 4;
+    hh *= 60;
+    if(hh < 0) hh += 360;
+  }
+  return { h: hh, s: max ? d / max : 0, v: max };
+}
+function hsvToHex(h, s, v){
+  const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
+  let r = 0, g = 0, b = 0;
+  if(h < 60){ r = c; g = x; }
+  else if(h < 120){ r = x; g = c; }
+  else if(h < 180){ g = c; b = x; }
+  else if(h < 240){ g = x; b = c; }
+  else if(h < 300){ r = x; b = c; }
+  else { r = c; b = x; }
+  const to = n => Math.round((n + m) * 255).toString(16).padStart(2, '0');
+  return '#' + (to(r) + to(g) + to(b)).toUpperCase();
+}
+function normHex(v){
+  let h = String(v || '').trim().replace(/^#/, '');
+  if(h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+  return /^[0-9a-f]{6}$/i.test(h) ? ('#' + h.toUpperCase()) : null;
+}
+
+function colourPicker(startHex, onChange){
+  const wrap = document.createElement('div');
+  wrap.className = 'pick';
+  let hsv = hexToHsv(startHex) || { h: 220, s: 0.1, v: 0.8 };
+  let typing = false;
+
+  const sq = document.createElement('div');
+  sq.className = 'pick-sq';
+  sq.setAttribute('role', 'slider');
+  sq.setAttribute('aria-label', T('Saturation and brightness'));
+  const dot = document.createElement('span');
+  dot.className = 'pick-dot';
+  sq.appendChild(dot);
+
+  const hue = document.createElement('div');
+  hue.className = 'pick-hue';
+  hue.setAttribute('role', 'slider');
+  hue.setAttribute('aria-label', T('Hue'));
+  const hdot = document.createElement('span');
+  hdot.className = 'pick-hdot';
+  hue.appendChild(hdot);
+
+  const row = document.createElement('div');
+  row.className = 'pick-row';
+  const prev = document.createElement('span');
+  prev.className = 'pick-prev';
+  const field = document.createElement('input');
+  field.type = 'text';
+  field.className = 'pick-hex';
+  field.dir = 'ltr';
+  field.spellcheck = false;
+  field.autocomplete = 'off';
+  field.maxLength = 7;
+  row.appendChild(prev);
+  row.appendChild(field);
+
+  wrap.appendChild(sq);
+  wrap.appendChild(hue);
+  wrap.appendChild(row);
+
+  function paint(fromTyping){
+    const hex = hsvToHex(hsv.h, hsv.s, hsv.v);
+    sq.style.setProperty('--hue', 'hsl(' + Math.round(hsv.h) + ' 100% 50%)');
+    dot.style.left = (hsv.s * 100) + '%';
+    dot.style.top = ((1 - hsv.v) * 100) + '%';
+    dot.style.background = hex;
+    hdot.style.left = ((hsv.h / 360) * 100) + '%';
+    hdot.style.background = 'hsl(' + Math.round(hsv.h) + ' 100% 50%)';
+    prev.style.background = hex;
+    if(!fromTyping && !typing) field.value = hex;
+    return hex;
+  }
+  function emit(){
+    const hex = paint();
+    if(onChange) onChange(hex);
+  }
+
+  function dragSquare(e){
+    const r = sq.getBoundingClientRect();
+    const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+    hsv.s = x; hsv.v = 1 - y;
+    emit();
+  }
+  function dragHue(e){
+    const r = hue.getBoundingClientRect();
+    const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+    hsv.h = x * 360;
+    emit();
+  }
+  function bind(el, fn){
+    el.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      try{ el.setPointerCapture(e.pointerId); }catch(err){}
+      fn(e);
+      const move = (ev) => { fn(ev); };
+      const up = () => {
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerup', up);
+        el.removeEventListener('pointercancel', up);
+      };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerup', up);
+      el.addEventListener('pointercancel', up);
+    });
+  }
+  bind(sq, dragSquare);
+  bind(hue, dragHue);
+
+  field.addEventListener('focus', () => { typing = true; });
+  field.addEventListener('blur', () => { typing = false; });
+  field.addEventListener('input', () => {
+    const n = normHex(field.value);
+    if(!n) return;
+    const p = hexToHsv(n);
+    if(!p) return;
+    hsv = p;
+    paint(true);
+    if(onChange) onChange(n);
+  });
+  field.addEventListener('change', () => {
+    const n = normHex(field.value);
+    if(n){ const p = hexToHsv(n); if(p){ hsv = p; } field.value = n; }
+    else { field.value = hsvToHex(hsv.h, hsv.s, hsv.v); }
+    emit();
+  });
+
+  paint();
+  wrap.setHex = (hex) => {
+    const p = hexToHsv(hex);
+    if(!p) return;
+    hsv = p;
+    paint();
+  };
+  return wrap;
+}
+
 /* ================= one auth panel: sign in, sign up, code ================= */
 const AUTH_PEND = { session: null, email: '', type: '', timer: null, left: 0 };
 let AUTH_NOTE = '';
@@ -6779,6 +6991,7 @@ function authErrText(status, body){
   return abText('مش عارف أعمل ده دلوقتي.', 'That did not work.');
 }
 
+function authRedirectTo(){ try{ return location.origin + location.pathname; }catch(e){ return undefined; } }
 function authFetch(path, body, opts){
   const base = String(SET.sbUrl || '').replace(/\/+$/, '');
   if(!base || !SET.sbKey) return Promise.reject({ status: -1, body: 'no project' });
@@ -6926,7 +7139,7 @@ function authPanel(onChange){
       busy = true; go.disabled = true;
       say(msg, mode === 'up' ? abText('بنشئ الحساب…', 'Creating the account…') : abText('بندخّل…', 'Signing in…'));
       const req = mode === 'up'
-        ? authFetch('/auth/v1/signup', { email: email, password: pass })
+        ? authFetch('/auth/v1/signup', { email: email, password: pass, options: { emailRedirectTo: authRedirectTo() } })
         : authFetch('/auth/v1/token?grant_type=password', { email: email, password: pass });
       req.then(j => {
         busy = false; go.disabled = false;
@@ -6947,7 +7160,7 @@ function authPanel(onChange){
   function sendCodeThenAsk(email, how){
     const p = how === 'signup'
       ? Promise.resolve({ sent: true })
-      : authFetch('/auth/v1/otp', { email: email, create_user: false }).then(() => ({ sent: true })).catch(e => ({ sent: false, err: e }));
+      : authFetch('/auth/v1/otp', { email: email, create_user: false, options: { emailRedirectTo: authRedirectTo() } }).then(() => ({ sent: true })).catch(e => ({ sent: false, err: e }));
     p.then(r => {
       if(r.sent){ renderCode(email, how === 'signup' ? 'signup' : 'email', AUTH_PEND.session); return; }
       /* the mailer refused: do not strand him, say it and let him in with the session he already has */
@@ -7012,7 +7225,7 @@ function authPanel(onChange){
       say(msg, abText('ببعت كود جديد…', 'Sending a new code…'));
       const req = type === 'sms'
         ? authFetch('/auth/v1/otp', { phone: email, create_user: true })
-        : authFetch('/auth/v1/otp', { email: email, create_user: false });
+        : authFetch('/auth/v1/otp', { email: email, create_user: false, options: { emailRedirectTo: authRedirectTo() } });
       req.then(() => { say(msg, abText('بعتناه تاني.', 'Sent again.')); startTimer(); })
         .catch(err => { again.disabled = false; say(msg, authErrText(err.status, err.body), true); });
     });
