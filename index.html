@@ -1004,10 +1004,10 @@ html[data-notrans="1"] .switch, html[data-notrans="1"] .switch::after{backdrop-f
 .set-item:active{background:rgba(var(--tint),.1)}
 .set-rail-foot{padding:12px 16px calc(12px + env(safe-area-inset-bottom));font-size:var(--t2);color:var(--faint);border-top:1px solid var(--line)}
 .set-pane{display:none;flex-direction:column;flex:1;min-width:0;height:100%;background:var(--bg)}
-.set.pane-open .set-pane{display:flex;animation:paneIn 200ms cubic-bezier(.22,.61,.36,1) both}
-@keyframes paneIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.set.pane-open .set-pane.pane-out{animation:paneOut 200ms cubic-bezier(.22,.61,.36,1) both}
-@keyframes paneOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(10px)}}
+.set.pane-open .set-pane{display:flex;animation:paneIn 300ms cubic-bezier(.16,.84,.24,1) both}
+@keyframes paneIn{from{opacity:0;transform:translateY(26px) scale(.985)}to{opacity:1;transform:none}}
+.set.pane-open .set-pane.pane-out{animation:paneOut 280ms cubic-bezier(.22,.61,.36,1) both;will-change:opacity,transform}
+@keyframes paneOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(34px) scale(.985)}}
 @media (prefers-reduced-motion:reduce){.set.pane-open .set-pane,.set.pane-open .set-pane.pane-out{animation:none}}
 .set.pane-open .set-rail{display:none}
 .set-pane-top{
@@ -2145,7 +2145,9 @@ const GRADE_SUBJECTS = {
   '2': ['ar', 'en', 'fr', 'math', 'phy', 'chem', 'bio']
 };
 function branchSubjects(){
-  if(GRADE_SUBJECTS[SET.grade]) return GRADE_SUBJECTS[SET.grade];
+  /* exactly one grade's set: first and second secondary ignore the branch entirely */
+  const gk = gradeKey();
+  if(GRADE_SUBJECTS[gk]) return GRADE_SUBJECTS[gk].slice();
   const b = BRANCHES[SET.branch] || BRANCHES['sci-math'];
   return b.subjects.slice();
 }
@@ -2949,9 +2951,9 @@ function visibleSubjects(){
   const allow = branchSubjects();
   const list = SUBJECTS.filter(x => {
     /* the branch bots belong to a branch; first and second secondary have none */
-    if(x.bot) return SET[botKey(x.id)] !== false && x.bot === SET.branch && !GRADE_SUBJECTS[SET.grade];
+    if(x.bot) return SET[botKey(x.id)] !== false && x.bot === SET.branch && !GRADE_SUBJECTS[gradeKey()];
     /* the Sciences tab is a science subject: أدبي does not carry it */
-    if(x.id === 'sci') return SET.botSci !== false && SET.branch !== 'lit' && !GRADE_SUBJECTS[SET.grade];
+    if(x.id === 'sci') return SET.botSci !== false && SET.branch !== 'lit' && !GRADE_SUBJECTS[gradeKey()];
     return allow.indexOf(x.id) >= 0;
   });
   /* strip order is the branch's own subject order, then Sciences, then the branch bot */
@@ -3107,15 +3109,21 @@ function syncTabEdges(){
 tabsEl.addEventListener('scroll', syncTabEdges, { passive: true });
 window.addEventListener('resize', () => { syncTabEdges(); placePill(false); });
 
+const GRADE_KEYS = ['1', '2', '3'];
+/* the grade in force: a saved value that is not one of the three is not trusted,
+   it becomes third secondary rather than letting a stray value pick a subject set */
+function gradeKey(){ const g = String((SET && SET.grade) || ''); return GRADE_KEYS.indexOf(g) >= 0 ? g : '3'; }
 function gradeLabel(){
-  const g = SET.grade === '1' ? ['أولى ثانوي', 'First secondary']
-    : SET.grade === '2' ? ['تانية ثانوي', 'Second secondary']
+  const gk = gradeKey();
+  const g = gk === '1' ? ['أولى ثانوي', 'First secondary']
+    : gk === '2' ? ['تانية ثانوي', 'Second secondary']
     : ['تالتة ثانوي', 'Third secondary'];
   return abText(g[0], g[1]);
 }
 function gradeNote(){
-  if(SET.grade === '1') return '';
-  if(SET.grade === '3') return T('Third secondary is built: answers follow the syllabus of the branch you pick.');
+  const gk = gradeKey();
+  if(gk === '1') return '';
+  if(gk === '3') return T('Third secondary is built: answers follow the syllabus of the branch you pick.');
   return T('Second secondary is not built yet, so answers follow the current Egyptian syllabus and nothing is invented.');
 }
 function emptyState(){
@@ -4154,7 +4162,7 @@ function closePane(){
   let done = false;
   const once = () => { if(done) return; done = true; finish(); };
   p.addEventListener('animationend', once, { once: true });
-  setTimeout(once, 240);
+  setTimeout(once, 340);
 }
 function goBack(){
   const step = HIST.pop();
@@ -4409,7 +4417,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '1e4f96';
+const BUILD_ID = '4874a8';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -4471,6 +4479,10 @@ function setLoad(){
   if(!s.langBy || typeof s.langBy !== 'object') s.langBy = { ar:'ar', en:'en', math:'ar', phy:'ar', chem:'ar' };
   if(!s.voiceBy || typeof s.voiceBy !== 'object') s.voiceBy = { ar:'', en:'' };
   if(s.voiceURI && !s.voiceBy.ar) s.voiceBy.ar = s.voiceURI;
+  /* migrate a state written by an older version: a grade that is not 1, 2 or 3,
+     or a branch that no longer exists, is repaired here rather than rendered */
+  if(GRADE_KEYS.indexOf(String(s.grade)) < 0) s.grade = '3';
+  if(!BRANCHES[s.branch]) s.branch = 'sci-math';
   SET = s;
   return s;
 }
