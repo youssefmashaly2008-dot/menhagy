@@ -1281,7 +1281,7 @@ a{transition:color .16s var(--ease),opacity .16s var(--ease)}
 #introGlass .ig-ring{position:absolute;width:64px;height:64px;border-radius:50%;border:1px solid rgba(255,255,255,.55);opacity:0;
   animation:ig-ring .72s cubic-bezier(.2,.8,.2,1) forwards}
 @keyframes ig-veil{0%{opacity:1}62%{opacity:1}100%{opacity:0}}
-@keyframes ig-mark{0%{opacity:0;transform:translateY(8px) scale(.96)}22%{opacity:1;transform:translateY(0) scale(1)}88%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-3px) scale(1.02)}}
+@keyframes ig-mark{0%{opacity:0;transform:translateY(8px) scale(.96)}20%{opacity:1;transform:translateY(0) scale(1)}52%{opacity:1;transform:translateY(0) scale(1)}66%{opacity:0;transform:translateY(-3px) scale(1.02)}100%{opacity:0;transform:translateY(-3px) scale(1.02)}}
 @keyframes ig-dot{0%{opacity:0;transform:translateY(-26px)}38%{opacity:1;transform:translateY(0)}46%{transform:translateY(-5px)}58%{transform:translateY(0)}100%{opacity:0;transform:translateY(0)}}
 @keyframes ig-ring{0%,40%{opacity:0;transform:scale(.5)}48%{opacity:.7}100%{opacity:0;transform:scale(2.6)}}
 @media (prefers-reduced-motion: reduce){#introGlass{display:none!important}}
@@ -4607,7 +4607,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '77feeb';
+const BUILD_ID = '45852a';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
