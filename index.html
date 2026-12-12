@@ -395,6 +395,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   white-space:pre-wrap;word-break:break-word;
 }
 .msg-ai{align-items:stretch}
+.mth .mmat{display:inline-flex;flex-direction:column;vertical-align:middle;gap:3px;margin:0 4px}
+.mth .mrow{display:flex;gap:12px;justify-content:center}
+.mth .mcell{min-width:14px;text-align:center}
+.mth .mbar{font-size:1.7em;vertical-align:middle;line-height:.9}
 .ai-label{
   display:flex;align-items:center;gap:8px;
   font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
@@ -2599,8 +2603,14 @@ const MSYM = {
   therefore:'\u2234', degree:'\u00b0', circ:'\u00b0', sqrt:'\u221a',
   alpha:'\u03b1', beta:'\u03b2', gamma:'\u03b3', delta:'\u03b4', Delta:'\u0394', epsilon:'\u03b5',
   theta:'\u03b8', lambda:'\u03bb', mu:'\u03bc', pi:'\u03c0', rho:'\u03c1', sigma:'\u03c3',
-  Sigma:'\u03a3', phi:'\u03c6', omega:'\u03c9', Omega:'\u03a9'
+  Sigma:'\u03a3', phi:'\u03c6', omega:'\u03c9', Omega:'\u03a9',
+  tau:'\u03c4', nu:'\u03bd', eta:'\u03b7', zeta:'\u03b6', chi:'\u03c7', psi:'\u03c8', Psi:'\u03a8',
+  xi:'\u03be', Xi:'\u039e', kappa:'\u03ba', iota:'\u03b9', Gamma:'\u0393', Theta:'\u0398',
+  Lambda:'\u039b', Pi:'\u03a0', Phi:'\u03a6', varepsilon:'\u03b5', varphi:'\u03c6', vartheta:'\u03b8',
+  mu:'\u03bc', lambda:'\u03bb', sigma:'\u03c3', rho:'\u03c1', delta:'\u03b4', Delta:'\u0394'
 };
+const MACC = { hat:'\u0302', widehat:'\u0302', vec:'\u20d7', bar:'\u0304', overline:'\u0304',
+  tilde:'\u0303', widetilde:'\u0303', dot:'\u0307', ddot:'\u0308', acute:'\u0301', grave:'\u0300' };
 const MUNIT = /^(?:N\u00b7m|mol|min|kg|cm|mm|km|kJ|kN|kW|kV|mA|Pa|Hz|rad|g|m|s|N|J|W|V|A|C|K|L|T|F|H|\u03a9|\u00b0C|\u00b0)/;
 const MUNIT_FULL = /^(?:N\u00b7m|mol|min|kg|cm|mm|km|kJ|kN|kW|kV|mA|Pa|Hz|rad|g|m|s|N|J|W|V|A|C|K|L|T|F|H|\u03a9|\u00b0C|\u00b0)$/;
 const MFN = /^(?:sinh|cosh|tanh|sin|cos|tan|cot|sec|csc|log|ln|lim|max|min|exp|det|arc)/;
@@ -2694,6 +2704,24 @@ function mRun(str){
       let name = '';
       if(i < n && /[A-Za-z]/.test(s[i])){ while(i < n && /[A-Za-z]/.test(s[i])){ name += s[i]; i++; } }
       else { name = s[i] || ''; i++; }
+      if(name === 'begin'){
+        const env = (s[i] === '{') ? braced() : '';
+        const endTag = '\\end{' + env + '}';
+        const stop = s.indexOf(endTag, i);
+        if(env && stop >= 0){
+          const bodyTxt = s.slice(i, stop);
+          i = stop + endTag.length;
+          const rows = bodyTxt.split(/\\\\/).map(function(r){ return r.trim(); }).filter(function(r){ return r.length; });
+          const cells = rows.map(function(r){ return r.split('&').map(function(c){ return mRun(c.trim()); }); });
+          let h = '<span class="mmat">' + cells.map(function(row){
+            return '<span class="mrow">' + row.map(function(c){ return '<span class="mcell">' + c + '</span>'; }).join('') + '</span>';
+          }).join('') + '</span>';
+          if(env.charAt(0) === 'v'){ h = '<span class="mbar">|</span>' + h + '<span class="mbar">|</span>'; }
+          else if(env.charAt(0) === 'p'){ h = '<span class="mbar">(</span>' + h + '<span class="mbar">)</span>'; }
+          else if(env.charAt(0) === 'b'){ h = '<span class="mbar">[</span>' + h + '<span class="mbar">]</span>'; }
+          push(h); continue;
+        }
+      }
       if(name === 'frac' || name === 'dfrac' || name === 'tfrac'){ push(mFrac(arg(), arg())); continue; }
       if(name === 'sqrt'){
         let idx = '';
@@ -2703,13 +2731,32 @@ function mRun(str){
       }
       if(name === 'text' || name === 'mathrm' || name === 'textrm' || name === 'operatorname'){
         const t = (s[i] === '{') ? braced() : arg();
-        push('<span class="mtx">' + esc(String(t).replace(/\\/g, '')) + '</span>');
+        push('<span class="mtx">' + esc(String(t)) + '</span>');
         continue;
       }
-      if(name === 'vec' || name === 'overline' || name === 'mathbf' || name === 'mathit'){ push(arg()); continue; }
+      if(MACC[name]){
+        let t = mText(arg()) + MACC[name];
+        t = t.replace(/i\u0302/g, '\u00ee').replace(/j\u0302/g, '\u0135');
+        push('<span class="macc">' + esc(t) + '</span>');
+        continue;
+      }
+      if(name === 'mathbf' || name === 'boldsymbol'){ push('<b>' + arg() + '</b>'); continue; }
+      if(name === 'mathit'){ push('<i>' + arg() + '</i>'); continue; }
       if(name === '\\'){ push('<br>'); continue; }
       if(MSYM[name]){ push('<span class="ms">' + MSYM[name] + '</span>'); continue; }
-      push('<span class="mtx">' + esc(name) + '</span>');
+      if(MFN.test(name) && MFN.test(name + ' ')){ push('<span class="mtx">' + esc(name) + '</span>'); continue; }
+      /* unknown command: keep it exactly as the model wrote it, never as bare letters */
+      let lit = '\\' + name;
+      if(s[i] === '{'){
+        let d = 0, st = i;
+        while(i < n){
+          if(s[i] === '{') d++;
+          else if(s[i] === '}'){ d--; if(d === 0){ i++; break; } }
+          i++;
+        }
+        lit += s.slice(st, i);
+      }
+      push('<span class="mtx">' + esc(lit) + '</span>');
       continue;
     }
     if(c === '^' || c === '_'){
@@ -4426,7 +4473,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '75d03d';
+const BUILD_ID = 'b6873f';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -5289,8 +5336,9 @@ const DICT_V46 = {
     'No spaces': 'من غير مسافات',
     'Checking it on the server…': 'بنسأل السيرفر…',
     'That name is taken on the server': 'الاسم ده متاخد على السيرفر',
-    'Free on the server': 'الاسم فاضي على السيرفر',
-    'Free on the server (checked when you claim it)': 'الاسم فاضي على السيرفر (بيتأكد لما تحجزه)'
+    'Your date of birth did not save on the server. Add it again from My account.': 'تاريخ ميلادك محصلش حفظه على السيرفر. ضيفه تاني من حسابي.',
+    'Free on the server': 'الاسم متاح على السيرفر',
+    'Free on the server (checked when you claim it)': 'الاسم متاح على السيرفر (بيتأكد لما تحجزه)'
   },
   en: {
     '3 to 24 characters': '3 to 24 characters',
@@ -5350,6 +5398,118 @@ const DICT_V46B = {
   it: { 'Today: {u} questions': 'Oggi: {u} domande', '{p} photos': '{p} foto', 'No limit': 'Senza limite' }
 };
 for(const l in DICT_V46B) DICT[l] = Object.assign(DICT[l] || {}, DICT_V46B[l]);
+
+/* v47: the username step and the quiet account line */
+const DICT_V47 = {
+  ar: {
+    'Choose a username first: 3 to 24 characters, letters, numbers or underscore, no spaces.': 'اختار اسم مستخدم الأول: من ٣ لـ ٢٤ حرف، حروف أو أرقام أو شرطة سفلية، من غير مسافات.',
+    'That name is taken on the server. Pick another one.': 'الاسم ده متاخد على السيرفر. اختار غيره.',
+    'Your account is ready and @{u} is yours.': 'حسابك جاهز و@{u} بقى بتاعك.',
+    'Your account is ready, but the username was taken in that second. Pick another one in Settings.': 'حسابك جاهز، بس الاسم اتاخد في نفس اللحظة. اختار غيره من الإعدادات.',
+    'Your username is @{u}.': 'اسم المستخدم بتاعك @{u}.'
+  },
+  en: {
+    'Choose a username first: 3 to 24 characters, letters, numbers or underscore, no spaces.': 'Choose a username first: 3 to 24 characters, letters, numbers or underscore, no spaces.',
+    'That name is taken on the server. Pick another one.': 'That name is taken on the server. Pick another one.',
+    'Your account is ready and @{u} is yours.': 'Your account is ready and @{u} is yours.',
+    'Your account is ready, but the username was taken in that second. Pick another one in Settings.': 'Your account is ready, but the username was taken in that second. Pick another one in Settings.',
+    'Your username is @{u}.': 'Your username is @{u}.'
+  },
+  fr: {
+    'Choose a username first: 3 to 24 characters, letters, numbers or underscore, no spaces.': "Choisis d abord un nom d utilisateur : de 3 à 24 caractères, lettres, chiffres ou tiret bas, sans espaces.",
+    'That name is taken on the server. Pick another one.': 'Ce nom est déjà pris sur le serveur. Choisis-en un autre.',
+    'Your account is ready and @{u} is yours.': 'Ton compte est prêt et @{u} est à toi.',
+    'Your account is ready, but the username was taken in that second. Pick another one in Settings.': "Ton compte est prêt, mais le nom a été pris à cette seconde. Choisis-en un autre dans les réglages.",
+    'Your username is @{u}.': 'Ton nom d utilisateur est @{u}.'
+  },
+  de: {
+    'Choose a username first: 3 to 24 characters, letters, numbers or underscore, no spaces.': 'Wähle zuerst einen Benutzernamen: 3 bis 24 Zeichen, Buchstaben, Zahlen oder Unterstrich, keine Leerzeichen.',
+    'That name is taken on the server. Pick another one.': 'Dieser Name ist auf dem Server vergeben. Wähle einen anderen.',
+    'Your account is ready and @{u} is yours.': 'Dein Konto ist fertig und @{u} gehört dir.',
+    'Your account is ready, but the username was taken in that second. Pick another one in Settings.': 'Dein Konto ist fertig, aber der Name war in dieser Sekunde vergeben. Wähle einen anderen in den Einstellungen.',
+    'Your username is @{u}.': 'Dein Benutzername ist @{u}.'
+  },
+  es: {
+    'Choose a username first: 3 to 24 characters, letters, numbers or underscore, no spaces.': 'Elige primero un nombre de usuario: de 3 a 24 caracteres, letras, números o guion bajo, sin espacios.',
+    'That name is taken on the server. Pick another one.': 'Ese nombre ya está cogido en el servidor. Elige otro.',
+    'Your account is ready and @{u} is yours.': 'Tu cuenta está lista y @{u} es tuyo.',
+    'Your account is ready, but the username was taken in that second. Pick another one in Settings.': 'Tu cuenta está lista, pero el nombre se cogió en ese segundo. Elige otro en los ajustes.',
+    'Your username is @{u}.': 'Tu nombre de usuario es @{u}.'
+  },
+  it: {
+    'Choose a username first: 3 to 24 characters, letters, numbers or underscore, no spaces.': 'Scegli prima un nome utente: da 3 a 24 caratteri, lettere, numeri o trattino basso, senza spazi.',
+    'That name is taken on the server. Pick another one.': 'Quel nome è già preso sul server. Scegline un altro.',
+    'Your account is ready and @{u} is yours.': 'Il tuo account è pronto e @{u} è tuo.',
+    'Your account is ready, but the username was taken in that second. Pick another one in Settings.': 'Il tuo account è pronto, ma il nome è stato preso in quel secondo. Scegline un altro nelle impostazioni.',
+    'Your username is @{u}.': 'Il tuo nome utente è @{u}.'
+  }
+};
+for(const l in DICT_V47) DICT[l] = Object.assign(DICT[l] || {}, DICT_V47[l]);
+
+/* v47b: the date of birth and the username edit */
+const DICT_V47B = {
+  ar: {
+    'Date of birth, so the app knows your year.': 'تاريخ الميلاد، عشان التطبيق يعرف سنتك.',
+    'Add your date of birth.': 'اكتب تاريخ ميلادك.',
+    'The date of birth has to put you between 10 and 25 years old.': 'تاريخ الميلاد لازم يخليك بين ١٠ و٢٥ سنة.',
+    'Change my username': 'غيّر اسم المستخدم',
+    'Your date of birth': 'تاريخ ميلادك'
+  },
+  en: {
+    'Date of birth, so the app knows your year.': 'Date of birth, so the app knows your year.',
+    'Add your date of birth.': 'Add your date of birth.',
+    'The date of birth has to put you between 10 and 25 years old.': 'The date of birth has to put you between 10 and 25 years old.',
+    'Change my username': 'Change my username',
+    'Your date of birth': 'Your date of birth'
+  },
+  fr: {
+    'Date of birth, so the app knows your year.': 'Date de naissance, pour que l app connaisse ton année.',
+    'Add your date of birth.': 'Ajoute ta date de naissance.',
+    'The date of birth has to put you between 10 and 25 years old.': 'La date de naissance doit te situer entre 10 et 25 ans.',
+    'Change my username': 'Changer mon nom d utilisateur',
+    'Your date of birth': 'Ta date de naissance'
+  },
+  de: {
+    'Date of birth, so the app knows your year.': 'Geburtsdatum, damit die App dein Jahr kennt.',
+    'Add your date of birth.': 'Gib dein Geburtsdatum ein.',
+    'The date of birth has to put you between 10 and 25 years old.': 'Das Geburtsdatum muss dich zwischen 10 und 25 Jahre alt machen.',
+    'Change my username': 'Benutzernamen ändern',
+    'Your date of birth': 'Dein Geburtsdatum'
+  },
+  es: {
+    'Date of birth, so the app knows your year.': 'Fecha de nacimiento, para que la app sepa tu año.',
+    'Add your date of birth.': 'Añade tu fecha de nacimiento.',
+    'The date of birth has to put you between 10 and 25 years old.': 'La fecha de nacimiento debe situarte entre 10 y 25 años.',
+    'Change my username': 'Cambiar mi nombre de usuario',
+    'Your date of birth': 'Tu fecha de nacimiento'
+  },
+  it: {
+    'Date of birth, so the app knows your year.': 'Data di nascita, così l app sa il tuo anno.',
+    'Add your date of birth.': 'Aggiungi la tua data di nascita.',
+    'The date of birth has to put you between 10 and 25 years old.': 'La data di nascita deve farti avere tra 10 e 25 anni.',
+    'Change my username': 'Cambia il mio nome utente',
+    'Your date of birth': 'La tua data di nascita'
+  }
+};
+for(const l in DICT_V47B) DICT[l] = Object.assign(DICT[l] || {}, DICT_V47B[l]);
+
+/* v47c: step two and the birth date */
+const DICT_V47C = {
+  ar: {
+    'One more step: pick your username and your date of birth.': 'خطوة كمان: اختار اسم المستخدم وتاريخ ميلادك.',
+    'Finish': 'خلّص', 'Saving…': 'بنحفظ…', 'Saved.': 'اتحفظ.',
+    'Could not save it yet.': 'لسه مش قادر أحفظه.'
+  },
+  en: { 'One more step: pick your username and your date of birth.': 'One more step: pick your username and your date of birth.', 'Finish': 'Finish', 'Saving…': 'Saving…', 'Saved.': 'Saved.', 'Could not save it yet.': 'Could not save it yet.' },
+  fr: { 'One more step: pick your username and your date of birth.': "Une étape de plus : choisis ton nom d utilisateur et ta date de naissance.", 'Finish': 'Terminer', 'Saving…': 'Enregistrement…', 'Saved.': 'Enregistré.', 'Could not save it yet.': "Impossible de l enregistrer pour l instant." },
+  de: { 'One more step: pick your username and your date of birth.': 'Noch ein Schritt: wähle deinen Benutzernamen und dein Geburtsdatum.', 'Finish': 'Fertig', 'Saving…': 'Speichern…', 'Saved.': 'Gespeichert.', 'Could not save it yet.': 'Konnte noch nicht gespeichert werden.' },
+  es: { 'One more step: pick your username and your date of birth.': 'Un paso más: elige tu nombre de usuario y tu fecha de nacimiento.', 'Finish': 'Terminar', 'Saving…': 'Guardando…', 'Saved.': 'Guardado.', 'Could not save it yet.': 'Aún no se pudo guardar.' },
+  it: { 'One more step: pick your username and your date of birth.': 'Un passo ancora: scegli il nome utente e la data di nascita.', 'Finish': 'Finito', 'Saving…': 'Salvo…', 'Saved.': 'Salvato.', 'Could not save it yet.': 'Non riesco ancora a salvarlo.' }
+};
+for(const l in DICT_V47C) DICT[l] = Object.assign(DICT[l] || {}, DICT_V47C[l]);
+
+
+
 
 
 
@@ -5487,7 +5647,8 @@ const SECTIONS = [
   { id:'account', group:'Account', label:'My account', icon:'user', controls:[
     { t:'acct' },
     { t:'info', act:'tierState' },
-    { t:'username' },
+    { t:'username', quiet:true },
+    { t:'birth' },
     { t:'text', k:'name', label:'Your name', ph:'Name', desc:'Stored on this phone and used in your profile.' },
     { t:'seg', k:'grade', label:'Grade', opts:[['1','First secondary'],['3','Third secondary (Thanaweya Amma)']], desc:'First secondary carries the 2026/2027 set. Third secondary follows the branch you pick: science-biology, science-maths or literature.' },
     { t:'info', act:'gradeState' },
@@ -6301,6 +6462,13 @@ function capsBlock(){
       /* an admin is not on a plan: no cap, no trial, no "one step left" note */
       const unlimited = j.unlimited === true || j.effective === 'admin' || j.tier === 'admin';
       if(unlimited){
+        /* mn_my_caps read the same row the account screen reads: when it says admin,
+           make the rest of the app agree instead of showing a stale role */
+        if(state.role !== 'admin' || !state.admVerified){
+          state.role = 'admin'; state.admVerified = true; state.admWhy = '';
+          try{ localStorage.setItem('menhagy.role.v1', 'admin'); }catch(e){}
+          try{ setNav(document.getElementById('setSearch') ? (document.getElementById('setSearch').value || '') : ''); }catch(e){}
+        }
         box.textContent = T('Plan: {t}', { t: T('Admin') })
           + ' · ' + T('Today: {u} questions', { u: j.questions_used || 0 })
           + ' · ' + T('{p} photos', { p: j.photos_used || 0 })
@@ -6334,6 +6502,51 @@ function capsBlock(){
     })
     .catch(() => {});
   return box;
+}
+
+
+/* the birth date, read from the profile and correctable there */
+function birthBlock(){
+  const row = document.createElement('div');
+  row.className = 'set-row2';
+  const lbl = document.createElement('div');
+  lbl.className = 'set-lbl';
+  const b = document.createElement('b'); b.textContent = T('Your date of birth');
+  lbl.appendChild(b);
+  row.appendChild(lbl);
+  const ctl = document.createElement('div');
+  ctl.className = 'set-ctl';
+  const inp = document.createElement('input');
+  inp.type = 'date'; inp.className = 'set-input'; inp.dir = 'ltr';
+  inp.min = (new Date().getFullYear() - 25) + '-01-01';
+  inp.max = (new Date().getFullYear() - 10) + '-12-31';
+  ctl.appendChild(inp);
+  row.appendChild(ctl);
+  const note = document.createElement('p');
+  note.className = 'acct-fine';
+  row.appendChild(note);
+  const a = acctGet() || {};
+  if(a.token){
+    const uid = a.userId || jwtSub(a.token);
+    fetch(sbBase() + '/rest/v1/profiles?select=birth_date&id=eq.' + encodeURIComponent(uid), { headers: sbHeaders() })
+      .then(r => r.ok ? r.json() : null)
+      .then(rows => {
+        const v = (Array.isArray(rows) && rows[0] && rows[0].birth_date) ? String(rows[0].birth_date) : '';
+        if(v) inp.value = v;
+      }).catch(() => {});
+    inp.addEventListener('change', () => {
+      const dv = String(inp.value || '');
+      const yrs = (Date.now() - new Date(dv).getTime()) / 31557600000;
+      if(!dv || !(yrs >= 10 && yrs <= 25)){ note.textContent = T('The date of birth has to put you between 10 and 25 years old.'); return; }
+      fetch(sbBase() + '/rest/v1/profiles?id=eq.' + encodeURIComponent(uid), {
+        method: 'PATCH', headers: sbHeaders({ Prefer: 'return=representation' }),
+        body: JSON.stringify({ birth_date: dv })
+      }).then(async r => {
+        note.textContent = r.ok ? T('Saved.') : T('Could not save it yet.');
+      }).catch(() => { note.textContent = T('Could not reach the server.'); });
+    });
+  }
+  return row;
 }
 
 /* ================= the buy flow: manual InstaPay confirmation =================
@@ -6971,9 +7184,23 @@ function abApplyTier(email, tier){
   });
 }
 
-function setUsernameControl(){
+function setUsernameControl(quiet){
   const wrap = document.createElement('div');
   wrap.className = 'uname';
+  /* he already has a name: show it, and let him change it under the same rules */
+  if(quiet && SET.username){
+    const line = document.createElement('p');
+    line.className = 'acct-fine';
+    line.textContent = T('Your username is @{u}.', { u: SET.username });
+    wrap.appendChild(line);
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'glass-btn';
+    open.textContent = T('Change my username');
+    wrap.appendChild(open);
+    open.addEventListener('click', () => { open.hidden = true; setUsernameControl(false, wrap); });
+    return wrap;
+  }
   const head = document.createElement('div');
   head.className = 'pal-h';
   head.innerHTML = '<b>' + esc(T('Username')) + '</b><span>'
@@ -7114,8 +7341,9 @@ function setControl(c){
   if(c.t === 'paycfg') return payCfgBlock();
   if(c.t === 'claims') return claimsBlock();
   if(c.t === 'buy') return buyBlock();
+  if(c.t === 'birth') return birthBlock();
   if(c.t === 'caps') return capsBlock();
-  if(c.t === 'username') return setUsernameControl();
+  if(c.t === 'username') return setUsernameControl(c.quiet);
   if(c.t === 'plans') return setPlans();
   if(c.t === 'sb') return setSbControl();
   if(c.t === 'acct') return acctBlock();
@@ -8154,9 +8382,15 @@ function acctCall(path, body, method){
 }
 /* Nobody sees the app before they have a session. The sign-in pane is the only
    thing on screen until a session exists, and it comes back the moment one ends. */
+function profilePending(){
+  try{ return localStorage.getItem('menhagy.profilePending.v1') === '1'; }catch(e){ return false; }
+}
+function setProfilePending(v){
+  try{ if(v) localStorage.setItem('menhagy.profilePending.v1', '1'); else localStorage.removeItem('menhagy.profilePending.v1'); }catch(e){}
+}
 function syncAuthGate(){
   let on = false;
-  try{ const a = acctGet(); on = !!(a && a.token); }catch(e){ on = false; }
+  try{ const a = acctGet(); on = !!(a && a.token) && !profilePending(); }catch(e){ on = false; }
   document.documentElement.classList.toggle('locked', !on);
   if(!on){
     const v = document.getElementById('view-auth');
@@ -8493,6 +8727,107 @@ function ruleLine(text, state){
   return d;
 }
 
+
+/* ================= step two: username and birth date ================= */
+function profileStep(onDone){
+  const box = document.createElement('div');
+  box.className = 'authx step2';
+  const head = document.createElement('p');
+  head.className = 'acct-fine';
+  head.textContent = T('One more step: pick your username and your date of birth.');
+  box.appendChild(head);
+  const un = document.createElement('input');
+  un.type = 'text'; un.className = 'set-input'; un.dir = 'ltr';
+  un.placeholder = 'username'; un.maxLength = 24;
+  un.autocapitalize = 'off'; un.spellcheck = false; un.autocomplete = 'username';
+  box.appendChild(un);
+  const rules = document.createElement('div');
+  rules.className = 'uname-rules';
+  box.appendChild(rules);
+  const dob = document.createElement('input');
+  dob.type = 'date'; dob.className = 'set-input dob-input'; dob.dir = 'ltr';
+  dob.min = (new Date().getFullYear() - 25) + '-01-01';
+  dob.max = (new Date().getFullYear() - 10) + '-12-31';
+  box.appendChild(dob);
+  const dn = document.createElement('p');
+  dn.className = 'acct-fine';
+  dn.textContent = T('Date of birth, so the app knows your year.');
+  box.appendChild(dn);
+  const go = document.createElement('button');
+  go.type = 'button'; go.className = 'glass-btn'; go.textContent = T('Finish');
+  box.appendChild(go);
+  const msg = document.createElement('p');
+  msg.className = 'acct-fine';
+  box.appendChild(msg);
+
+  let free = 'idle', seq = 0, timer = null;
+  const paint = () => {
+    const v = String(un.value || '');
+    const c = unameCheck(v);
+    rules.innerHTML = '';
+    rules.appendChild(ruleLine(T('3 to 24 characters'), c.len ? 'ok' : (v ? 'no' : 'idle')));
+    rules.appendChild(ruleLine(T('Letters, numbers or underscore only'), c.chars ? 'ok' : (v ? 'no' : 'idle')));
+    rules.appendChild(ruleLine(T('No spaces'), c.spaces ? 'ok' : (v ? 'no' : 'idle')));
+    rules.appendChild(ruleLine(free === 'checking' ? T('Checking it on the server…')
+      : free === 'taken' ? T('That name is taken on the server')
+      : free === 'free' ? T('Free on the server')
+      : T('Free on the server (checked when you claim it)'),
+      free === 'checking' ? 'wait' : free === 'taken' ? 'no' : free === 'free' ? 'ok' : 'idle'));
+  };
+  const ask = () => {
+    const v = String(un.value || '').trim().toLowerCase();
+    free = 'idle';
+    if(!unameCheck(v).ok){ paint(); return; }
+    free = 'checking'; paint();
+    const mine = ++seq;
+    fetch(sbBase() + '/rest/v1/usernames?select=name&name=eq.' + encodeURIComponent(v), { headers: sbHeaders() })
+      .then(r => r.ok ? r.json() : null)
+      .then(rows => { if(mine !== seq) return; free = (Array.isArray(rows) && rows.length) ? 'taken' : 'free'; paint(); })
+      .catch(() => { if(mine === seq){ free = 'idle'; paint(); } });
+  };
+  un.addEventListener('input', () => { free = 'idle'; paint(); if(timer) clearTimeout(timer); timer = setTimeout(ask, 450); });
+  paint();
+
+  go.addEventListener('click', () => {
+    const name = String(un.value || '').trim().toLowerCase();
+    if(!unameCheck(name).ok){ msg.textContent = T('Choose a username first: 3 to 24 characters, letters, numbers or underscore, no spaces.'); return; }
+    if(free === 'taken'){ msg.textContent = T('That name is taken on the server. Pick another one.'); return; }
+    const dv = String(dob.value || '');
+    if(!dv){ msg.textContent = T('Add your date of birth.'); return; }
+    const yrs = (Date.now() - new Date(dv).getTime()) / 31557600000;
+    if(!(yrs >= 10 && yrs <= 25)){ msg.textContent = T('The date of birth has to put you between 10 and 25 years old.'); return; }
+    go.disabled = true; msg.textContent = T('Saving…');
+    fetch(sbBase() + '/rest/v1/rpc/claim_username', {
+      method: 'POST', headers: sbHeaders(), body: JSON.stringify({ p_name: name })
+    }).then(async r => {
+      const txt = await r.text();
+      let j = null; try{ j = JSON.parse(txt); }catch(e){}
+      if(!r.ok || !j || (j.ok !== true && !j.username)){
+        go.disabled = false; msg.textContent = T('That name is taken on the server. Pick another one.'); return;
+      }
+      SET.username = j.username || name; setSave();
+      const a = acctGet() || {};
+      const uid = a.userId || jwtSub(a.token);
+      let dobSaved = true;
+      try{
+        const dr = await fetch(sbBase() + '/rest/v1/profiles?id=eq.' + encodeURIComponent(uid), {
+          method: 'PATCH', headers: sbHeaders({ Prefer: 'return=representation' }),
+          body: JSON.stringify({ birth_date: dv })
+        });
+        dobSaved = !!dr.ok;
+      }catch(e){ dobSaved = false; }
+      go.disabled = false;
+      setProfilePending(false);
+      if(!dobSaved){
+        try{ AUTH_MSG = T('Your date of birth did not save on the server. Add it again from My account.'); }catch(e){}
+      }
+      try{ syncAuthGate(); }catch(e){}
+      if(onDone) onDone();
+    }).catch(() => { go.disabled = false; msg.textContent = T('Could not reach the server.'); });
+  });
+  return box;
+}
+
 function authPanel(onChange){
   const box = document.createElement('div');
   box.className = 'authx';
@@ -8586,6 +8921,64 @@ function authPanel(onChange){
       pw2.autocomplete = 'new-password'; pw2.required = true;
       form.appendChild(pw2);
     }
+    let uname = null, unameRules = null, unameFree = 'idle', unameSeq = 0, unameTimer = null;
+    if(false){
+      uname = el('input', 'set-input');
+      uname.type = 'text';
+      uname.dir = 'ltr';
+      uname.placeholder = 'username';
+      uname.maxLength = 24;
+      uname.autocapitalize = 'off';
+      uname.spellcheck = false;
+      uname.autocomplete = 'username';
+      form.appendChild(uname);
+      unameRules = document.createElement('div');
+      unameRules.className = 'uname-rules';
+      form.appendChild(unameRules);
+      const paintU = () => {
+        const v = String(uname.value || '');
+        const c = unameCheck(v);
+        unameRules.innerHTML = '';
+        unameRules.appendChild(ruleLine(T('3 to 24 characters'), c.len ? 'ok' : (v ? 'no' : 'idle')));
+        unameRules.appendChild(ruleLine(T('Letters, numbers or underscore only'), c.chars ? 'ok' : (v ? 'no' : 'idle')));
+        unameRules.appendChild(ruleLine(T('No spaces'), c.spaces ? 'ok' : (v ? 'no' : 'idle')));
+        unameRules.appendChild(ruleLine(
+          unameFree === 'checking' ? T('Checking it on the server…')
+          : unameFree === 'taken' ? T('That name is taken on the server')
+          : unameFree === 'free' ? T('Free on the server')
+          : T('Free on the server (checked when you claim it)'),
+          unameFree === 'checking' ? 'wait' : unameFree === 'taken' ? 'no' : unameFree === 'free' ? 'ok' : 'idle'));
+      };
+      const askU = () => {
+        const v = String(uname.value || '').trim().toLowerCase();
+        unameFree = 'idle';
+        if(!unameCheck(v).ok){ paintU(); return; }
+        unameFree = 'checking'; paintU();
+        const seq = ++unameSeq;
+        fetch(sbBase() + '/rest/v1/usernames?select=name&name=eq.' + encodeURIComponent(v), { headers: sbHeaders() })
+          .then(r => r.ok ? r.json() : null)
+          .then(rows => { if(seq !== unameSeq) return; unameFree = (Array.isArray(rows) && rows.length) ? 'taken' : 'free'; paintU(); })
+          .catch(() => { if(seq === unameSeq){ unameFree = 'idle'; paintU(); } });
+      };
+      uname.addEventListener('input', () => {
+        unameFree = 'idle'; paintU();
+        if(unameTimer) clearTimeout(unameTimer);
+        unameTimer = setTimeout(askU, 450);
+      });
+      paintU();
+      const dob = el('input', 'set-input');
+      dob.type = 'date';
+      dob.dir = 'ltr';
+      dob.className = 'set-input dob-input';
+      dob.min = (new Date().getFullYear() - 25) + '-01-01';
+      dob.max = (new Date().getFullYear() - 10) + '-12-31';
+      form.appendChild(dob);
+      const dobNote = el('p', 'acct-fine', T('Date of birth, so the app knows your year.'));
+      form.appendChild(dobNote);
+      form.dataset.dob = '1';
+      unameRules.dataset.dob = '1';
+      window.__dobField = dob;
+    }
     const go = el('button', 'glass-btn', mode === 'up' ? T('Create account') : T('Sign in'));
     go.type = 'submit';
     const msg = el('p', 'acct-fine');
@@ -8618,7 +9011,36 @@ function authPanel(onChange){
         /* a session is the whole thing: store it and repaint the pane signed in */
         if(j && j.access_token){
           acctStore(j, email);
-          if(onChange) onChange();
+          if(mode === 'up'){ setProfilePending(true); }
+          if(mode === 'up' && false){
+            /* the profile row carries it, so it follows him to another phone */
+            const a2 = acctGet() || {};
+            fetch(sbBase() + '/rest/v1/profiles?id=eq.' + encodeURIComponent(a2.userId || jwtSub(a2.token)), {
+              method: 'PATCH',
+              headers: sbHeaders({ Prefer: 'return=representation' }),
+              body: JSON.stringify({ birth_date: String(window.__dobField.value) })
+            }).catch(() => {});
+          }
+          if(mode === 'up' && false){
+            /* the account exists now, so the name can be claimed with its own session */
+            fetch(sbBase() + '/rest/v1/rpc/claim_username', {
+              method: 'POST', headers: sbHeaders(), body: JSON.stringify({ p_name: wanted })
+            }).then(async r => {
+              const t2 = await r.text();
+              let j2 = null; try{ j2 = JSON.parse(t2); }catch(e){}
+              if(r.ok && j2 && (j2.ok === true || j2.username)){
+                SET.username = j2.username || wanted; setSave();
+                say(msg, T('Your account is ready and @{u} is yours.', { u: SET.username }), false);
+              }else{
+                say(msg, T('Your account is ready, but the username was taken in that second. Pick another one in Settings.'), true);
+              }
+              if(onChange) onChange();
+            }).catch(() => { if(onChange) onChange(); });
+          }else{
+            setProfilePending(true);
+            try{ syncAuthGate(); }catch(e){}
+            if(onChange) onChange();
+          }
           return;
         }
         /* no session came back, so the server wants an email round trip this project
@@ -8944,6 +9366,10 @@ function openAuth(){
     b.textContent = AUTH_MSG;
     body.appendChild(b);
     AUTH_MSG = '';
+  }
+  if(profilePending() && (acctGet() || {}).token){
+    body.appendChild(profileStep(() => { try{ openAuth(); }catch(e){} }));
+    return;
   }
   body.appendChild(acctBlock(true));
   const setup = document.createElement('div');
