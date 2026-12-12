@@ -98,6 +98,49 @@ h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.02em}
 @keyframes hdrLight{0%{opacity:0;transform:translate3d(-120%,0,0) skewX(-8deg)}18%{opacity:1}100%{opacity:0;transform:translate3d(120%,0,0) skewX(-8deg)}}
 .hdr.lighting .wave{animation:hdrLight .72s cubic-bezier(.33,.1,.25,1) 1 both}
 @media (prefers-reduced-motion:reduce){#splash{display:none}}
+/* ---------- plans ---------- */
+.set-plans{display:flex;flex-direction:column;gap:12px}
+.plan-card{border:1px solid var(--line);border-radius:var(--r-card,14px);padding:14px;background:var(--surface)}
+.plan-card.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.plan-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
+.plan-top b{font-size:var(--t5)}
+.plan-top span{color:var(--muted);font-size:var(--t4)}
+.plan-card ul{margin:0;padding-inline-start:16px;color:var(--muted);font-size:var(--t4);line-height:1.7}
+.plan-calc{border:1px solid var(--line);border-radius:var(--r-card,14px);padding:14px;background:var(--surface);display:flex;flex-direction:column;gap:10px}
+.plan-out{font-size:var(--t5);color:var(--ink)}
+/* ---------- decorations ---------- */
+.deco{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .5s ease}
+.deco span{position:absolute;display:block;border-radius:50%;filter:blur(46px);opacity:0;will-change:transform,opacity}
+body[data-deco="aurora"] .deco{opacity:1}
+body[data-deco="aurora"] .deco span:nth-child(1){
+  width:320px;height:320px;left:-90px;top:-70px;opacity:.30;
+  background:radial-gradient(circle,var(--accent),transparent 70%);
+  animation:decoDrift 26s ease-in-out infinite alternate;
+}
+body[data-deco="aurora"] .deco span:nth-child(2){
+  width:260px;height:260px;right:-70px;top:120px;opacity:.20;
+  background:radial-gradient(circle,#4C8DFF,transparent 70%);
+  animation:decoDrift2 32s ease-in-out infinite alternate;
+}
+body[data-deco="aurora"] .deco span:nth-child(3){
+  width:300px;height:300px;left:20%;bottom:-140px;opacity:.16;
+  background:radial-gradient(circle,#6FA97F,transparent 70%);
+  animation:decoDrift 38s ease-in-out infinite alternate-reverse;
+}
+body[data-deco="mesh"] .deco{opacity:1;
+  background-image:linear-gradient(rgba(var(--tint),.05) 1px,transparent 1px),linear-gradient(90deg,rgba(var(--tint),.05) 1px,transparent 1px);
+  background-size:28px 28px;
+  mask-image:radial-gradient(120% 80% at 50% 0%,#000 30%,transparent 78%);
+  -webkit-mask-image:radial-gradient(120% 80% at 50% 0%,#000 30%,transparent 78%);
+}
+body[data-deco="grain"] .deco{opacity:1;
+  background-image:radial-gradient(rgba(var(--tint),.10) .5px,transparent .5px);
+  background-size:3px 3px;
+}
+@keyframes decoDrift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(40px,26px,0) scale(1.12)}}
+@keyframes decoDrift2{from{transform:translate3d(0,0,0) scale(1.05)}to{transform:translate3d(-34px,30px,0) scale(.94)}}
+html[data-motion="0"] .deco span,html[data-notrans="1"] .deco span{animation:none}
+@media (prefers-reduced-motion:reduce){.deco span{animation:none}}
 /* ---------- app shell ---------- */
 .app{
   position:relative;
@@ -141,12 +184,20 @@ h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.02em}
 }
 .wordmark{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
 .mk{
-  width:26px;height:26px;flex:none;border-radius:8px;
+  position:relative;width:28px;height:28px;flex:none;border-radius:9px;
   display:grid;place-items:center;
-  background:linear-gradient(160deg,#20242C,#14171C);
-  border:1px solid var(--line-2);
-  font-size:var(--t3);font-weight:700;letter-spacing:.02em;
+  background:
+    radial-gradient(120% 120% at 32% 0%, rgba(var(--tint),.18), rgba(var(--tint),.02) 62%),
+    linear-gradient(160deg,#1D2129,#0F1216);
+  border:1px solid rgba(var(--tint),.15);
+  box-shadow:inset 0 1px 0 rgba(var(--tint),.16), 0 2px 10px rgba(0,0,0,.38);
+  font-size:var(--t3);font-weight:700;letter-spacing:-.02em;
   color:var(--ink);
+}
+.mk::after{
+  content:"";position:absolute;left:7px;right:7px;bottom:3px;height:2px;border-radius:2px;
+  background:var(--accent);opacity:.9;
+  box-shadow:0 0 8px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 .wm{font-size:var(--t6);font-weight:600;letter-spacing:-.01em}
 .wm small{display:block;font-size:10.5px;font-weight:400;color:var(--faint);letter-spacing:0;margin-top:1px;white-space:nowrap}
@@ -631,6 +682,26 @@ html[data-theme="light"] .composer{background:rgba(12,14,20,.035)}
   border-bottom:1px solid var(--line);
 }
 .view-hdr h2{flex:1;font-size:var(--t6);font-weight:600;letter-spacing:-.01em}
+/* liquid glass on the step-back controls */
+.icon-btn[data-back], #authClose, #setPaneBack{
+  width:36px;height:36px;border-radius:50%;
+  background:
+    linear-gradient(158deg, rgba(var(--tint),.20), rgba(var(--tint),.05) 46%, rgba(var(--tint),.13));
+  border:1px solid rgba(var(--tint),.18);
+  backdrop-filter:blur(16px) saturate(1.7);
+  -webkit-backdrop-filter:blur(16px) saturate(1.7);
+  box-shadow:0 6px 18px rgba(0,0,0,.34), inset 0 1px 0 rgba(var(--tint),.34), inset 0 -1px 0 rgba(var(--tint),.05);
+  color:var(--ink);
+  transition:transform .16s cubic-bezier(.2,.8,.3,1), background .2s ease, box-shadow .2s ease;
+}
+.icon-btn[data-back]:active, #authClose:active, #setPaneBack:active{
+  transform:scale(.93);
+  background:linear-gradient(158deg, rgba(var(--tint),.28), rgba(var(--tint),.10) 46%, rgba(var(--tint),.18));
+}
+[dir="rtl"] .icon-btn[data-back] svg, [dir="rtl"] #setPaneBack svg{transform:scaleX(-1)}
+html[data-contrast="1"] .icon-btn[data-back], html[data-contrast="1"] #authClose, html[data-contrast="1"] #setPaneBack{
+  background:var(--surface);border-color:var(--line-2);backdrop-filter:none;-webkit-backdrop-filter:none;
+}
 .view-body{
   flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
   padding:24px 20px calc(44px + env(safe-area-inset-bottom));
@@ -820,16 +891,45 @@ details[open] summary::after{transform:rotate(-135deg);margin-top:2px}
 .set-txt{flex:1;min-width:0;font-size:var(--t4);color:var(--muted);line-height:1.5}
 .set-txt b{display:block;font-size:var(--t5);color:var(--text);font-weight:600;margin-bottom:4px}
 .switch{
-  width:46px;height:28px;border-radius:999px;flex:none;cursor:pointer;position:relative;
-  border:1px solid var(--line-2);background:rgba(var(--tint),.07);
-  transition:background .18s ease,border-color .18s ease;
+  width:51px;height:32px;border-radius:999px;flex:none;cursor:pointer;position:relative;overflow:hidden;
+  border:1px solid rgba(var(--tint),.16);
+  background:linear-gradient(158deg, rgba(var(--tint),.10), rgba(var(--tint),.04));
+  backdrop-filter:blur(12px) saturate(1.5);
+  -webkit-backdrop-filter:blur(12px) saturate(1.5);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.35), inset 0 -1px 0 rgba(var(--tint),.10), 0 1px 0 rgba(var(--tint),.06);
+  transition:background .34s cubic-bezier(.22,.61,.36,1), border-color .34s cubic-bezier(.22,.61,.36,1), box-shadow .34s ease;
 }
+/* the refraction: a soft band of light that crosses the glass as it fills */
+.switch::after{
+  content:"";position:absolute;inset:-30% -10%;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(112deg, rgba(255,255,255,0) 32%, rgba(255,255,255,.42) 48%, rgba(255,255,255,0) 64%);
+  opacity:0;transform:translateX(-46%);
+  transition:opacity .28s ease, transform .46s cubic-bezier(.22,.61,.36,1);
+}
+.switch[aria-checked="true"]{
+  border-color:color-mix(in srgb, var(--accent,#5B8DEF) 70%, transparent);
+  background:
+    linear-gradient(158deg, rgba(255,255,255,.34), rgba(255,255,255,0) 46%),
+    color-mix(in srgb, var(--accent,#5B8DEF) 74%, transparent);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.22), inset 0 -1px 0 rgba(255,255,255,.28), 0 0 0 1px color-mix(in srgb, var(--accent,#5B8DEF) 26%, transparent);
+}
+.switch[aria-checked="true"]::after{opacity:.6;transform:translateX(46%)}
 .switch span{
-  position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;
-  background:#fff;transition:transform .18s ease;
+  position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;
+  background:
+    radial-gradient(130% 130% at 32% 20%, #FFFFFF 0%, #F2F4F8 46%, #D6DCE5 100%);
+  box-shadow:
+    0 1px 2px rgba(0,0,0,.30), 0 4px 10px rgba(0,0,0,.26),
+    inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 1px rgba(0,0,0,.12);
+  transition:transform .34s cubic-bezier(.34,1.30,.64,1), width .30s cubic-bezier(.34,1.30,.64,1);
+  will-change:transform,width;
 }
-.switch[aria-checked="true"]{background:var(--accent,#5B8DEF);border-color:transparent}
-.switch[aria-checked="true"] span{transform:translateX(18px)}
+.switch[aria-checked="true"] span{transform:translateX(20px)}
+.switch.moving span{width:29px}
+.switch:active span{width:29px}
+html[data-motion="0"] .switch span, html[data-motion="0"] .switch::after{transition:none}
+html[data-notrans="1"] .switch, html[data-notrans="1"] .switch::after{backdrop-filter:none;-webkit-backdrop-filter:none}
+@media (prefers-reduced-motion:reduce){.switch span,.switch::after{transition:none}}
 .mic{
   width:42px;height:42px;flex:none;border-radius:50%;
   border:1px solid var(--line-2);background:rgba(var(--tint),.05);
@@ -902,7 +1002,8 @@ details[open] summary::after{transform:rotate(-135deg);margin-top:2px}
 .set-ctl{flex:0 1 auto;min-width:0;max-width:64%;display:flex;align-items:center;gap:10px}
 .set-ctl .set-select{width:100%;min-width:0}
 .set-lbl{overflow-wrap:anywhere}
-.set-row2.stack .set-ctl{flex:1;flex-direction:column;align-items:stretch;gap:8px}
+.set-row2.stack .set-ctl{flex:1;flex-direction:column;align-items:stretch;gap:8px;width:100%;max-width:100%;align-self:stretch}
+.set-row2.stack .set-select,.set-row2.stack .set-input{width:100%;max-width:none}
 .set-select{
   appearance:none;-webkit-appearance:none;
   background:rgba(var(--tint),.06) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.2' stroke-linecap='round'><path d='M6 9l6 6 6-6'/></svg>") no-repeat right 10px center;
@@ -997,9 +1098,6 @@ html[data-theme="light"] .mode-chip{background:rgba(12,14,20,.035)}
 summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .set-input,.set-select{transition:border-color .16s var(--ease),background-color .16s var(--ease)}
 .set-range{height:44px;padding:11px 0}
-.switch{width:51px;height:32px}
-.switch span{width:25px;height:25px}
-.switch[aria-checked="true"] span{transform:translateX(20px)}
 .sw{position:relative;width:32px;height:32px}
 .sw::after{content:"";position:absolute;inset:-6px;border-radius:50%}
 .setup a,#setupStatus a{display:inline-block;padding:6px 0}
@@ -1008,10 +1106,6 @@ summary{transition:color .16s var(--ease)}
 summary:active{opacity:.7}
 a[href]:active{opacity:.7}
 .starter{transition:background-color .16s var(--ease),transform .12s var(--ease)}
-.switch{transition:background-color .18s var(--ease),border-color .18s var(--ease)}
-.switch span{transition:transform .18s var(--ease),width .12s var(--ease)}
-.switch:active span{transform:scale(.94)}
-.switch[aria-checked="true"]:active span{transform:translateX(20px) scale(.94)}
 a{transition:color .16s var(--ease),opacity .16s var(--ease)}
 .tabs{scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .tab:active{transform:scale(.965)}
@@ -1040,6 +1134,7 @@ a{transition:color .16s var(--ease),opacity .16s var(--ease)}
 <meta name="apple-mobile-web-app-title" content="Menhagy">
 </head>
 <body>
+<div class="deco" id="deco" aria-hidden="true"><span></span><span></span><span></span></div>
 <div id="splash" aria-hidden="true"><div class="sp-glow"></div><div class="sp-stage"><div class="sp-mark">M<span class="sp-dot"></span></div></div></div><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="menhagy-liquid" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.008 0.02" numOctaves="2" seed="7" result="noise"><animate attributeName="seed" from="7" to="19" dur="0.42s" fill="freeze"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G"><animate attributeName="scale" from="0" to="18" dur="0.2s" fill="freeze" keyTimes="0;1" calcMode="spline" keySplines="0.3 0 0.6 1"/><animate attributeName="scale" from="18" to="0" begin="0.2s" dur="0.22s" fill="freeze"/></feDisplacementMap></filter></svg>
 
 <div class="app" id="app">
@@ -1232,7 +1327,7 @@ a{transition:color .16s var(--ease),opacity .16s var(--ease)}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
       </button>
       <h2 id="setTitle">Settings</h2>
-      <button class="icon-btn" data-back aria-label="Close settings">
+      <button class="icon-btn" data-close aria-label="Close settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </div>
@@ -1270,7 +1365,7 @@ const LS_MODE = 'menhagy.mode.v1';
 const LS_PLAN = 'menhagy.plan.v1';
 
 const BASE_RULES = [
-'You are Menhagy, a study assistant for Youssef, 18, final secondary year in Egypt (Thanaweya Amma), science-math track, exams July 2027.',
+'You are Menhagy, a study assistant for Youssef, 18, final secondary year in Egypt (Thanaweya Amma), exams July 2027.',
 '',
 '1. Answer in the language he wrote in.',
 '2. Egyptian Ministry syllabus rules only, in the form that earns marks. No out-of-syllabus shortcuts.',
@@ -1560,6 +1655,12 @@ const SUBJECTS = [
       'Balance this equation and name the reaction type',
       'Give me the English term and the Arabic term for photosynthesis'
     ],
+    startersAr: [
+      'اشرح الفرق بين السرعة والعجلة بمثال',
+      'حل: x² − 5x + 6 = 0 واشرح كل خطوة',
+      'وازن المعادلة دي وسمّي نوع التفاعل',
+      'إيه المصطلح العربي للمصطلح الإنجليزي photosynthesis؟'
+    ],
     sys: [
       'SUBJECT: General Sciences — one place for the science and maths parts of the curriculum across the years: geometry, algebra, chemistry, science, physics, and the English needed to read and answer them.',
       '',
@@ -1674,8 +1775,6 @@ function branchSubjects(){
 
 /* one bot per branch, plus the cross-subject Sciences bot */
 const BOTS = [
-  { id:'bot-math', branch:'sci-math', label:'بوت رياضة', color:'#6F8FC4',
-    subs:'Mathematics, Physics and Chemistry', starters:['اسأل أي مسألة رياضة أو فيزيا أو كيميا','حل مسألة تفاضل خطوة بخطوة','اشرح قانون فيزيا بمثال محلول'] },
   { id:'bot-bio',  branch:'sci-bio',  label:'بوت علوم',  color:'#6FA97F',
     subs:'Biology, Physics and Chemistry', starters:['اسأل أي سؤال أحياء أو فيزيا أو كيميا','اشرح عملية حيوية خطوة بخطوة','قارن بين تركيبين في الأحياء'] },
   { id:'bot-lit',  branch:'lit',      label:'بوت أدبي',  color:'#B08A6A',
@@ -1706,6 +1805,12 @@ const PLANNER = {
     'Make me a plan for this week',
     'The monthly exam is in three weeks, plan backwards from it',
     'I did not finish yesterday, fix the plan'
+  ],
+  startersAr: [
+    'عندي أربع ساعات النهارده، أعمل إيه؟',
+    'اعملي خطة للأسبوع ده',
+    'الامتحان الشامل بعد تلات أسابيع، خطط من الآخر',
+    'ما خلصتوش امبارح، صلّح الخطة'
   ]
 };
 
@@ -1792,7 +1897,7 @@ function writeJSON(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catc
 const state = {
   key: localStorage.getItem(LS_KEY) || '',
   plan: readJSON(LS_PLAN, { items: [] }),
-  role: 'admin',
+  role: (localStorage.getItem('menhagy.role.v1') || 'admin'),
   active: (localStorage.getItem(LS_ACTIVE) === 'plan' || SUBJECTS.some(s => s.id === localStorage.getItem(LS_ACTIVE))) ? localStorage.getItem(LS_ACTIVE) : SUBJECTS[0].id,
   mode: localStorage.getItem(LS_MODE) === 'review' ? 'review' : 'ask',
   threads: readJSON(LS_THREADS, {}),
@@ -2324,7 +2429,7 @@ function startMic(){
   try{
     micRecog = new SR();
   }catch(e){ return; }
-  micRecog.lang = answerLang(state.active) === 'en' ? 'en-US' : 'ar-EG';
+  micRecog.lang = langOf(answerLang(state.active)).voice;
   micRecog.interimResults = true;
   micRecog.continuous = false;
   const base = inputEl.value.trim();
@@ -2368,7 +2473,7 @@ function speak(text, done, sid){
     speechSynthesis.cancel();
     const lang = answerLang(sid);
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = lang === 'en' ? 'en-US' : 'ar-EG';
+    u.lang = langOf(lang).voice;
     const vs = speechSynthesis.getVoices() || [];
     const chosen = (SET && SET.voiceBy) ? SET.voiceBy[lang] : '';
     const want = chosen ? vs.filter(v => v.voiceURI === chosen)[0] : null;
@@ -2456,13 +2561,25 @@ function prefersReduced(){
   try{ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
   catch(e){ return false; }
 }
+function botKey(id){ return id === 'sci' ? 'botSci' : (id === 'bot-bio' ? 'botBio' : 'botLit'); }
 function visibleSubjects(){
   const allow = branchSubjects();
-  return SUBJECTS.filter(x => {
-    if(x.bot) return SET.sciTab !== false && x.bot === SET.branch;
-    if(x.id === 'sci') return SET.sciTab !== false;
+  const list = SUBJECTS.filter(x => {
+    if(x.bot) return SET[botKey(x.id)] !== false && x.bot === SET.branch;
+    /* the Sciences tab is a science subject: أدبي does not carry it */
+    if(x.id === 'sci') return SET.botSci !== false && SET.branch !== 'lit';
     return allow.indexOf(x.id) >= 0;
   });
+  /* strip order is the branch's own subject order, then Sciences, then the branch bot */
+  const rank = x => {
+    if(x.bot) return 500;
+    if(x.id === 'sci') return 400;
+    const i = allow.indexOf(x.id);
+    return i < 0 ? 300 : i;
+  };
+  return list.map((x, i) => [x, i])
+    .sort((a, b) => (rank(a[0]) - rank(b[0])) || (a[1] - b[1]))
+    .map(p => p[0]);
 }
 function renderTabs(){
   tabsEl.innerHTML = '';
@@ -2478,7 +2595,9 @@ function renderTabs(){
     b.setAttribute('role', 'tab');
     b.setAttribute('aria-selected', s.id === state.active ? 'true' : 'false');
     b.style.setProperty('--tc', s.color);
-    b.textContent = s.label;
+    b.dataset.noi18n = '1';
+    b.dataset.sid = s.id;
+    b.textContent = subjLabel(s);
     b.addEventListener('click', () => switchSubject(s.id));
     tabsEl.appendChild(b);
   }
@@ -2488,7 +2607,9 @@ function renderTabs(){
   pb.setAttribute('role', 'tab');
   pb.setAttribute('aria-selected', state.active === 'plan' ? 'true' : 'false');
   pb.style.setProperty('--tc', PLANNER.color);
-  pb.textContent = PLANNER.label;
+  pb.dataset.noi18n = '1';
+  pb.dataset.sid = PLANNER.id;
+  pb.textContent = subjLabel(PLANNER);
   pb.addEventListener('click', () => switchSubject('plan'));
   tabsEl.appendChild(pb);
   const pill = document.createElement('span');
@@ -2562,7 +2683,7 @@ function scrollTabIntoView(){
 function syncTabs(animate){
   const btns = tabsEl.querySelectorAll('.tab');
   for(let i = 0; i < btns.length; i++){
-    const id = i < SUBJECTS.length ? SUBJECTS[i].id : 'plan';
+    const id = btns[i].dataset.sid || (i < SUBJECTS.length ? SUBJECTS[i].id : 'plan');
     btns[i].setAttribute('aria-selected', id === state.active ? 'true' : 'false');
   }
   placePill(animate);
@@ -2624,11 +2745,14 @@ function emptyState(){
   }
   const review = state.mode === 'review';
   if(s.id === 'plan'){
+    const arP = SET.lang === 'ar';
     wrap.innerHTML =
-      '<span class="eyebrow">Planner · Thanaweya Amma 2027</span>'
-      + '<h2 class="h-lg">Tell me your day, I will make it a plan.</h2>'
-      + '<p class="h-sm">Hours you have, what is coming up, what you did not finish. I know Thursday is out and Friday is family. I will not fill a day to look busy.</p>'
-      + '<div class="starters">' + s.starters.map(t => '<button type="button" class="starter">' + esc(t) + '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 6l6 6-6 6"/></svg></button>').join('') + '</div>';
+      '<span class="eyebrow" data-noi18n>' + esc(subjLabel(PLANNER)) + (arP ? ' · ثانوية عامة ٢٠٢٧' : ' · Thanaweya Amma 2027') + '</span>'
+      + '<h2 class="h-lg">' + (arP ? 'قولّي يومك، وأنا أعملك خطة.' : 'Tell me your day, I will make it a plan.') + '</h2>'
+      + '<p class="h-sm">' + (arP
+        ? 'الساعات اللي عندك، اللي جاي، واللي ما خلصتوش. أنا عارف إن الخميس خروج والجمعة عيلة. ومش هعمّل يوم كامل عشان يبان مشغول.'
+        : 'Hours you have, what is coming up, what you did not finish. I know Thursday is out and Friday is family. I will not fill a day to look busy.') + '</p>'
+      + '<div class="starters">' + ((arP && s.startersAr) ? s.startersAr : s.starters).map(t => '<button type="button" class="starter">' + esc(t) + '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 6l6 6-6 6"/></svg></button>').join('') + '</div>';
     wrap.querySelectorAll('.starter').forEach((b, i) => {
       b.addEventListener('click', () => { inputEl.value = s.starters[i]; grow(); inputEl.focus(); });
     });
@@ -2637,7 +2761,7 @@ function emptyState(){
   }
   const arUi = (typeof answerLang === 'function') && answerLang(s.id) === 'ar';
   wrap.innerHTML =
-    '<span class="eyebrow">' + esc(s.label) + (arUi ? ' · ثانوية عامة' : ' · Thanaweya Amma') + '</span>'
+    '<span class="eyebrow" data-noi18n>' + esc(subjLabel(s)) + (arUi ? ' · ثانوية عامة' : ' · Thanaweya Amma') + '</span>'
     + '<h2 class="h-lg">' + (review
         ? (arUi ? 'اكتب خطواتك.' : 'Paste your working.')
         : (arUi ? 'اسأل في أي حاجة من المنهج.' : 'Ask anything from the syllabus.')) + '</h2>'
@@ -2648,7 +2772,8 @@ function emptyState(){
         : (arUi ? 'الإجابات على المنهج المصري، وبتفصل القانون والتعويض والنتيجة.' : 'Answers follow the Egyptian syllabus and separate the law, the substitution and the result.')))
     + '</p><div class="starters"></div>';
   const box = wrap.querySelector('.starters');
-  for(const ex of s.starters){
+  const list = (arUi && s.startersAr) ? s.startersAr : s.starters;
+  for(const ex of list){
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'starter';
@@ -3553,26 +3678,44 @@ if(btnTranslate){
 }
 
 /* ================= views ================= */
+/* Every view is a step. The stack is what the back arrow walks, one level at a time. */
+const HIST = [];
 function openView(id){
   const v = document.getElementById(id);
-  if(v){ v.classList.remove('out'); v.classList.add('on'); }
+  if(!v) return;
+  if(!v.classList.contains('on')) HIST.push({ t:'view', id:id });
+  v.classList.remove('out'); v.classList.add('on');
+}
+function notePane(){
+  const w = document.getElementById('view-settings');
+  if(w && w.classList.contains('pane-open') && !(HIST.length && HIST[HIST.length-1].t === 'pane')) HIST.push({ t:'pane' });
+}
+function goBack(){
+  const step = HIST.pop();
+  if(!step) return;
+  if(step.t === 'pane'){
+    const w = document.getElementById('view-settings');
+    if(w) w.classList.remove('pane-open');
+    return;
+  }
+  const v = document.getElementById(step.id);
+  if(v){
+    v.classList.remove('on');
+    if(!prefersReduced()){
+      v.classList.add('out');
+      const done = () => { if(v.classList.contains('out')) v.classList.remove('out'); };
+      v.addEventListener('animationend', done, { once:true });
+      setTimeout(done, 320);
+    }
+    if(step.id === 'view-settings'){
+      const w = document.getElementById('view-settings');
+      if(w) w.classList.remove('pane-open');
+    }
+    bumpThread(); headerWave();
+  }
 }
 function closeViews(){
-  const open = Array.prototype.slice.call(document.querySelectorAll('.view.on'));
-  if(!open.length) return;
-  const reduce = prefersReduced();
-  open.forEach(v => {
-    v.classList.remove('on');
-    if(reduce){ v.classList.remove('out'); return; }
-    v.classList.add('out');
-    const done = () => {
-      if(v.classList.contains('out')) v.classList.remove('out');
-    };
-    v.addEventListener('animationend', done, { once: true });
-    setTimeout(done, 320);
-  });
-  bumpThread();
-  headerWave();
+  while(HIST.length) goBack();
 }
 
 function relDay(ts){
@@ -3788,8 +3931,8 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
-  sciTab: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true,
-  depth: 'normal', defaultMode: 'ask', verifySci: false, given: true, strongModel: 'gemini-flash-latest', lang: 'auto', eq: 'typeset',
+  sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true,
+  depth: 'normal', defaultMode: 'ask', verifySci: false, given: true, strongModel: 'gemini-flash-latest', lang: 'ar', eq: 'typeset',
   sbUrl: '', sbKey: '',
   followSubject: true, langOverride: 'ar', langBy: { ar:'ar', en:'en', math:'ar', phy:'ar', chem:'ar' },
   voiceBy: { ar:'', en:'' },
@@ -3797,6 +3940,7 @@ const SET_DEF = {
   remind: false, remindMin: 60, nudge: false, nudgeAt: '19:00', quietOn: false, quietFrom: '22:00', quietTo: '07:00',
   autoDelete: 0,
   model: '', models: [],
+  deco: 'aurora',
   textSize: 1, contrast: false, noTrans: false,
   streaming: true, thinking: 0, devDetails: false
 };
@@ -3823,6 +3967,7 @@ function setLoad(){
     if(raw.lang === 'en'){ s.followSubject = false; s.langOverride = 'en'; }
     else if(raw.lang === 'ar'){ s.followSubject = false; s.langOverride = 'ar'; }
   }
+  if(!DICT[s.lang] && s.lang !== 'en') s.lang = 'ar';
   if(!s.langBy || typeof s.langBy !== 'object') s.langBy = { ar:'ar', en:'en', math:'ar', phy:'ar', chem:'ar' };
   if(!s.voiceBy || typeof s.voiceBy !== 'object') s.voiceBy = { ar:'', en:'' };
   if(s.voiceURI && !s.voiceBy.ar) s.voiceBy.ar = s.voiceURI;
@@ -3836,13 +3981,20 @@ function setSet(k, v){
   setApply();
   maybeRefresh();
   if(k === 'defaultMode'){ state.mode = v; syncMode(); }
-  if(k === 'branch' || k === 'sciTab'){ renderTabs(); renderThread(); }
+  if(k === 'branch' || k === 'sciTab' || k === 'botSci' || k === 'botBio' || k === 'botLit'){ renderTabs(); renderThread(); }
+  if(k === 'lang'){ relang(); renderTabs(); renderThread(); if(document.getElementById('view-settings').classList.contains('on')) setOpen(document.getElementById('view-settings').dataset.sec || 'study'); }
   if(k === 'initial') renderBrand();
   if(k === 'remind' || k === 'remindMin' || k === 'nudge' || k === 'nudgeAt' || k === 'quietOn' || k === 'quietFrom' || k === 'quietTo') armReminders();
   if(k === 'voiceURI' || k === 'rate' || k === 'autoPlay') loadVoices();
 }
 function setApply(){
   const r = document.documentElement;
+  r.setAttribute('lang', SET.lang);
+  r.setAttribute('dir', langOf(SET.lang).rtl ? 'rtl' : 'ltr');
+  if(document.body) document.body.dataset.deco = (SET.motion === false ? 'none' : (SET.deco || 'aurora'));
+  r.dataset.motion = SET.motion === false ? '0' : '1';
+  r.dataset.notrans = SET.noTrans ? '1' : '0';
+  r.dataset.contrast = SET.contrast ? '1' : '0';
   const th = THEMES[SET.theme] || THEMES.midnight;
   r.style.setProperty('--bg', th.bg);
   r.style.setProperty('--surface', th.surface);
@@ -3958,15 +4110,107 @@ function apiUrl(){
   return base + (SET.streaming ? 'streamGenerateContent?alt=sse' : 'generateContent');
 }
 const SUBJ_LANG_DEF = { ar:'ar', en:'en', math:'ar', phy:'ar', chem:'ar' };
-const LANG_NAME = { ar:'Arabic', en:'English' };
+const LANGS = [
+  { id:'ar', label:'العربية', en:'Arabic',   rtl:true,  voice:'ar-EG' },
+  { id:'en', label:'English',  en:'English', rtl:false, voice:'en-US' },
+  { id:'fr', label:'Français', en:'French',  rtl:false, voice:'fr-FR' },
+  { id:'de', label:'Deutsch',  en:'German',  rtl:false, voice:'de-DE' },
+  { id:'es', label:'Español',  en:'Spanish', rtl:false, voice:'es-ES' },
+  { id:'it', label:'Italiano', en:'Italian', rtl:false, voice:'it-IT' }
+];
+function langOf(id){ return LANGS.find(l => l.id === id) || LANGS[1]; }
+const LANG_NAME = { ar:'Arabic', en:'English', fr:'French', de:'German', es:'Spanish', it:'Italian' };
 
-/* The language the answer comes back in. Separate from the interface language. */
+/* The interface dictionary. The key is the English string exactly as it appears.
+   A string that is not in here stays English, so nothing ever renders empty. */
+const SUBJ_NAMES = {
+  ar:{ ar:'العربية', en:'الإنجليزية', math:'الرياضيات', chem:'الكيمياء', phy:'الفيزياء', bio:'الأحياء', hist:'التاريخ', geo:'الجغرافيا', phil:'الفلسفة', sci:'العلوم', plan:'المخطِّط' },
+  en:{ ar:'Arabic', en:'English', math:'Mathematics', chem:'Chemistry', phy:'Physics', bio:'Biology', hist:'History', geo:'Geography', phil:'Philosophy', sci:'Sciences', plan:'Planner' },
+  fr:{ ar:'Arabe', en:'Anglais', math:'Mathématiques', chem:'Chimie', phy:'Physique', bio:'Biologie', hist:'Histoire', geo:'Géographie', phil:'Philosophie', sci:'Sciences', plan:'Planificateur' },
+  de:{ ar:'Arabisch', en:'Englisch', math:'Mathematik', chem:'Chemie', phy:'Physik', bio:'Biologie', hist:'Geschichte', geo:'Geografie', phil:'Philosophie', sci:'Wissenschaften', plan:'Planer' },
+  es:{ ar:'Árabe', en:'Inglés', math:'Matemáticas', chem:'Química', phy:'Física', bio:'Biología', hist:'Historia', geo:'Geografía', phil:'Filosofía', sci:'Ciencias', plan:'Planificador' },
+  it:{ ar:'Arabo', en:'Inglese', math:'Matematica', chem:'Chimica', phy:'Fisica', bio:'Biologia', hist:'Storia', geo:'Geografia', phil:'Filosofia', sci:'Scienze', plan:'Pianificatore' }
+};
+function subjLabel(s){ const m = SUBJ_NAMES[SET.lang]; return (m && m[s.id]) || s.label; }
+const DICT = {"ar":{"Thanaweya Amma · 2027":"الثانوية العامة · ٢٠٢٧","Progress":"التقدّم","Arabic":"العربية","English":"الإنجليزية","Mathematics":"الرياضيات","Chemistry":"الكيمياء","Physics":"الفيزياء","Sciences":"العلوم","Planner":"المخطِّط","Explain":"اشرح","Strong":"أقوى","Translate":"ترجم","Clear":"مسح","Today's free questions are used up.":"أسئلة النهارده المجانية خلصت.","Ask anything and get a worked answer: the law, the substitution, the result.":"اسأل أي حاجة وهيوصلك حل كامل: القانون، التعويض، النتيجة.","Review my work":"صحّح شغلي","Paste your own steps. Each step is marked right or wrong, and nothing is solved for you.":"اكتب خطواتك بنفسك. كل خطوة بتتصحّح صح أو غلط، ومن غير ما حد يحلّهالك.","History":"السجل","Settings":"الإعدادات","Mode":"الوضع","Add a photo or a PDF":"أضف صورة أو ملف PDF","Your question":"سؤالك","Speak your question":"اتكلم بسؤالك","Send":"إرسال","Biology":"الأحياء","Geography":"الجغرافيا","Philosophy":"الفلسفة","Account":"الحساب","My account":"حسابي","Plans":"الخطط","App":"التطبيق","Appearance":"الشكل","Study":"الدراسة","Voice":"الصوت","Notifications":"التنبيهات","Data":"البيانات","History and data":"السجل والبيانات","Accessibility":"سهولة الوصول","Advanced":"متقدّم","Self test":"اختبار ذاتي","About":"عن التطبيق","Admin":"المشرف","Design studio":"استوديو التصميم","Connection":"الاتصال","Sign in":"تسجيل الدخول","Menhagy account":"حساب منهجي","Sign in with Google":"تسجيل الدخول بجوجل","or with email":"أو بالبريد الإلكتروني","Create an account":"إنشاء حساب","Sign in or create an account":"سجّل الدخول أو أنشئ حساب","Your conversations are on this phone and stay here.":"محادثاتك على التليفون ده وبتفضل هنا.","Your name":"اسمك","Grade":"الصف","First secondary":"أولى ثانوي","Second secondary":"تانية ثانوي","Third secondary":"تالتة ثانوي","Governorate":"المحافظة","Avatar initial":"حرف الصورة","What should the app call you?":"التطبيق يناديك إيه؟","Back to the app":"رجوع للتطبيق","Search settings":"ابحث في الإعدادات","Back to categories":"رجوع للأقسام","Close settings":"إغلاق الإعدادات","Email or phone number":"البريد الإلكتروني أو رقم الموبايل","Password":"كلمة السر","Theme":"الثيم","Midnight":"منتصف الليل","True black":"أسود كامل","Dim":"خافت","Light":"فاتح","Accent colour":"لون التمييز","Chat font size":"حجم خط المحادثة","Message spacing":"تباعد الرسائل","Compact":"مضغوط","Comfortable":"مريح","Roomy":"واسع","Corner radius":"انحناء الحواف","Glass effects":"تأثير الزجاج","Motion":"الحركة","Branch":"الفرع","Site language":"لغة الموقع","Its own tab and its own chat. This switch affects this bot only.":"تاب وبوت لوحده. المفتاح ده بيأثر على البوت ده بس.","On. Its tab is in the strip.":"مفتوح. تابّه في الشريط.","Turn off":"اقفل البوت","Open the bot":"افتح البوت","Explanation depth":"عمق الشرح","Short — the marks only":"قصير — درجات الامتحان بس","Normal":"عادي","Deep — why it works":"موسّع — ليه القانون صح","Default mode":"الوضع الافتراضي","Verify every maths and science answer":"تحقّق من كل إجابة رياضة أو علوم","Lead with the GIVEN line":"ابدأ بسطر المعطيات","Equations":"المعادلات","Typeset — stacked fractions and roots":"منسّقة — كسور وجذور مركّبة","Plain text":"نص عادي","Read-aloud voice":"صوت القراءة","Automatic":"تلقائي","Speaking speed":"سرعة الكلام","Play answers automatically":"شغّل الإجابات تلقائيًا","Study reminders":"تنبيهات الدراسة","Remind me after":"فكّرني بعد","30 minutes":"٣٠ دقيقة","1 hour":"ساعة","2 hours":"ساعتين","3 hours":"٣ ساعات","Daily nudge":"تنبيه يومي","Nudge time":"وقت التنبيه","Quiet hours":"ساعات الهدوء","Quiet from":"الهدوء من","Quiet until":"الهدوء لحد","Conversations":"المحادثات","Messages":"الرسائل","Records in the log":"سجلات في اليوميات","Stored on this phone":"محفوظ على التليفون","Export all conversations":"صدّر كل المحادثات","Clear this subject":"امسح المادة دي","Clear everything":"امسح كل حاجة","Delete old conversations":"امسح المحادثات القديمة","Never":"أبدًا","After 7 days":"بعد ٧ أيام","After 30 days":"بعد ٣٠ يوم","After 90 days":"بعد ٩٠ يوم","You are on":"إنت على","Free":"مجاني","Subscriber":"مشترك","Fee calculator":"حاسبة الرسوم","1 month":"شهر","3 months":"٣ شهور","6 months":"٦ شهور","12 months":"١٢ شهر","Background decoration":"زخرفة الخلفية","Aurora":"شفق","Grid mesh":"شبكة","Grain":"حبيبات","None":"بدون","Reset the design":"إرجاع التصميم","Gemini API key":"مفتاح Gemini","Save key":"احفظ المفتاح","Test":"اختبر","Supabase account":"حساب Supabase","Save":"حفظ","Test connection":"اختبر الاتصال","Not connected.":"غير متصل.","Model":"الموديل","Key":"المفتاح","Models on this key":"الموديلات على المفتاح ده","Streaming":"البث","Thinking budget":"ميزانية التفكير","Verify":"تحقّق","Last request":"آخر طلب","Text size":"حجم النص","High contrast":"تباين عالي","Reduce transparency":"تقليل الشفافية","New line":"سطر جديد","Switch subject":"غيّر المادة","Focus the box":"روح لصندوق الكتابة","Close a panel":"اقفل لوحة","Stream answers":"بث الإجابات","Planner uses the stronger model":"المخطِّط يستخدم الموديل الأقوى","Let the planner search the web":"خلّي المخطِّط يبحث في الويب","Deep":"موسّع","Developer error details":"تفاصيل أخطاء المطوّر","Reset settings to defaults":"إرجاع الإعدادات للافتراضي","Run self test":"شغّل الاختبار الذاتي","Stop":"قف","Not run yet.":"لم يُشغَّل بعد.","Version":"الإصدار","Close":"إغلاق","New conversation":"محادثة جديدة","Saved":"محفوظة","Untitled":"بدون عنوان","Back":"رجوع","Questions":"أسئلة","Mistakes logged":"أخطاء مسجّلة","Checked correct":"اتأكدت صح","Last 7 days":"آخر ٧ أيام","Weakest topics":"أضعف النقط","Recent mistakes":"أخطاء قريبة","No mistakes recorded.":"مفيش أخطاء مسجّلة.","What Menhagy remembers":"منهجي فاكر إيه","All subjects":"كل المواد","Export JSON":"تصدير JSON","Clear subject":"مسح المادة","First run":"أول تشغيل","Connect your Gemini key":"وصّل مفتاح Gemini","API key":"مفتاح API","Where do I get a key?":"أجيب المفتاح منين؟","Open":"افتح","Sign in with your Google account.":"سجّل الدخول بحساب جوجل.","Create an API key and copy it.":"اعمل مفتاح API وانسخه.","Paste it above and press Save key.":"الصقه فوق واضغط احفظ المفتاح.","Changes which subjects appear in the strip and the syllabus the answers follow.":"بيغيّر المواد اللي بتظهر في الشريط والمنهج اللي الإجابات بتتبعه.","The language of the app and of the answers. On علمي رياضة and علمي علوم it sets maths, physics and chemistry. أدبي answers in Arabic whatever this says.":"لغة التطبيق ولغة الإجابات. في علمي رياضة وعلمي علوم هي اللي بتحدد الرياضيات والفيزياء والكيمياء. أدبي بيجاوب عربي مهما كان الاختيار.","Stored on this phone and used in your profile.":"محفوظ على التليفون وبيستخدم في ملفك.","Optional. Only used in the context sent with your question.":"اختياري. بيستخدم بس في السياق اللي بيتبعت مع سؤالك.","The letter on the app badge.":"الحرف اللي على أيقونة التطبيق.","Empty means it just says \"you\".":"فاضي معناه إنه بيناديك بـ«إنت».","Used for the switch, the sliding pill and highlights.":"بيستخدم في المفاتيح والمؤشر المتحرك والتمييز.","Blur behind the composer, the tab pill and the answer cards.":"ضبابية ورا صندوق الكتابة ومؤشر التابات وكروت الإجابة.","Sliding pill, screen transitions and the fade when the thread changes.":"المؤشر المتحرك وانتقالات الشاشات والتلاشي لما المحادثة تتغير.","Off by default. On doubles the number of requests Google sees for every maths, physics and chemistry question, which eats a free key twice as fast. Use the Check button on an answer instead.":"مقفول افتراضيًا. لو فتحته بيضاعف عدد الطلبات اللي جوجل بيشوفها لكل سؤال رياضة أو فيزياء أو كيمياء، وده بياكل المفتاح المجاني بسرعة الضعف. استخدم زر التحقق على الإجابة بدل كده.","Restates the problem and its values before solving.":"بيعيد كتابة المسألة وقيمها قبل الحل.","What is installed on this phone, by language. The answer language picks which one is used.":"الموجود على التليفون، حسب اللغة. لغة الإجابة هي اللي بتحدد مين اللي بيتستخدم.","Reads each finished answer aloud.":"بيقرأ كل إجابة بعد ما تخلص بصوت عالي.","Reminders only fire while this page is open in the browser. A closed tab cannot wake the phone.":"التنبيهات بتشتغل بس والصفحة مفتوحة في المتصفح. تاب مقفول مش يقدر يصحّي التليفون.","Nudges you after a stretch with no questions.":"بيفكّرك بعد فترة من غير أسئلة.","One reminder a day at the time you choose.":"تنبيه واحد في اليوم في الوقت اللي تختاره.","One JSON file with every subject, conversation and record.":"ملف JSON واحد فيه كل مادة وكل محادثة وكل سجل.","Read from Google on the key you saved. Flash-Lite is the one with the real daily allowance (about 500 questions); Flash models are about 20 a day; anything else is shown as unknown rather than guessed.":"بيتقرأ من جوجل على المفتاح اللي حفظته. Flash-Lite هو اللي ليه رصيد يومي حقيقي (حوالي ٥٠٠ سؤال)؛ موديلات Flash حوالي ٢٠ في اليوم؛ أي حاجة تانية بتظهر كغير معروفة بدل التخمين.","Save your key first — the list is read from Google":"احفظ مفتاحك الأول — القائمة بتتقرأ من جوجل","A quiet layer behind the app. Nothing is drawn over the text, and it stops when motion is off.":"طبقة هادية ورا التطبيق. مفيش حاجة بتترسم فوق النص، وبتقف لما الحركة تتقفل.","The switch, the sliding pill, the logo line and the decoration all follow this.":"المفاتيح والمؤشر المتحرك وخط الشعار والزخرفة كلهم بيتبعوا اللون ده.","Blur behind the composer, the tab pill, the answer cards and the back arrows.":"ضبابية ورا صندوق الكتابة ومؤشر التابات وكروت الإجابة وأسهم الرجوع.","The sliding pill, screen transitions, the entry sequence and the drifting decoration.":"المؤشر المتحرك وانتقالات الشاشات ومقدمة التشغيل والزخرفة المتحركة.","Back to midnight, grey accent, 16px corners and the aurora on.":"رجوع لمنتصف الليل، لون رمادي، حواف ١٦ بكسل، والشفق مفتوح.","Stays on this device and is sent only to Google.":"بيفضل على الجهاز ده وبيتبعت لجوجل بس.","Stronger text and borders.":"نص وحدود أوضح.","Solid surfaces, no blur.":"أسطح مصمتة، بدون ضبابية.","Show the answer while it is still being written. Off means waiting for the whole reply.":"بيوري الإجابة وهي لسه بتتكتب. لو مقفول بيستنى الرد كامل.","Shows the raw response instead of the friendly message.":"بيوري الرد الخام بدل الرسالة المبسطة.","Kept from your sessions and sent with every question. The model itself does not learn. The app remembers and re-sends.":"محفوظ من جلساتك وبيتبعت مع كل سؤال. الموديل نفسه مش بيتعلم. التطبيق هو اللي بيفتكر ويعيد الإرسال.","Every conversation is kept on this phone. Opening one puts it back in the thread; the one you were in stays here.":"كل محادثة محفوظة على التليفون. لو فتحت واحدة بترجع في الشاشة؛ واللي كنت فيها بتفضل هنا.","Nothing logged yet. Use Review my work and the mistakes start showing up here.":"مفيش حاجة مسجّلة لسه. استخدم «صحّح شغلي» والأخطاء هتبدأ تظهر هنا.","Nothing yet. It builds as you use the app.":"مفيش حاجة لسه. بيتبني وانت بتستخدم التطبيق.","Everything here lives on this phone, inside the browser. Clearing browser data erases it, and there is no second copy.":"كل حاجة هنا على التليفون، جوه المتصفح. لو مسحت بيانات المتصفح هتتمسح، ومفيش نسخة تانية.","Menhagy answers with your own Google Gemini key. The key stays in this browser and is sent only to Google.":"منهجي بيجاوب بمفتاح Gemini بتاعك. المفتاح بيفضل في المتصفح ده وبيتبعت لجوجل بس.","Stored on this device only. Clearing browser data erases it.":"محفوظ على الجهاز ده بس. مسح بيانات المتصفح بيمسحه.","Menhagy keeps everything on this phone: conversations, your profile, the interaction log and these settings. Nothing is sent anywhere except your question and its context to Google.":"منهجي بيحفظ كل حاجة على التليفون: المحادثات وملفك وسجل التفاعل والإعدادات. مفيش حاجة بتتبعت في أي مكان غير سؤالك وسياقه لجوجل.","A proposal only. Nothing can be paid here, no card is ever asked for, and this screen cannot charge anything.":"اقتراح بس. مفيش دفع هنا، ومفيش كارت بيُطلب، والشاشة دي مش بتقدر تحسب أي مبلغ.","Runs 15 questions through this subject’s own instructions, using the key saved in this browser. Nothing leaves":"بيشغّل ١٥ سؤال على تعليمات المادة دي، بالمفتاح المحفوظ في المتصفح. مفيش حاجة بتخرج"},"fr":{"Progress":"Progrès","Arabic":"Arabe","English":"Anglais","Mathematics":"Mathématiques","Chemistry":"Chimie","Physics":"Physique","Planner":"Planificateur","Explain":"Expliquer","Strong":"Fort","Translate":"Traduire","Clear":"Effacer","Today's free questions are used up.":"Les questions gratuites du jour sont épuisées.","Ask anything and get a worked answer: the law, the substitution, the result.":"Posez n'importe quelle question et obtenez une réponse rédigée : la loi, la substitution, le résultat.","Review my work":"Corriger mon travail","Paste your own steps. Each step is marked right or wrong, and nothing is solved for you.":"Collez vos propres étapes. Chaque étape est jugée juste ou fausse, et rien n'est résolu à votre place.","History":"Historique","Settings":"Réglages","Add a photo or a PDF":"Ajouter une photo ou un PDF","Your question":"Votre question","Speak your question":"Dictez votre question","Send":"Envoyer","Biology":"Biologie","Geography":"Géographie","Philosophy":"Philosophie","Account":"Compte","My account":"Mon compte","Plans":"Formules","App":"Application","Appearance":"Apparence","Study":"Étude","Voice":"Voix","Data":"Données","History and data":"Historique et données","Accessibility":"Accessibilité","Advanced":"Avancé","Self test":"Auto-test","About":"À propos","Design studio":"Studio de design","Connection":"Connexion","Sign in":"Se connecter","Menhagy account":"Compte Menhagy","Sign in with Google":"Se connecter avec Google","or with email":"ou par e-mail","Create an account":"Créer un compte","Sign in or create an account":"Connectez-vous ou créez un compte","Your conversations are on this phone and stay here.":"Vos conversations sont sur ce téléphone et y restent.","Your name":"Votre nom","Grade":"Classe","First secondary":"Première secondaire","Second secondary":"Deuxième secondaire","Third secondary":"Troisième secondaire","Governorate":"Gouvernorat","Avatar initial":"Initiale de l'avatar","What should the app call you?":"Comment l'application doit-elle vous appeler ?","Back to the app":"Retour à l'application","Search settings":"Rechercher dans les réglages","Back to categories":"Retour aux catégories","Close settings":"Fermer les réglages","Email or phone number":"E-mail ou numéro de téléphone","Password":"Mot de passe","Theme":"Thème","Midnight":"Minuit","True black":"Noir pur","Dim":"Tamisé","Light":"Clair","Accent colour":"Couleur d'accent","Chat font size":"Taille du texte","Message spacing":"Espacement des messages","Comfortable":"Confortable","Roomy":"Spacieux","Corner radius":"Rayon des coins","Glass effects":"Effets de verre","Motion":"Animation","Branch":"Filière","Site language":"Langue du site","Its own tab and its own chat. This switch affects this bot only.":"Son propre onglet et son propre chat. Ce réglage ne concerne que ce bot.","On. Its tab is in the strip.":"Activé. Son onglet est dans la barre.","Turn off":"Désactiver","Open the bot":"Ouvrir le bot","Explanation depth":"Niveau d'explication","Short — the marks only":"Court — les points seulement","Deep — why it works":"Approfondi — pourquoi ça marche","Default mode":"Mode par défaut","Verify every maths and science answer":"Vérifier chaque réponse en maths et sciences","Lead with the GIVEN line":"Commencer par la ligne DONNÉES","Equations":"Équations","Typeset — stacked fractions and roots":"Composées — fractions et racines empilées","Plain text":"Texte simple","Read-aloud voice":"Voix de lecture","Automatic":"Automatique","Speaking speed":"Vitesse de lecture","Play answers automatically":"Lire les réponses automatiquement","Study reminders":"Rappels d'étude","Remind me after":"Me rappeler après","1 hour":"1 heure","2 hours":"2 heures","3 hours":"3 heures","Daily nudge":"Rappel quotidien","Nudge time":"Heure du rappel","Quiet hours":"Heures calmes","Quiet from":"Calme à partir de","Quiet until":"Calme jusqu'à","Records in the log":"Entrées du journal","Stored on this phone":"Stocké sur ce téléphone","Export all conversations":"Exporter toutes les conversations","Clear this subject":"Effacer cette matière","Clear everything":"Tout effacer","Delete old conversations":"Supprimer les anciennes conversations","Never":"Jamais","After 7 days":"Après 7 jours","After 30 days":"Après 30 jours","After 90 days":"Après 90 jours","You are on":"Vous êtes en","Free":"Gratuit","Subscriber":"Abonné","Fee calculator":"Calculateur de tarif","1 month":"1 mois","3 months":"3 mois","6 months":"6 mois","12 months":"12 mois","Background decoration":"Décoration de fond","Aurora":"Aurore","Grid mesh":"Grille","None":"Aucune","Reset the design":"Réinitialiser le design","Gemini API key":"Clé Gemini","Save key":"Enregistrer la clé","Test":"Tester","Supabase account":"Compte Supabase","Save":"Enregistrer","Test connection":"Tester la connexion","Not connected.":"Non connecté.","Model":"Modèle","Key":"Clé","Models on this key":"Modèles sur cette clé","Streaming":"Flux","Thinking budget":"Budget de réflexion","Verify":"Vérifier","Last request":"Dernière requête","Text size":"Taille du texte","High contrast":"Contraste élevé","Reduce transparency":"Réduire la transparence","New line":"Nouvelle ligne","Switch subject":"Changer de matière","Focus the box":"Aller à la zone de saisie","Close a panel":"Fermer un panneau","Stream answers":"Réponses en flux","Planner uses the stronger model":"Le planificateur utilise le modèle fort","Let the planner search the web":"Laisser le planificateur chercher sur le web","Deep":"Approfondi","Developer error details":"Détails d'erreur développeur","Reset settings to defaults":"Réinitialiser les réglages","Run self test":"Lancer l'auto-test","Stop":"Arrêter","Not run yet.":"Pas encore lancé.","Close":"Fermer","New conversation":"Nouvelle conversation","Saved":"Enregistrées","Untitled":"Sans titre","Back":"Retour","Mistakes logged":"Erreurs notées","Checked correct":"Vérifié correct","Last 7 days":"7 derniers jours","Weakest topics":"Points les plus faibles","Recent mistakes":"Erreurs récentes","No mistakes recorded.":"Aucune erreur enregistrée.","What Menhagy remembers":"Ce que Menhagy retient","All subjects":"Toutes les matières","Export JSON":"Exporter JSON","Clear subject":"Effacer la matière","First run":"Premier lancement","Connect your Gemini key":"Connectez votre clé Gemini","API key":"Clé API","Where do I get a key?":"Où trouver une clé ?","Open":"Ouvrir","Sign in with your Google account.":"Connectez-vous avec votre compte Google.","Create an API key and copy it.":"Créez une clé API et copiez-la.","Paste it above and press Save key.":"Collez-la ci-dessus et appuyez sur Enregistrer la clé."},"de":{"Progress":"Fortschritt","Arabic":"Arabisch","English":"Englisch","Mathematics":"Mathematik","Chemistry":"Chemie","Physics":"Physik","Sciences":"Wissenschaften","Planner":"Planer","Explain":"Erklären","Strong":"Stark","Translate":"Übersetzen","Clear":"Leeren","Today's free questions are used up.":"Die kostenlosen Fragen von heute sind verbraucht.","Ask anything and get a worked answer: the law, the substitution, the result.":"Frag alles und bekomme eine vollständige Lösung: das Gesetz, das Einsetzen, das Ergebnis.","Review my work":"Meine Arbeit prüfen","Paste your own steps. Each step is marked right or wrong, and nothing is solved for you.":"Füge deine eigenen Schritte ein. Jeder Schritt wird als richtig oder falsch bewertet, nichts wird für dich gelöst.","History":"Verlauf","Settings":"Einstellungen","Mode":"Modus","Add a photo or a PDF":"Foto oder PDF hinzufügen","Your question":"Deine Frage","Speak your question":"Frage sprechen","Send":"Senden","Biology":"Biologie","Geography":"Geografie","Philosophy":"Philosophie","Account":"Konto","My account":"Mein Konto","Plans":"Tarife","Appearance":"Aussehen","Study":"Lernen","Voice":"Stimme","Notifications":"Benachrichtigungen","Data":"Daten","History and data":"Verlauf und Daten","Accessibility":"Barrierefreiheit","Advanced":"Erweitert","Self test":"Selbsttest","About":"Über","Design studio":"Design-Studio","Connection":"Verbindung","Sign in":"Anmelden","Menhagy account":"Menhagy-Konto","Sign in with Google":"Mit Google anmelden","or with email":"oder mit E-Mail","Create an account":"Konto erstellen","Sign in or create an account":"Anmelden oder Konto erstellen","Your conversations are on this phone and stay here.":"Deine Gespräche sind auf diesem Telefon und bleiben hier.","Your name":"Dein Name","Grade":"Klasse","First secondary":"Erste Sekundarstufe","Second secondary":"Zweite Sekundarstufe","Third secondary":"Dritte Sekundarstufe","Governorate":"Gouvernement","Avatar initial":"Anfangsbuchstabe","What should the app call you?":"Wie soll die App dich nennen?","Back to the app":"Zurück zur App","Search settings":"Einstellungen durchsuchen","Back to categories":"Zurück zu den Kategorien","Close settings":"Einstellungen schließen","Email or phone number":"E-Mail oder Telefonnummer","Password":"Passwort","Theme":"Design","Midnight":"Mitternacht","True black":"Echtes Schwarz","Dim":"Gedimmt","Light":"Hell","Accent colour":"Akzentfarbe","Chat font size":"Schriftgröße","Message spacing":"Abstand der Nachrichten","Compact":"Kompakt","Comfortable":"Angenehm","Roomy":"Großzügig","Corner radius":"Eckenradius","Glass effects":"Glas-Effekte","Motion":"Bewegung","Branch":"Zweig","Site language":"Sprache der App","Its own tab and its own chat. This switch affects this bot only.":"Eigener Tab und eigener Chat. Dieser Schalter betrifft nur diesen Bot.","On. Its tab is in the strip.":"An. Sein Tab ist in der Leiste.","Turn off":"Ausschalten","Open the bot":"Bot öffnen","Explanation depth":"Erklärtiefe","Short — the marks only":"Kurz — nur die Punkte","Deep — why it works":"Tief — warum es funktioniert","Default mode":"Standardmodus","Verify every maths and science answer":"Jede Mathe- und Naturwissenschaftsantwort prüfen","Lead with the GIVEN line":"Mit der GEGEBEN-Zeile beginnen","Equations":"Gleichungen","Typeset — stacked fractions and roots":"Gesetzt — gestapelte Brüche und Wurzeln","Plain text":"Reiner Text","Read-aloud voice":"Vorlesestimme","Automatic":"Automatisch","Speaking speed":"Sprechgeschwindigkeit","Play answers automatically":"Antworten automatisch vorlesen","Study reminders":"Lernerinnerungen","Remind me after":"Erinnern nach","30 minutes":"30 Minuten","1 hour":"1 Stunde","2 hours":"2 Stunden","3 hours":"3 Stunden","Daily nudge":"Täglicher Hinweis","Nudge time":"Zeit des Hinweises","Quiet hours":"Ruhezeiten","Quiet from":"Ruhe ab","Quiet until":"Ruhe bis","Conversations":"Gespräche","Messages":"Nachrichten","Records in the log":"Einträge im Protokoll","Stored on this phone":"Auf diesem Telefon gespeichert","Export all conversations":"Alle Gespräche exportieren","Clear this subject":"Dieses Fach leeren","Clear everything":"Alles leeren","Delete old conversations":"Alte Gespräche löschen","Never":"Nie","After 7 days":"Nach 7 Tagen","After 30 days":"Nach 30 Tagen","After 90 days":"Nach 90 Tagen","You are on":"Du bist auf","Free":"Kostenlos","Subscriber":"Abonnent","Fee calculator":"Gebührenrechner","1 month":"1 Monat","3 months":"3 Monate","6 months":"6 Monate","12 months":"12 Monate","Background decoration":"Hintergrunddekor","Aurora":"Polarlicht","Grid mesh":"Raster","Grain":"Körnung","None":"Keine","Reset the design":"Design zurücksetzen","Gemini API key":"Gemini-Schlüssel","Save key":"Schlüssel speichern","Test":"Testen","Supabase account":"Supabase-Konto","Save":"Speichern","Test connection":"Verbindung testen","Not connected.":"Nicht verbunden.","Model":"Modell","Key":"Schlüssel","Models on this key":"Modelle mit diesem Schlüssel","Thinking budget":"Denkbudget","Verify":"Prüfen","Last request":"Letzte Anfrage","Text size":"Textgröße","High contrast":"Hoher Kontrast","Reduce transparency":"Transparenz verringern","New line":"Neue Zeile","Switch subject":"Fach wechseln","Focus the box":"Zum Eingabefeld","Close a panel":"Ein Panel schließen","Stream answers":"Antworten streamen","Planner uses the stronger model":"Planer nutzt das stärkere Modell","Let the planner search the web":"Planer im Web suchen lassen","Deep":"Tief","Developer error details":"Entwickler-Fehlerdetails","Reset settings to defaults":"Einstellungen zurücksetzen","Run self test":"Selbsttest starten","Stop":"Stopp","Not run yet.":"Noch nicht gestartet.","Close":"Schließen","New conversation":"Neues Gespräch","Saved":"Gespeichert","Untitled":"Ohne Titel","Back":"Zurück","Questions":"Fragen","Mistakes logged":"Fehler notiert","Checked correct":"Richtig geprüft","Last 7 days":"Letzte 7 Tage","Weakest topics":"Schwächste Themen","Recent mistakes":"Letzte Fehler","No mistakes recorded.":"Keine Fehler notiert.","What Menhagy remembers":"Was Menhagy sich merkt","All subjects":"Alle Fächer","Export JSON":"JSON exportieren","Clear subject":"Fach leeren","First run":"Erster Start","Connect your Gemini key":"Gemini-Schlüssel verbinden","API key":"API-Schlüssel","Where do I get a key?":"Woher bekomme ich einen Schlüssel?","Open":"Öffnen","Sign in with your Google account.":"Melde dich mit deinem Google-Konto an.","Create an API key and copy it.":"Erstelle einen API-Schlüssel und kopiere ihn.","Paste it above and press Save key.":"Füge ihn oben ein und drücke Schlüssel speichern."},"es":{"Progress":"Progreso","Arabic":"Árabe","English":"Inglés","Mathematics":"Matemáticas","Chemistry":"Química","Physics":"Física","Sciences":"Ciencias","Planner":"Planificador","Explain":"Explicar","Strong":"Fuerte","Translate":"Traducir","Clear":"Borrar","Today's free questions are used up.":"Se han agotado las preguntas gratuitas de hoy.","Ask anything and get a worked answer: the law, the substitution, the result.":"Pregunta lo que sea y recibe una respuesta resuelta: la ley, la sustitución, el resultado.","Review my work":"Corregir mi trabajo","Paste your own steps. Each step is marked right or wrong, and nothing is solved for you.":"Pega tus propios pasos. Cada paso se marca como correcto o incorrecto, y nada se resuelve por ti.","History":"Historial","Settings":"Ajustes","Mode":"Modo","Add a photo or a PDF":"Añadir una foto o un PDF","Your question":"Tu pregunta","Speak your question":"Di tu pregunta","Send":"Enviar","Biology":"Biología","Geography":"Geografía","Philosophy":"Filosofía","Account":"Cuenta","My account":"Mi cuenta","Plans":"Planes","App":"Aplicación","Appearance":"Apariencia","Study":"Estudio","Voice":"Voz","Notifications":"Notificaciones","Data":"Datos","History and data":"Historial y datos","Accessibility":"Accesibilidad","Advanced":"Avanzado","Self test":"Autoprueba","About":"Acerca de","Design studio":"Estudio de diseño","Connection":"Conexión","Sign in":"Iniciar sesión","Menhagy account":"Cuenta de Menhagy","Sign in with Google":"Iniciar sesión con Google","or with email":"o con correo","Create an account":"Crear una cuenta","Sign in or create an account":"Inicia sesión o crea una cuenta","Your conversations are on this phone and stay here.":"Tus conversaciones están en este teléfono y se quedan aquí.","Your name":"Tu nombre","Grade":"Curso","First secondary":"Primero de secundaria","Second secondary":"Segundo de secundaria","Third secondary":"Tercero de secundaria","Governorate":"Gobernación","Avatar initial":"Inicial del avatar","What should the app call you?":"¿Cómo debe llamarte la aplicación?","Back to the app":"Volver a la aplicación","Search settings":"Buscar en ajustes","Back to categories":"Volver a categorías","Close settings":"Cerrar ajustes","Email or phone number":"Correo o número de teléfono","Password":"Contraseña","Theme":"Tema","Midnight":"Medianoche","True black":"Negro puro","Dim":"Tenue","Light":"Claro","Accent colour":"Color de acento","Chat font size":"Tamaño del texto","Message spacing":"Espaciado de mensajes","Compact":"Compacto","Comfortable":"Cómodo","Roomy":"Amplio","Corner radius":"Radio de esquinas","Glass effects":"Efectos de cristal","Motion":"Movimiento","Branch":"Rama","Site language":"Idioma del sitio","Its own tab and its own chat. This switch affects this bot only.":"Su propia pestaña y su propio chat. Este interruptor solo afecta a este bot.","On. Its tab is in the strip.":"Activado. Su pestaña está en la barra.","Turn off":"Desactivar","Open the bot":"Abrir el bot","Explanation depth":"Profundidad","Short — the marks only":"Corto — solo los puntos","Deep — why it works":"Profundo — por qué funciona","Default mode":"Modo por defecto","Verify every maths and science answer":"Verificar cada respuesta de matemáticas y ciencias","Lead with the GIVEN line":"Empezar por la línea DATOS","Equations":"Ecuaciones","Typeset — stacked fractions and roots":"Compuestas — fracciones y raíces apiladas","Plain text":"Texto simple","Read-aloud voice":"Voz de lectura","Automatic":"Automático","Speaking speed":"Velocidad de lectura","Play answers automatically":"Reproducir respuestas automáticamente","Study reminders":"Recordatorios de estudio","Remind me after":"Recordarme después de","30 minutes":"30 minutos","1 hour":"1 hora","2 hours":"2 horas","3 hours":"3 horas","Daily nudge":"Aviso diario","Nudge time":"Hora del aviso","Quiet hours":"Horas de silencio","Quiet from":"Silencio desde","Quiet until":"Silencio hasta","Conversations":"Conversaciones","Messages":"Mensajes","Records in the log":"Registros en el diario","Stored on this phone":"Guardado en este teléfono","Export all conversations":"Exportar todas las conversaciones","Clear this subject":"Borrar esta materia","Clear everything":"Borrar todo","Delete old conversations":"Borrar conversaciones antiguas","Never":"Nunca","After 7 days":"Después de 7 días","After 30 days":"Después de 30 días","After 90 days":"Después de 90 días","You are on":"Estás en","Free":"Gratis","Subscriber":"Suscriptor","Fee calculator":"Calculadora de tarifa","1 month":"1 mes","3 months":"3 meses","6 months":"6 meses","12 months":"12 meses","Background decoration":"Decoración de fondo","Grid mesh":"Rejilla","Grain":"Grano","None":"Ninguna","Reset the design":"Restablecer el diseño","Gemini API key":"Clave de Gemini","Save key":"Guardar la clave","Test":"Probar","Supabase account":"Cuenta de Supabase","Save":"Guardar","Test connection":"Probar conexión","Not connected.":"Sin conexión.","Model":"Modelo","Key":"Clave","Models on this key":"Modelos con esta clave","Streaming":"Flujo","Thinking budget":"Presupuesto de razonamiento","Verify":"Verificar","Last request":"Última petición","Text size":"Tamaño del texto","High contrast":"Alto contraste","Reduce transparency":"Reducir transparencia","New line":"Nueva línea","Switch subject":"Cambiar materia","Focus the box":"Ir al cuadro de texto","Close a panel":"Cerrar un panel","Stream answers":"Respuestas en flujo","Planner uses the stronger model":"El planificador usa el modelo fuerte","Let the planner search the web":"Dejar que el planificador busque en la web","Deep":"Profundo","Developer error details":"Detalles de error","Reset settings to defaults":"Restablecer ajustes","Run self test":"Ejecutar autoprueba","Stop":"Detener","Not run yet.":"Aún no ejecutado.","Version":"Versión","Close":"Cerrar","New conversation":"Conversación nueva","Saved":"Guardadas","Untitled":"Sin título","Back":"Atrás","Questions":"Preguntas","Mistakes logged":"Errores anotados","Checked correct":"Comprobado correcto","Last 7 days":"Últimos 7 días","Weakest topics":"Temas más débiles","Recent mistakes":"Errores recientes","No mistakes recorded.":"Ningún error registrado.","What Menhagy remembers":"Lo que Menhagy recuerda","All subjects":"Todas las materias","Export JSON":"Exportar JSON","Clear subject":"Borrar materia","First run":"Primera vez","Connect your Gemini key":"Conecta tu clave de Gemini","API key":"Clave API","Where do I get a key?":"¿Dónde consigo una clave?","Open":"Abrir","Sign in with your Google account.":"Inicia sesión con tu cuenta de Google.","Create an API key and copy it.":"Crea una clave API y cópiala.","Paste it above and press Save key.":"Pégalo arriba y pulsa Guardar la clave."},"it":{"Progress":"Progressi","Arabic":"Arabo","English":"Inglese","Mathematics":"Matematica","Chemistry":"Chimica","Physics":"Fisica","Sciences":"Scienze","Planner":"Pianificatore","Explain":"Spiega","Strong":"Forte","Translate":"Traduci","Clear":"Cancella","Today's free questions are used up.":"Le domande gratuite di oggi sono esaurite.","Ask anything and get a worked answer: the law, the substitution, the result.":"Chiedi qualsiasi cosa e ricevi una risposta svolta: la legge, la sostituzione, il risultato.","Review my work":"Correggi il mio lavoro","Paste your own steps. Each step is marked right or wrong, and nothing is solved for you.":"Incolla i tuoi passaggi. Ogni passaggio è segnato giusto o sbagliato, e nulla viene risolto al posto tuo.","History":"Cronologia","Settings":"Impostazioni","Mode":"Modalità","Add a photo or a PDF":"Aggiungi una foto o un PDF","Your question":"La tua domanda","Speak your question":"Dì la tua domanda","Send":"Invia","Biology":"Biologia","Geography":"Geografia","Philosophy":"Filosofia","My account":"Il mio account","Plans":"Piani","Appearance":"Aspetto","Study":"Studio","Voice":"Voce","Notifications":"Notifiche","Data":"Dati","History and data":"Cronologia e dati","Accessibility":"Accessibilità","Advanced":"Avanzate","Self test":"Autotest","About":"Informazioni","Design studio":"Studio di design","Connection":"Connessione","Sign in":"Accedi","Menhagy account":"Account Menhagy","Sign in with Google":"Accedi con Google","or with email":"oppure con email","Create an account":"Crea un account","Sign in or create an account":"Accedi o crea un account","Your conversations are on this phone and stay here.":"Le tue conversazioni sono su questo telefono e restano qui.","Your name":"Il tuo nome","Grade":"Classe","First secondary":"Primo superiore","Second secondary":"Secondo superiore","Third secondary":"Terzo superiore","Governorate":"Governatorato","Avatar initial":"Iniziale dell'avatar","What should the app call you?":"Come deve chiamarti l'app?","Back to the app":"Torna all'app","Search settings":"Cerca nelle impostazioni","Back to categories":"Torna alle categorie","Close settings":"Chiudi impostazioni","Email or phone number":"Email o numero di telefono","Theme":"Tema","Midnight":"Mezzanotte","True black":"Nero puro","Dim":"Attenuato","Light":"Chiaro","Accent colour":"Colore d'accento","Chat font size":"Dimensione testo","Message spacing":"Spaziatura messaggi","Compact":"Compatto","Comfortable":"Comodo","Roomy":"Ampio","Corner radius":"Raggio degli angoli","Glass effects":"Effetti vetro","Motion":"Movimento","Branch":"Indirizzo","Site language":"Lingua del sito","Its own tab and its own chat. This switch affects this bot only.":"Scheda e chat propri. Questo interruttore riguarda solo questo bot.","On. Its tab is in the strip.":"Attivo. La sua scheda è nella barra.","Turn off":"Disattiva","Open the bot":"Apri il bot","Explanation depth":"Livello di spiegazione","Short — the marks only":"Breve — solo i punti","Normal":"Normale","Deep — why it works":"Approfondito — perché funziona","Default mode":"Modalità predefinita","Verify every maths and science answer":"Verifica ogni risposta di matematica e scienze","Lead with the GIVEN line":"Inizia con la riga DATI","Equations":"Equazioni","Typeset — stacked fractions and roots":"Composte — frazioni e radici impilate","Plain text":"Testo semplice","Read-aloud voice":"Voce di lettura","Automatic":"Automatico","Speaking speed":"Velocità di lettura","Play answers automatically":"Riproduci le risposte automaticamente","Study reminders":"Promemoria di studio","Remind me after":"Ricordamelo dopo","30 minutes":"30 minuti","1 hour":"1 ora","2 hours":"2 ore","3 hours":"3 ore","Daily nudge":"Promemoria giornaliero","Nudge time":"Ora del promemoria","Quiet hours":"Ore di silenzio","Quiet from":"Silenzio dalle","Quiet until":"Silenzio fino alle","Conversations":"Conversazioni","Messages":"Messaggi","Records in the log":"Voci nel registro","Stored on this phone":"Salvato su questo telefono","Export all conversations":"Esporta tutte le conversazioni","Clear this subject":"Cancella questa materia","Clear everything":"Cancella tutto","Delete old conversations":"Elimina le conversazioni vecchie","Never":"Mai","After 7 days":"Dopo 7 giorni","After 30 days":"Dopo 30 giorni","After 90 days":"Dopo 90 giorni","You are on":"Sei su","Free":"Gratuito","Subscriber":"Abbonato","Fee calculator":"Calcolatore del costo","1 month":"1 mese","3 months":"3 mesi","6 months":"6 mesi","12 months":"12 mesi","Background decoration":"Decorazione di sfondo","Grid mesh":"Griglia","Grain":"Grana","None":"Nessuna","Reset the design":"Ripristina il design","Gemini API key":"Chiave Gemini","Save key":"Salva la chiave","Test":"Prova","Supabase account":"Account Supabase","Save":"Salva","Test connection":"Prova connessione","Not connected.":"Non connesso.","Model":"Modello","Key":"Chiave","Models on this key":"Modelli con questa chiave","Thinking budget":"Budget di riflessione","Verify":"Verifica","Last request":"Ultima richiesta","Text size":"Dimensione del testo","High contrast":"Contrasto elevato","Reduce transparency":"Riduci trasparenza","New line":"Nuova riga","Switch subject":"Cambia materia","Focus the box":"Vai al campo di testo","Close a panel":"Chiudi un pannello","Stream answers":"Risposte in streaming","Planner uses the stronger model":"Il pianificatore usa il modello forte","Let the planner search the web":"Lascia che il pianificatore cerchi sul web","Deep":"Approfondito","Developer error details":"Dettagli errore","Reset settings to defaults":"Ripristina impostazioni","Run self test":"Avvia autotest","Stop":"Ferma","Not run yet.":"Non ancora eseguito.","Version":"Versione","Close":"Chiudi","New conversation":"Nuova conversazione","Saved":"Salvate","Untitled":"Senza titolo","Back":"Indietro","Questions":"Domande","Mistakes logged":"Errori registrati","Checked correct":"Verificato corretto","Last 7 days":"Ultimi 7 giorni","Weakest topics":"Argomenti più deboli","Recent mistakes":"Errori recenti","No mistakes recorded.":"Nessun errore registrato.","What Menhagy remembers":"Cosa ricorda Menhagy","All subjects":"Tutte le materie","Export JSON":"Esporta JSON","Clear subject":"Cancella materia","First run":"Primo avvio","Connect your Gemini key":"Collega la chiave Gemini","API key":"Chiave API","Where do I get a key?":"Dove trovo una chiave?","Open":"Apri","Sign in with your Google account.":"Accedi con il tuo account Google.","Create an API key and copy it.":"Crea una chiave API e copiala.","Paste it above and press Save key.":"Incollala sopra e premi Salva la chiave."}};
+const I18N_NODES = [];
+const I18N_ATTRS = [];
+function trText(node){
+  if(node.parentNode && node.parentNode.nodeType === 1 && node.parentNode.closest && node.parentNode.closest('[data-noi18n]')) return;
+  const src = (node.__en !== undefined) ? node.__en : node.nodeValue;
+  if(!src) return;
+  const t = String(src).trim();
+  if(!t) return;
+  const d = DICT[SET.lang];
+  const hit = d && d[t];
+  if(!hit) return;
+  if(node.__en === undefined) node.__en = src;
+  if(I18N_NODES.indexOf(node) < 0) I18N_NODES.push(node);
+  const lead = String(src).match(/^\s*/)[0];
+  const tail = String(src).match(/\s*$/)[0];
+  const next = lead + hit + tail;
+  if(node.nodeValue !== next) node.nodeValue = next;
+}
+function trAttr(el, name){
+  const key = name + '|' + (el.__en ? el.__en[name] || el.getAttribute(name) : el.getAttribute(name));
+  if(el.__en && el.__en[name] !== undefined) el.__en[name] = el.__en[name];
+  const src = (el.__en && el.__en[name] !== undefined) ? el.__en[name] : el.getAttribute(name);
+  if(!src) return;
+  const d = DICT[SET.lang];
+  const hit = d && d[String(src).trim()];
+  if(!hit) return;
+  if(!el.__en) el.__en = {};
+  if(el.__en[name] === undefined){ el.__en[name] = src; I18N_ATTRS.push([el, name]); }
+  const next = hit;
+  if(el.getAttribute(name) !== next) el.setAttribute(name, next);
+}
+const I18N_ATTR_NAMES = ['placeholder', 'aria-label', 'title'];
+function applyI18n(root){
+  if(!root) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, null);
+  let n = walker.currentNode;
+  while(n){
+    if(n.nodeType === 3) trText(n);
+    else if(n.nodeType === 1){ for(const a of I18N_ATTR_NAMES) trAttr(n, a); }
+    n = walker.nextNode();
+  }
+  if(root.nodeType === 3) trText(root);
+  else if(root.nodeType === 1){ for(const a of I18N_ATTR_NAMES) trAttr(root, a); }
+}
+function relang(){
+  for(const node of I18N_NODES.slice()){
+    if(!node.isConnected){ I18N_NODES.splice(I18N_NODES.indexOf(node), 1); continue; }
+    trText(node);
+  }
+  for(const pair of I18N_ATTRS.slice()){
+    if(!pair[0].isConnected){ I18N_ATTRS.splice(I18N_ATTRS.indexOf(pair), 1); continue; }
+    trAttr(pair[0], pair[1]);
+  }
+  applyI18n(document.body);
+}
+function watchI18n(){
+  if(!('MutationObserver' in window)) return;
+  const obs = new MutationObserver(list => {
+    for(const m of list){
+      if(m.type === 'characterData'){ trText(m.target); continue; }
+      for(const node of m.addedNodes){
+        if(node.nodeType === 1 || node.nodeType === 3) applyI18n(node);
+      }
+    }
+  });
+  obs.observe(document.body, { childList:true, subtree:true, characterData:true });
+}
+
+/* The language the answer comes back in, decided by the branch and the site language.
+   أدبي answers in Arabic always. On علمي رياضة and علمي علوم the site language is the
+   answer language for maths, physics and chemistry. Arabic and English answer in themselves. */
 function answerLang(sid){
   const id = sid || state.active;
-  if(!SET.followSubject) return SET.langOverride === 'en' ? 'en' : 'ar';
-  const m = SET.langBy || SUBJ_LANG_DEF;
-  const v = m[id];
-  return v === 'en' ? 'en' : (v === 'ar' ? 'ar' : (SUBJ_LANG_DEF[id] || 'ar'));
+  const site = DICT[SET.lang] ? SET.lang : 'en';
+  if(id === 'ar') return 'ar';
+  if(id === 'en') return 'en';
+  if(SET.branch === 'lit') return 'ar';
+  return site;
 }
 
 function promptExtras(sid, mode){
@@ -3975,19 +4219,27 @@ function promptExtras(sid, mode){
   const call = (SET.call || '').trim();
   if(nm || call) bits.push('- His name is ' + (nm || call) + (call && call !== nm ? ', and he wants to be called ' + call : '') + '.');
   const grade = { '1': 'first secondary', '2': 'second secondary', '3': 'third secondary' }[SET.grade] || 'third secondary';
-  const track = { 'sci-math': 'science, maths section', 'sci-bio': 'science, biology section', 'lit': 'literature section' }[SET.track] || 'science, maths section';
+  const track = { 'sci-math': 'science, maths section', 'sci-bio': 'science, biology section', 'lit': 'literature section' }[SET.branch] || 'science, maths section';
   bits.push('- He is in ' + grade + ', ' + track + ', Thanaweya Amma, Egypt.');
   if((SET.gov || '').trim()) bits.push('- He is in ' + SET.gov.trim() + ' governorate.');
   if(SET.depth === 'short') bits.push('- Keep the answer short: the law, the substitution, the result, and one line of why.');
   if(SET.depth === 'deep') bits.push('- Go deeper than usual: say why the rule works, name the common mistake, and give the check he can do himself.');
   const al = answerLang(sid);
   if(mode === 'translate'){ /* the translate request sets its own language */ }
+  else if(al !== 'ar'){
+    const nm = LANG_NAME[al] || 'English';
+    bits.push('- ANSWER LANGUAGE: ' + nm + '. This overrides any language instruction above. Write the whole answer in ' + nm + ', and keep a syllabus term in Arabic in brackets when he will meet it in Arabic on the paper.');
+    bits.push('- He may write in Egyptian, Gulf or Levantine dialect, in formal Arabic, in English, in French, or in a mix of them inside one sentence. Understand all of it, solve the question as written, and answer in ' + nm + ' here; never ask him to rephrase.');
+  }
   else if(al === 'en'){
     bits.push('- ANSWER LANGUAGE: English. This overrides any language instruction above. Keep a syllabus term in Arabic in brackets when he will meet it in Arabic on the paper.');
+    bits.push('- He may write in Egyptian, Gulf or Levantine dialect, in formal Arabic, in English, in French, or in a mix of them inside one sentence. Understand all of it, solve the question as written, and answer in English here; never ask him to rephrase.');
   }else{
     bits.push('- ANSWER LANGUAGE: Arabic. This overrides any language instruction above. Egyptian colloquial for the explanation, the formal Arabic term for the subject word, numbers and symbols in Latin digits.');
+    bits.push('- He may write in Egyptian, Gulf or Levantine dialect, in formal Arabic, in English, in French, or in a mix of them inside one sentence. Understand all of it, solve the question as written, and answer in Arabic, in the same dialect he used; never ask him to rephrase.');
     if(sid !== 'ar' && sid !== 'en') bits.push('- This subject is examined in Arabic in Egypt, so the law names, the units and the terms he is marked on stay in Arabic even if he asked in English or French. The explanation around them may follow his language; the terminology does not move.');
   }
+  if(SET.branch === 'lit') bits.push('- He is in أدبي, so every literary subject is answered in Arabic. This does not move even when the site language is English.');
   if(!SET.given) bits.push('- Skip the given line and start from the law.');
   return bits.length ? '\n\nABOUT HIM:\n' + bits.join('\n') : '';
 }
@@ -4016,14 +4268,14 @@ const SECTIONS = [
   ]},
   { id:'study', group:'App', label:'Study', icon:'book', controls:[
     { t:'select', k:'branch', label:'Branch', opts:[['sci-math','علمي رياضة · Science Maths'],['sci-bio','علمي علوم · Science Biology'],['lit','أدبي · Literature']], desc:'Changes which subjects appear in the strip and the syllabus the answers follow.' },
-    { t:'scibot' },
+    { t:'select', k:'lang', label:'Site language', opts:[['ar','العربية · Arabic'],['en','English'],['fr','Français · French'],['de','Deutsch · German'],['es','Español · Spanish'],['it','Italiano · Italian']], desc:'The language of the app and of the answers. On علمي رياضة and علمي علوم it sets maths, physics and chemistry. أدبي answers in Arabic whatever this says.' },
+    { t:'scibot', bot:'sci' },
+    { t:'scibot', bot:'bot-bio' },
+    { t:'scibot', bot:'bot-lit' },
     { t:'select', k:'depth', label:'Explanation depth', opts:[['short','Short — the marks only'],['normal','Normal'],['deep','Deep — why it works']] },
     { t:'select', k:'defaultMode', label:'Default mode', opts:[['ask','Explain'],['review','Review my work']] },
     { t:'toggle', k:'verifySci', label:'Verify every maths and science answer', desc:'Off by default. On doubles the number of requests Google sees for every maths, physics and chemistry question, which eats a free key twice as fast. Use the Check button on an answer instead.' },
     { t:'toggle', k:'given', label:'Lead with the GIVEN line', desc:'Restates the problem and its values before solving.' },
-    { t:'toggle', k:'followSubject', label:'Answer language follows the subject', desc:'Three things decide the language and they are separate: your track fixes the language each subject is examined in, what you write decides the prose, and the interface language changes only the buttons and labels. Maths and science are examined in Arabic, so their terms stay Arabic.' },
-    { t:'langmap', label:'Answer language per subject', desc:'Set any subject on its own. This is the language of the answer, not of the app.', when: function(){ return SET.followSubject; } },
-    { t:'select', k:'langOverride', label:'Answer language everywhere', opts:[['ar','Arabic'],['en','English']], when: function(){ return !SET.followSubject; } },
     { t:'select', k:'eq', label:'Equations', opts:[['typeset','Typeset — stacked fractions and roots'],['plain','Plain text']] }
   ]},
   { id:'voice', group:'App', label:'Voice', icon:'mic', controls:[
@@ -4047,6 +4299,17 @@ const SECTIONS = [
     { t:'button', act:'clearSubject', label:'Clear this subject', danger:true },
     { t:'button', act:'clearAll', label:'Clear everything', danger:true },
     { t:'select', k:'autoDelete', label:'Delete old conversations', opts:[['0','Never'],['7','After 7 days'],['30','After 30 days'],['90','After 90 days']] }
+  ]},
+  { id:'plans', group:'Account', label:'Plans', icon:'card', controls:[
+    { t:'plans' }
+  ]},
+  { id:'studio', group:'Admin', label:'Design studio', icon:'palette', adminOnly:true, controls:[
+    { t:'select', k:'deco', label:'Background decoration', opts:[['aurora','Aurora'],['mesh','Grid mesh'],['grain','Grain'],['none','None']], desc:'A quiet layer behind the app. Nothing is drawn over the text, and it stops when motion is off.' },
+    { t:'color', k:'accent', label:'Accent colour', desc:'The switch, the sliding pill, the logo line and the decoration all follow this.' },
+    { t:'range', k:'radius', label:'Corner radius', min:8, max:26, step:1, fmt:v => v + 'px' },
+    { t:'toggle', k:'glass', label:'Glass effects', desc:'Blur behind the composer, the tab pill, the answer cards and the back arrows.' },
+    { t:'toggle', k:'motion', label:'Motion', desc:'The sliding pill, screen transitions, the entry sequence and the drifting decoration.' },
+    { t:'button', act:'resetDesign', label:'Reset the design', desc:'Back to midnight, grey accent, 16px corners and the aurora on.' }
   ]},
   { id:'connection', group:'Admin', label:'Connection', icon:'plug', adminOnly:true, controls:[
     { t:'key' },
@@ -4198,6 +4461,7 @@ function setOpen(id){
   const wrap = document.getElementById('view-settings');
   wrap.classList.add('pane-open');
   wrap.dataset.sec = sec.id;
+  notePane();
 }
 function setNav(filter){
   const box = document.getElementById('setNav');
@@ -4238,9 +4502,10 @@ let modelOther = null;
 function setControl(c){
   if(c.when && !c.when()) return null;
   if(c.t === 'info') return setInfo(c);
+  if(c.t === 'plans') return setPlans();
   if(c.t === 'sb') return setSbControl();
   if(c.t === 'acct') return acctBlock();
-  if(c.t === 'scibot') return sciBotBlock();
+  if(c.t === 'scibot') return sciBotBlock(c.bot);
   if(c.t === 'selftest') return setSelfTest();
   if(c.t === 'langmap') return setLangMap(c);
   if(c.t === 'voicemap') return setVoiceMap(c);
@@ -4270,6 +4535,8 @@ function setControl(c){
     b.addEventListener('click', () => {
       setSet(c.k, !SET[c.k]);
       b.setAttribute('aria-checked', SET[c.k] ? 'true' : 'false');
+      b.classList.add('moving');
+      setTimeout(() => b.classList.remove('moving'), 360);
     });
     ctl.appendChild(b);
   }else if(c.t === 'select'){
@@ -4316,6 +4583,7 @@ function setControl(c){
     }
     sel.addEventListener('change', () => setSet(c.k, sel.value));
     ctl.appendChild(sel);
+    row.classList.add('stack');
   }else if(c.t === 'range'){
     const val = document.createElement('span');
     val.className = 'set-val';
@@ -4605,7 +4873,7 @@ function setSbControl(){
       const res = await fetch(url, { headers: { apikey: kIn.value.trim() } });
       if(res.ok){
         st.className = 'status ok';
-        st.textContent = 'Connected. The project answered. Sign-in itself is not built yet.';
+        st.textContent = 'Connected. The project answered. Sign-in is available in My account.';
       }else{
         st.className = 'status bad';
         st.textContent = 'The project answered with ' + res.status + '. Check the URL and the key.';
@@ -4652,10 +4920,11 @@ function setKeyControl(){
   });
   test.addEventListener('click', async () => {
     const k = inp.value.trim().replace(/\s+/g, '');
-    if(!k){ st.className = 'status bad'; st.textContent = 'Paste a key first.'; return; }
     st.className = 'status';
-    st.textContent = 'Testing…';
-    const ok = await testKey(k, st);
+    st.textContent = 'Testing the key with Google…';
+    let ok = false;
+    try{ ok = await testKey(k, st); }
+    catch(e){ st.className = 'status bad'; st.textContent = 'The test stopped: ' + ((e && e.message) ? e.message : 'unknown error'); return; }
     st.className = 'status ' + (ok ? 'ok' : 'bad');
   });
   row.appendChild(save);
@@ -4715,6 +4984,53 @@ function setInfo(c){
   }
   return box;
 }
+function roleOf(){
+  const r = state.role;
+  return (r === 'admin' || r === 'subscriber') ? r : 'user';
+}
+function setPlans(){
+  const wrap = document.createElement('div');
+  wrap.className = 'set-plans';
+  const role = roleOf();
+  const card = (name, price, lines, on) =>
+    '<div class="plan-card' + (on ? ' on' : '') + '">'
+    + '<div class="plan-top"><b>' + name + '</b><span>' + price + '</span></div>'
+    + '<ul>' + lines.map(l => '<li>' + l + '</li>').join('') + '</ul></div>';
+  wrap.innerHTML =
+    '<p class="micro">You are on <b>' + (role === 'admin' ? 'admin' : role === 'subscriber' ? 'subscriber' : 'free') + '</b>. '
+    + (role === 'admin' ? 'Admin sees every screen, including the design studio and the connection panel.' : role === 'subscriber' ? 'Subscriber adds the stronger model and the deep explanations.' : 'Free uses the Flash-Lite allowance, which is the one with about 500 questions a day.')
+    + '</p>'
+    + card('Free', '0', ['Flash-Lite model', 'About 500 questions a day', 'Every subject and the planner', 'Voice, history, progress'], role === 'user')
+    + card('Subscriber', '99 EGP / month', ['Everything in Free', 'The stronger model', 'Deep explanations', 'Priority on a busy day'], role === 'subscriber')
+    + card('Admin', 'not for sale', ['Everything in Subscriber', 'The design studio', 'The connection panel and the self test'], role === 'admin');
+
+  const calc = document.createElement('div');
+  calc.className = 'plan-calc';
+  calc.innerHTML = '<div class="set-lbl"><b>Fee calculator</b><span>A proposal only. Nothing can be paid here, no card is ever asked for, and this screen cannot charge anything.</span></div>';
+  const sel = document.createElement('select');
+  sel.className = 'set-select';
+  [['1','1 month'],['3','3 months'],['6','6 months'],['12','12 months']].forEach(o => {
+    const op = document.createElement('option');
+    op.value = o[0]; op.textContent = o[1];
+    sel.appendChild(op);
+  });
+  const out = document.createElement('div');
+  out.className = 'plan-out';
+  const month = 99;
+  const paint = () => {
+    const n = Number(sel.value) || 1;
+    const discount = n >= 12 ? 0.34 : n >= 6 ? 0.25 : n >= 3 ? 0.16 : 0;
+    const total = Math.round(month * n * (1 - discount));
+    out.textContent = n + (n === 1 ? ' month' : ' months') + ' · ' + total + ' EGP total'
+      + (discount ? ' (about ' + Math.round(total / n) + ' EGP a month)' : '');
+  };
+  sel.addEventListener('change', paint);
+  calc.appendChild(sel);
+  calc.appendChild(out);
+  paint();
+  wrap.appendChild(calc);
+  return wrap;
+}
 function setAction(act, btn){
   if(act === 'exportAll'){ exportData(); return; }
   if(act === 'clearSubject'){
@@ -4729,6 +5045,13 @@ function setAction(act, btn){
   if(act === 'clearAll'){
     if(!confirm('Delete every conversation, profile and record on this phone? This cannot be undone.')) return;
     resetAll();
+    return;
+  }
+  if(act === 'resetDesign'){
+    SET.theme = 'midnight'; SET.accent = '#8A93A5'; SET.radius = 16; SET.glass = true; SET.motion = true; SET.deco = 'aurora';
+    setSave(); setApply(); setOpen('studio');
+    btn.textContent = 'Reset';
+    setTimeout(() => { btn.textContent = 'Reset the design'; }, 1400);
     return;
   }
   if(act === 'reset'){
@@ -4819,39 +5142,55 @@ function armReminders(){
 
 /* ================= keys ================= */
 async function testKey(k, el){
-  const status = el || $('#keyStatus') || document.createElement('div');
-  status.className = 'status';
-  status.textContent = 'Testing…';
+  const status = el || document.createElement('div');
+  const paint = (cls, text) => { status.className = 'status ' + (cls || ''); status.textContent = text; };
+  if(!k){ paint('bad', 'Paste a key first.'); return false; }
+  paint('', 'Testing the key with Google…');
+  const model = 'gemini-flash-latest';
+  const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+  const timer = setTimeout(() => { try{ if(ctrl) ctrl.abort(); }catch(e){} }, 15000);
+  const t0 = Date.now();
   try{
-    const res = await fetch(apiUrl(), {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-goog-api-key': k },
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: 'Reply with one word: ok' }] }],
         generationConfig: { maxOutputTokens: 16 }
-      })
+      }),
+      signal: ctrl ? ctrl.signal : undefined
     });
-    if(res.status === 400 || res.status === 403){
-      status.className = 'status bad';
-      status.textContent = 'That key was rejected. Copy it again from AI Studio.';
-      return false;
-    }
-    if(res.status === 429){
-      status.className = 'status';
-      status.textContent = 'The key works, but the quota is used up right now.';
+    clearTimeout(timer);
+    const ms = Date.now() - t0;
+    if(res.ok){
+      let said = '';
+      try{
+        const j = await res.json();
+        const c0 = (j.candidates || [])[0] || {};
+        const p0 = ((c0.content || {}).parts || [])[0] || {};
+        said = String(p0.text || '').trim();
+      }catch(e){}
+      paint('ok', 'Key works. Reached ' + model + ' in ' + ms + ' ms' + (said ? ', and it answered "' + said.slice(0, 24) + '".' : '.'));
       return true;
     }
-    if(!res.ok){
-      status.className = 'status bad';
-      status.textContent = 'Google returned an error (' + res.status + '). Try again.';
+    let detail = '';
+    try{
+      const j = await res.json();
+      detail = (j && j.error && (j.error.message || j.error.status)) || '';
+    }catch(e){}
+    if(res.status === 429){
+      paint('', 'The key is valid, but the quota is used up right now. ' + (detail ? detail.slice(0, 160) : ''));
+      return true;
+    }
+    paint('bad', 'Google refused the key: ' + res.status + (detail ? ' · ' + String(detail).slice(0, 160) : '') + '. Copy the key again from AI Studio.');
+    return false;
+  }catch(e){
+    clearTimeout(timer);
+    if(e && e.name === 'AbortError'){
+      paint('bad', 'Google did not answer within 15 seconds. The key may be fine and the connection slow; try again.');
       return false;
     }
-    status.className = 'status ok';
-    status.textContent = 'Key works.';
-    return true;
-  }catch(e){
-    status.className = 'status bad';
-    status.textContent = 'No connection. Check your network.';
+    paint('bad', 'Could not reach Google: ' + ((e && e.message) ? e.message : 'network error') + '. Check the connection, or a VPN or ad blocker blocking generativelanguage.googleapis.com.');
     return false;
   }
 }
@@ -4898,7 +5237,15 @@ function syncStrong(){
   btnStrong.textContent = state.strong ? 'Strong · 1 left of ~20' : 'Strong';
 }
 if(btnStrong){
-  btnStrong.addEventListener('click', () => { state.strong = !state.strong; syncStrong(); });
+  btnStrong.addEventListener('click', () => {
+    if(!state.strong && roleOf() === 'user'){
+      const n = { role:'note', text:'The stronger model is part of the subscriber plan. Free uses Flash-Lite, which is the one with about 500 questions a day. Settings, Plans shows the difference.', ts: Date.now() };
+      chatStore(state.active).list.find(c => c.id === chatStore(state.active).cur).msgs.push(n);
+      saveChats(); renderThread(); scrollDown();
+      return;
+    }
+    state.strong = !state.strong; syncStrong();
+  });
 }
 
 document.getElementById('modeChip').addEventListener('click', () => modeSheet(true));
@@ -4942,9 +5289,11 @@ $('#setSearch').addEventListener('input', e => {
   document.getElementById('view-settings').classList.remove('pane-open');
 });
 $('#setPaneBack').addEventListener('click', () => {
+  if(HIST.length && HIST[HIST.length-1].t === 'pane'){ HIST.pop(); }
   document.getElementById('view-settings').classList.remove('pane-open');
 });
-document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', closeViews));
+document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', goBack));
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeViews));
 
 $('#btnClear').addEventListener('click', () => {
   if(!confirm('Start a new conversation? This one stays in History.')) return;
@@ -5043,6 +5392,7 @@ function acctSignOut(){
   }
   acctSet(null);
   state.role = 'user';
+  try{ localStorage.setItem('menhagy.role.v1', 'user'); }catch(e){}
   setNav();
   setOpen('account');
 }
@@ -5061,7 +5411,8 @@ function acctSignIn(email, pass, done){
       mode: 'supabase', email: email, name: (u.user_metadata && u.user_metadata.full_name) || email.split('@')[0],
       userId: u.id || '', token: j.access_token, refresh: j.refresh_token || '', since: Date.now()
     });
-    if(/yousefmashaly2008@gmail\.com/i.test(email)) state.role = 'admin';
+    state.role = /yousefmashaly2008@gmail\.com/i.test(email) ? 'admin' : 'subscriber';
+    try{ localStorage.setItem('menhagy.role.v1', state.role); }catch(e){}
     done(null);
   }).catch(e => done(e));
 }
@@ -5101,6 +5452,14 @@ function acctBlock(standalone){
   const wrap = document.createElement('div');
   wrap.className = 'acct';
   let mode = 'in';
+
+  /* one line of plain feedback for anything that cannot open a panel of its own */
+  function note(t){
+    let n = wrap.querySelector('.acct-note');
+    if(!n){ n = document.createElement('p'); n.className = 'acct-fine acct-note'; wrap.appendChild(n); }
+    n.textContent = String(t || '');
+    n.style.display = t ? '' : 'none';
+  }
 
   function paint(){
     const cur = acctGet();
@@ -5420,15 +5779,17 @@ function renderAttach(){
 
 
 /* the Sciences bot: Settings is the door, enabling happens inside it */
-function sciBotBlock(){
+function sciBotBlock(bot){
+  const key = botKey(bot || 'sci');
+  const NAMES = { sci:'Sciences', 'bot-bio':'بوت علوم', 'bot-lit':'بوت أدبي' };
   const wrap = document.createElement('div');
   wrap.className = 'scibot';
   function paint(){
-    const on = SET.sciTab !== false;
+    const on = SET[key] !== false;
     wrap.innerHTML = '';
     const h = document.createElement('div');
     h.className = 'sb-h';
-    h.innerHTML = '<b>Sciences bot</b><span>One chat for every science and maths question, across all years, not only third secondary.</span>';
+    h.innerHTML = '<b>' + (NAMES[bot] || 'Sciences') + '</b><span>Its own tab and its own chat. This switch affects this bot only.</span>';
     wrap.appendChild(h);
     const st = document.createElement('div');
     st.className = 'sb-state';
@@ -5441,7 +5802,7 @@ function sciBotBlock(){
     t.className = 'glass-btn';
     t.textContent = on ? 'Turn off' : 'Turn on';
     t.addEventListener('click', () => {
-      setSet('sciTab', !on);
+      setSet(key, !on);
       renderTabs();
       paint();
     });
@@ -5451,7 +5812,7 @@ function sciBotBlock(){
       go.type = 'button';
       go.className = 'glass-btn';
       go.textContent = 'Open the bot';
-      go.addEventListener('click', () => { closeViews(); switchSubject('sci'); });
+      go.addEventListener('click', () => { closeViews(); switchSubject(bot || 'sci'); });
       row.appendChild(go);
     }
     wrap.appendChild(row);
@@ -5471,7 +5832,7 @@ function openAuth(){
 }
 (function authBind(){
   const close = document.getElementById('authClose');
-  if(close) close.addEventListener('click', () => { closeViews(); });
+  if(close) close.addEventListener('click', () => { goBack(); });
 })();
 
 /* settings boot + keyboard shortcuts */
@@ -5558,7 +5919,7 @@ if(window.visualViewport){
       { transform: 'translate(' + (dx * 0.30) + 'px,' + (dy * 0.34) + 'px) scale(' + mid + ')', textShadow: '0 9px 22px rgba(0,0,0,.30)', offset: 0.34 },
       { transform: 'translate(' + (dx * 0.66) + 'px,' + (dy * 0.70) + 'px) scale(' + late + ')', textShadow: '0 5px 12px rgba(0,0,0,.18)', offset: 0.70 },
       { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ')', opacity: 0, textShadow: '0 2px 6px rgba(0,0,0,0)', offset: 1 }
-    ], { duration: 640, easing: 'cubic-bezier(.42,0,.58,1)', fill: 'forwards' });
+    ], { duration: 560, easing: 'cubic-bezier(.42,0,.58,1)', fill: 'forwards' });
 
     /* the plate starts to go only past the halfway point of the travel and
        finishes after the travel ends, so nothing is cut away mid-flight */
@@ -5579,21 +5940,25 @@ if(window.visualViewport){
   if(glow) run(glow, [
     { opacity: 0, transform: 'translate(-26px,30px) scale(.9)' },
     { opacity: 1, transform: 'translate(0,0) scale(1)' }
-  ], { duration: 460, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'forwards' });
+  ], { duration: 380, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'forwards' });
 
   /* 2. the mark arrives with weight and settles, its shadow growing as it lands */
   const land = run(mark, [
     { opacity: 0, transform: 'translateY(16px) scale(.86)', filter: 'blur(7px)', textShadow: '0 22px 50px rgba(0,0,0,0)' },
     { opacity: 1, transform: 'translateY(0px) scale(1.04)', filter: 'blur(0px)', textShadow: '0 26px 62px rgba(0,0,0,.6)', offset: .66 },
     { transform: 'translateY(0px) scale(1)', textShadow: '0 12px 30px rgba(0,0,0,.38)' }
-  ], { duration: 560, delay: 90, easing: 'cubic-bezier(.2,.9,.28,1)', fill: 'forwards' });
+  ], { duration: 480, delay: 60, easing: 'cubic-bezier(.2,.9,.28,1)', fill: 'forwards' });
 
   /* 3. then it becomes the header mark, one object, no cross-fade */
-  after(land, 665, travel);
-  setTimeout(() => { if(!finished) travel(); }, 2400);
+  after(land, 590, travel);
+  setTimeout(() => { if(!finished) travel(); }, 1500);
+  /* whatever happens with timers or throttling, the plate is gone within 3s */
+  setTimeout(() => { if(el.parentNode) el.remove(); }, 3000);
 })();
 /* ================= boot ================= */
 state.exhausted = Number(localStorage.getItem('menhagy.exhausted.v1') || 0) || 0;
+applyI18n(document.body);
+watchI18n();
 renderTabs();
 syncMode();
 showExhaust();
