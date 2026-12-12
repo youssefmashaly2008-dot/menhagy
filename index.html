@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -1241,6 +1241,11 @@ a{transition:color .16s var(--ease),opacity .16s var(--ease)}
 .authx{display:flex;flex-direction:column;gap:10px}
 .auth-seg{display:flex;gap:4px;padding:4px;border-radius:12px;border:1px solid var(--line);background:rgba(var(--tint),.04)}
 .auth-seg-b{flex:1;padding:9px 8px;border-radius:9px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer;transition:background .16s var(--ease),color .16s var(--ease)}
+html.locked .hdr,html.locked #tabs,html.locked .thread,html.locked #composer,
+html.locked .toolbar,html.locked .aball,html.locked .mode-bar{display:none!important}
+html.locked #view-auth{display:flex}
+html.locked #authClose{display:none!important}
+html.locked .view-body{padding-top:8px}
 .auth-seg-b.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 2px 10px -6px rgba(0,0,0,.9)}
 
 .uname{display:flex;flex-direction:column;gap:8px}
@@ -2930,22 +2935,6 @@ function emptyState(){
   const s = sub();
   const wrap = document.createElement('div');
   wrap.className = 'empty';
-  if(!state.key){
-    /* no key yet: say it here, in the chat, instead of only on the setup screen */
-    wrap.innerHTML = '<span class="eyebrow">' + esc(s.label) + '</span>'
-      + '<h2 class="h-lg">Ask me anything from the syllabus.</h2>'
-      + '<p class="lead">Maths, physics, chemistry, biology, Arabic or English. Type the question or send a photo of it, and I answer on the Egyptian curriculum.</p>'
-      + '<div class="nokey"><b>One step first</b><span>Add your Gemini key in Settings. It is stored on this phone only.</span></div>';
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'glass-btn';
-    b.style.marginTop = '12px';
-    b.textContent = 'Open Settings';
-    b.addEventListener('click', () => { openSettings(); setOpen('connection'); });
-    wrap.appendChild(b);
-    threadEl.appendChild(wrap);
-    return wrap;
-  }
   const review = state.mode === 'review';
   if(s.id === 'plan'){
     const arP = SET.lang === 'ar';
@@ -3160,10 +3149,11 @@ function messageNode(m){
     const msg = document.createElement('div');
     msg.textContent = m.text;
     n.appendChild(msg);
-    if(m.detail){
+    /* raw detail is developer material: it stays out of the way unless he asks for it */
+    if(m.detail && typeof SET !== 'undefined' && SET && SET.devDetails){
       const d = document.createElement('details');
       d.className = 'err-det';
-      if(typeof SET !== 'undefined' && SET && SET.devDetails) d.open = true;
+      d.open = true;
       const sum = document.createElement('summary');
       sum.textContent = T('Details');
       const pre = document.createElement('div');
@@ -3373,6 +3363,7 @@ function errDetail(e){
 
 function errText(e){
   const c = e && e.code;
+  if(c === 'NOSERVER') return T('The assistant is not connected yet. The owner of the site still has to switch it on, and nothing you do on this phone will fix it.');
   if(c === 'NET') return T('No connection. Check your network and send it again.');
   if(c === 'STALL') return T('The answer stopped arriving partway through. I waited 25 seconds for the next piece and stopped. Send it again, or ask a shorter question.');
   if(c === 'TIMEOUT') return T('The connection was closed before the answer arrived. Send it again.');
@@ -3465,14 +3456,23 @@ async function callGemini(body, onDelta){
     }
   }
 
+  /* With no key on the phone the answer comes from our own function, which holds
+     the key as a project secret and checks the caller's session first. */
+  const acctNow = (typeof acctGet === 'function') ? acctGet() : null;
+  const viaServer = !state.key;
+  const target = viaServer ? askUrl() : apiUrl();
+  const head = viaServer
+    ? { 'Content-Type': 'application/json', apikey: String(SET.sbKey || ''), Authorization: 'Bearer ' + String((acctNow && acctNow.token) || '') }
+    : { 'Content-Type': 'application/json', 'X-Goog-Api-Key': state.key };
+
   let res;
   try{
-    res = await withStall(fetch(apiUrl(), {
+    res = await withStall(fetch(target, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-goog-api-key': state.key },
-      body: JSON.stringify(body),
+      headers: head,
+      body: JSON.stringify(viaServer ? Object.assign({}, body, { model: modelNow(), stream: !!SET.streaming }) : body),
       signal: ctrl.signal
-    }), 'no response from Google');
+    }), viaServer ? 'no response from the assistant' : 'no response from Google');
   }catch(e){
     if(e && e.code) throw e;
     throw { code: aborted ? 'STALL' : 'NET', partial: out, raw: String((e && e.message) || 'fetch failed') };
@@ -3481,6 +3481,9 @@ async function callGemini(body, onDelta){
   if(!res.ok){
     let raw = '';
     try{ raw = await res.text(); }catch(e){}
+    if(viaServer && (res.status === 404 || res.status === 401 || res.status === 403 || res.status === 500)){
+      throw { code: 'NOSERVER', status: res.status, detail: String(raw).slice(0, 120) };
+    }
     let data = null;
     try{ data = raw ? JSON.parse(raw) : null; }catch(e){ data = null; }
     const msg = (data && data.error && (data.error.message || data.error.status)) || '';
@@ -3731,27 +3734,6 @@ async function send(forced){
     threadEl.appendChild(messageNode(n));
     scrollDown(true);
     showExhaust();
-    return;
-  }
-  if(!state.key){
-    /* no key yet: answer in the thread he is already in. Nothing moves, and the
-       words he typed stay in the composer so sending again costs him nothing. */
-    const list = threadOf(state.active);
-    const last = list[list.length - 1];
-    const said = last && last.role === 'note' && last.action && last.action.view === 'setup';
-    if(!said){
-      const n = {
-        role: 'note',
-        text: T('Nothing was sent: there is no Gemini key on this phone yet. Add it once in Settings, and your message goes through.'),
-        action: { label: T('Open Settings'), view: 'setup' },
-        ts: Date.now()
-      };
-      pushMsg(state.active, n);
-      const gone = threadEl.querySelector('.empty');
-      if(gone) gone.remove();
-      threadEl.appendChild(messageNode(n));
-    }
-    scrollDown(true);
     return;
   }
   const sid = state.active;
@@ -4181,13 +4163,13 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '1482b6';
+const BUILD_ID = '92ae39';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
   admBall: null,
   depth: 'normal', defaultMode: 'ask', verifySci: false, given: true, strongModel: 'gemini-flash-latest', lang: 'ar', eq: 'typeset',
-  sbUrl: '', sbKey: '',
+  sbUrl: 'https://qfyoyozvxpnydkbrsqw.supabase.co', sbKey: '',
   followSubject: true, langOverride: 'ar', langBy: { ar:'ar', en:'en', math:'ar', phy:'ar', chem:'ar' },
   voiceBy: { ar:'', en:'' },
   voiceURI: '', rate: 1, autoPlay: false,
@@ -4387,10 +4369,17 @@ function plannerModel(){
   const strong = list.filter(m => modelKind(m) === 'chat' && modelFamily(m) !== 'lite');
   return strong[0] || SET.model || '';
 }
+function modelNow(){
+  return state.strong
+    ? (SET.strongModel || SET.model || 'gemini-flash-lite-latest')
+    : (state.active === 'plan' ? plannerModel() : (SET.model || 'gemini-flash-lite-latest'));
+}
+function askUrl(){
+  const base = String(SET.sbUrl || '').replace(/\/+$/, '');
+  return base + '/functions/v1/ask-gemini';
+}
 function apiUrl(){
-  const m = state.strong
-    ? (SET.strongModel || SET.model)
-    : (state.active === 'plan' ? plannerModel() : (SET.model || ''));
+  const m = modelNow();
   const base = 'https://generativelanguage.googleapis.com/v1beta/models/' + m + ':';
   return base + (SET.streaming ? 'streamGenerateContent?alt=sse' : 'generateContent');
 }
@@ -4428,6 +4417,10 @@ const DICT = {"ar":{"Thanaweya Amma · 2027":"الثانوية العامة · �
    the table above, so the audited block stays exactly as it was. */
 const DICT_ADD = {
   ar: {
+    'The assistant is not connected yet. The owner of the site still has to switch it on, and nothing you do on this phone will fix it.': 'المساعد لسه مش متوصل. صاحب الموقع لسه مشغّله، ومفيش حاجة تعملها من التليفون تحل ده.',
+    'This copy is not set up on the server yet, so sign-in cannot work. The site owner has to do that once.': 'النسخة دي لسه مش متظبطة على السيرفر، فالدخول مش هيشتغل. صاحب الموقع لازم يظبطها مرة واحدة.',
+    'The site is not set up on the server yet, so sign-in cannot work. The owner has to do that once.': 'الموقع لسه مش متظبط على السيرفر، فالدخول مش هيشتغل. صاحب الموقع لازم يظبطه مرة واحدة.',
+    'Open Connection': 'افتح الاتصال',
     'Return address for Supabase and Google: {u}': 'عنوان الرجوع في Supabase وجوجل: {u}',
     'Signed in. Your account is on this phone now.': 'دخلت. حسابك بقى على التليفون ده.',
     'Sign-in did not come back with a session. Try again.': 'الدخول مرجعش بجلسة. جرّب تاني.',
@@ -6087,7 +6080,7 @@ function setSelfTest(){
 
   run.addEventListener('click', async () => {
     if(running) return;
-    if(!state.key){ prog.className = 'status bad'; prog.textContent = 'Save your key first.'; return; }
+    if(!state.key && !(acctGet()||{}).token){ prog.className = 'status bad'; prog.textContent = T('Sign in first.'); return; }
     running = true; cancelled = false;
     run.disabled = true; stop.disabled = false;
     list.innerHTML = '';
@@ -6791,6 +6784,7 @@ function acctSignOut(){
   acctSet(null);
   state.role = 'user';
   state.admVerified = false;
+  try{ syncAuthGate(); }catch(e){}
   try{ localStorage.setItem('menhagy.role.v1', 'user'); }catch(e){}
   try{ abBallSync(); }catch(e){}
   setNav();
@@ -6838,6 +6832,28 @@ function acctCall(path, body, method){
     return j || {};
   });
 }
+/* Nobody sees the app before they have a session. The sign-in pane is the only
+   thing on screen until a session exists, and it comes back the moment one ends. */
+function syncAuthGate(){
+  let on = false;
+  try{ const a = acctGet(); on = !!(a && a.token); }catch(e){ on = false; }
+  document.documentElement.classList.toggle('locked', !on);
+  if(!on){
+    const v = document.getElementById('view-auth');
+    if(v && !v.classList.contains('on')) openAuth();
+    const c = document.getElementById('authClose');
+    if(c) c.style.display = 'none';
+    const note = document.getElementById('gateSetup');
+    if(note) note.hidden = !!(SET.sbUrl && SET.sbKey);
+  } else {
+    const c = document.getElementById('authClose');
+    if(c) c.style.display = '';
+    const v = document.getElementById('view-auth');
+    if(v && v.classList.contains('on')){ try{ closeViews(); }catch(e){} }
+    renderThread();
+  }
+}
+
 function acctStore(j, email, fallbackName){
   const u = j.user || {};
   acctSet({
@@ -6846,6 +6862,7 @@ function acctStore(j, email, fallbackName){
     userId: u.id || '', token: j.access_token || '', refresh: j.refresh_token || '', since: Date.now()
   });
   syncAccountFacts();
+  try{ syncAuthGate(); }catch(e){}
 }
 
 
@@ -7009,6 +7026,7 @@ let AUTH_NOTE = '';
 function authErrText(status, body){
   const raw = String(body || '');
   const m = raw.toLowerCase();
+  if(status === -1 || m.indexOf('no project') > -1) return abText('الموقع لسه مش متظبط على السيرفر، فالدخول مش هيشتغل. صاحب الموقع لازم يظبطه مرة واحدة.', 'The site is not set up on the server yet, so sign-in cannot work. The owner has to do that once.');
   if(m.indexOf('signups not allowed') > -1 || m.indexOf('signup is disabled') > -1 || m.indexOf('signups are disabled') > -1 || m.indexOf('not allowed for this instance') > -1 || m.indexOf('signup disabled') > -1) return abText('التسجيل مقفول. الحساب بيتعمل من صاحب الموقع.', 'Sign-up is closed. Accounts are made by the site owner.');
   if(m.indexOf('invalid login') > -1 || m.indexOf('invalid_grant') > -1 || m.indexOf('invalid credentials') > -1) return abText('الإيميل أو كلمة السر غلط.', 'That email and password do not match.');
   if(m.indexOf('already registered') > -1 || m.indexOf('user already') > -1 || (status === 422 && m.indexOf('exist') > -1)) return abText('الإيميل ده عنده حساب بالفعل. سجّل الدخول.', 'That email already has an account. Sign in instead.');
@@ -7037,6 +7055,17 @@ function jwtPayload(t){
 function authCleanUrl(){
   try{ history.replaceState({}, document.title, location.pathname); }catch(e){}
 }
+function authSettle(){
+  try{ document.documentElement.getBoundingClientRect(); }catch(e){}
+  try{ window.scrollTo(0, 0); }catch(e){}
+  try{ window.dispatchEvent(new Event('resize')); }catch(e){}
+  try{ if(typeof setApply === 'function') setApply(); }catch(e){}
+  try{ if(typeof relang === 'function') relang(); }catch(e){}
+  try{ if(typeof renderThread === 'function') renderThread(); }catch(e){}
+  try{ if(typeof syncAuthGate === 'function') syncAuthGate(); }catch(e){}
+  /* once more after layout, so a late font or a reflow cannot leave it stale */
+  setTimeout(() => { try{ window.dispatchEvent(new Event('resize')); }catch(e){} }, 60);
+}
 function authFromUrl(){
   const hash = String(location.hash || '').replace(/^#/, '');
   const query = String(location.search || '').replace(/^\?/, '');
@@ -7055,6 +7084,7 @@ function authFromUrl(){
     acctStore({ access_token: at, refresh_token: rt, user: { id: jp.sub || '', user_metadata: {} } }, jp.email || '', '');
     AUTH_NOTE = T('Signed in. Your account is on this phone now.');
     authCleanUrl();
+    authSettle();
     return true;
   }
   const code = q.get('code');
@@ -7069,6 +7099,7 @@ function authFromUrl(){
           AUTH_NOTE = T('Sign-in did not come back with a session. Try again.');
         }
         authCleanUrl();
+        authSettle();
       })
       .catch(() => { AUTH_NOTE = T('Sign-in did not come back with a session. Try again.'); authCleanUrl(); });
     return true;
@@ -7505,6 +7536,18 @@ function openAuth(){
     AUTH_MSG = '';
   }
   body.appendChild(acctBlock(true));
+  const setup = document.createElement('div');
+  setup.id = 'gateSetup';
+  setup.className = 'set-info';
+  setup.hidden = !!SET.sbUrl;
+  setup.textContent = T('This copy is not set up on the server yet, so sign-in cannot work. The site owner has to do that once.');
+  const go = document.createElement('button');
+  go.type = 'button';
+  go.className = 'acct-swap';
+  go.textContent = T('Open Connection');
+  go.addEventListener('click', () => { setOpen('connection'); });
+  setup.appendChild(go);
+  body.appendChild(setup);
   openView('view-auth');
 }
 (function authBind(){
@@ -7516,6 +7559,7 @@ function openAuth(){
 setInit();
 /* a provider sign-in lands here with the session in the URL */
 try{ authFromUrl(); }catch(e){ console.error('auth return: ' + (e && e.message)); }
+try{ syncAuthGate(); }catch(e){ console.error('gate: ' + (e && e.message)); }
 if(SET.defaultMode){ state.mode = SET.defaultMode; syncMode(); }
 document.addEventListener('keydown', e => {
   const meta = e.ctrlKey || e.metaKey;
