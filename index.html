@@ -4718,7 +4718,7 @@ const SECTIONS = [
     { t:'acct' },
     { t:'info', act:'tierState' },
     { t:'username' },
-    { t:'text', k:'name', label:'Your name', ph:'Youssef', desc:'Stored on this phone and used in your profile.' },
+    { t:'text', k:'name', label:'Your name', ph:'Name', desc:'Stored on this phone and used in your profile.' },
     { t:'select', k:'grade', label:'Grade', opts:[['1','First secondary · supported'],['2','Second secondary · baccalaureate (not built)'],['3','Third secondary · baccalaureate (not built)']], desc:'First secondary carries every scientific subject: Arabic, English, the second foreign language, maths, physics, chemistry and biology. The two baccalaureate years are not built here.' },
     { t:'info', act:'gradeState' },
     { t:'text', k:'gov', label:'Governorate', ph:'Cairo', desc:'Optional. Only used in the context sent with your question.' },
@@ -5754,7 +5754,7 @@ function setUsernameControl(){
   inp.type = 'text';
   inp.className = 'set-input';
   inp.dir = 'ltr';
-  inp.placeholder = 'youssef';
+  inp.placeholder = 'username';
   inp.maxLength = 24;
   inp.value = SET.username || '';
   inp.autocapitalize = 'off';
