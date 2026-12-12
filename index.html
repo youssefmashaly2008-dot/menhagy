@@ -4417,7 +4417,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '4874a8';
+const BUILD_ID = 'd708c6';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -4989,6 +4989,76 @@ const DICT_V32 = {
   }
 };
 for(const l in DICT_V32) DICT[l] = Object.assign(DICT[l] || {}, DICT_V32[l]);
+
+/* v38: the settings group headings, the plan row, and the buy screen in every language */
+const DICT_V38 = {
+  ar: {
+    'Account': 'الحساب', 'App': 'التطبيق', 'Data': 'البيانات', 'Admin': 'المشرف',
+    'Plan and allowance': 'الباقة والحدود', 'Plans': 'الباقات'
+  },
+  en: {
+    'Account': 'Account', 'App': 'App', 'Data': 'Data', 'Admin': 'Admin',
+    'Plan and allowance': 'Plan and allowance'
+  },
+  fr: {
+    'Account': 'Compte', 'App': 'Application', 'Data': 'Données', 'Admin': 'Admin',
+    'Plan and allowance': 'Formule et limites', 'Plans': 'Formules',
+    'Plan: {t}': 'Formule : {t}',
+    'Trial: {h} hours left': 'Essai : {h} heures restantes',
+    'Today: {u} of {c} questions': 'Aujourd hui : {u} sur {c} questions',
+    '{u} of {c} photos': '{u} sur {c} photos',
+    'When the trial ends you keep {q} questions and {p} photos a day.': 'À la fin de l essai, il reste {q} questions et {p} photos par jour.',
+    'Subscriber plan': 'Formule abonnée',
+    'One payment, confirmed by hand. No card, no merchant account, nothing charged from here.': 'Un paiement, confirmé à la main. Pas de carte, pas de compte marchand, rien n est débité ici.',
+    'Reference code': 'Code de référence',
+    'Put this code in the note of the transfer. It is how your payment is matched to this account.': 'Mets ce code dans la note du virement. C est ainsi que ton paiement est rattaché à ce compte.',
+    'I sent it': 'Je l ai envoyé', 'Send it to': 'Envoie le montant à', 'on InstaPay': 'sur InstaPay.'
+  },
+  de: {
+    'Account': 'Konto', 'App': 'App', 'Data': 'Daten', 'Admin': 'Admin',
+    'Plan and allowance': 'Tarif und Grenzen', 'Plans': 'Tarife',
+    'Plan: {t}': 'Tarif: {t}',
+    'Trial: {h} hours left': 'Test: {h} Stunden übrig',
+    'Today: {u} of {c} questions': 'Heute: {u} von {c} Fragen',
+    '{u} of {c} photos': '{u} von {c} Fotos',
+    'When the trial ends you keep {q} questions and {p} photos a day.': 'Nach dem Test bleiben {q} Fragen und {p} Fotos pro Tag.',
+    'Subscriber plan': 'Abo-Tarif',
+    'One payment, confirmed by hand. No card, no merchant account, nothing charged from here.': 'Eine Zahlung, von Hand bestätigt. Keine Karte, kein Händlerkonto, hier wird nichts abgebucht.',
+    'Reference code': 'Referenzcode',
+    'Put this code in the note of the transfer. It is how your payment is matched to this account.': 'Schreibe diesen Code in den Verwendungszweck. So wird die Zahlung diesem Konto zugeordnet.',
+    'I sent it': 'Ich habe gesendet', 'Send it to': 'Sende den Betrag an', 'on InstaPay': 'über InstaPay.'
+  },
+  es: {
+    'Account': 'Cuenta', 'App': 'Aplicación', 'Data': 'Datos', 'Admin': 'Admin',
+    'Plan and allowance': 'Plan y límites', 'Plans': 'Planes',
+    'Plan: {t}': 'Plan: {t}',
+    'Trial: {h} hours left': 'Prueba: quedan {h} horas',
+    'Today: {u} of {c} questions': 'Hoy: {u} de {c} preguntas',
+    '{u} of {c} photos': '{u} de {c} fotos',
+    'When the trial ends you keep {q} questions and {p} photos a day.': 'Al acabar la prueba te quedan {q} preguntas y {p} fotos al día.',
+    'Subscriber plan': 'Plan de suscriptor',
+    'One payment, confirmed by hand. No card, no merchant account, nothing charged from here.': 'Un pago, confirmado a mano. Sin tarjeta, sin cuenta de comercio, aquí no se cobra nada.',
+    'Reference code': 'Código de referencia',
+    'Put this code in the note of the transfer. It is how your payment is matched to this account.': 'Pon este código en la nota de la transferencia. Así se vincula tu pago a esta cuenta.',
+    'I sent it': 'Ya lo envié', 'Send it to': 'Envía el importe a', 'on InstaPay': 'por InstaPay.'
+  },
+  it: {
+    'Account': 'Account', 'App': 'App', 'Data': 'Dati', 'Admin': 'Admin',
+    'Plan and allowance': 'Piano e limiti', 'Plans': 'Piani',
+    'Plan: {t}': 'Piano: {t}',
+    'Trial: {h} hours left': 'Prova: {h} ore rimaste',
+    'Today: {u} of {c} questions': 'Oggi: {u} di {c} domande',
+    '{u} of {c} photos': '{u} di {c} foto',
+    'When the trial ends you keep {q} questions and {p} photos a day.': 'Alla fine della prova restano {q} domande e {p} foto al giorno.',
+    'Subscriber plan': 'Piano abbonato',
+    'One payment, confirmed by hand. No card, no merchant account, nothing charged from here.': 'Un pagamento, confermato a mano. Nessuna carta, nessun conto esercente, qui non si addebita nulla.',
+    'Reference code': 'Codice di riferimento',
+    'Put this code in the note of the transfer. It is how your payment is matched to this account.': 'Metti questo codice nella causale del bonifico. Così il pagamento viene collegato a questo account.',
+    'I sent it': 'L ho inviato', 'Send it to': 'Invia l importo a', 'on InstaPay': 'su InstaPay.'
+  }
+};
+for(const l in DICT_V38) DICT[l] = Object.assign(DICT[l] || {}, DICT_V38[l]);
+
 const I18N_NODES = [];
 const I18N_ATTRS = [];
 function trText(node){
@@ -5366,7 +5436,7 @@ function setNav(filter){
       group = sec.group;
       const g = document.createElement('div');
       g.className = 'set-group';
-      g.textContent = group;
+      g.textContent = T(group);
       box.appendChild(g);
       if(group === 'Admin'){
         /* stated, not hidden: the tier check needs a signed-in session to mean anything */
@@ -6028,7 +6098,7 @@ function claimsBlock(){
     .catch(() => { msg.textContent = T('Could not reach the server.'); });
   return wrap;
 }
-SECTIONS.push({ id:'planline', group:'Account', label:'الباقة', icon:'user', controls:[{ t:'caps' }] });
+SECTIONS.push({ id:'planline', group:'Account', label:'Plan and allowance', icon:'user', controls:[{ t:'caps' }] });
 SECTIONS.push({ id:'buy', group:'Account', label:'الاشتراك', icon:'card', onlyWhen:() => payOn() || isAdminNow(), controls:[{ t:'buy' }] });
 
 /* ================= admin ball + command bar ================= */
