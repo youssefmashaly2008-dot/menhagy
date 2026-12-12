@@ -1215,6 +1215,20 @@ a{transition:color .16s var(--ease),opacity .16s var(--ease)}
 .abar-drop{padding:0 12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--faint);font:inherit;font-size:12px;cursor:pointer}
 .abar-pick{display:flex;flex-direction:column;gap:5px}
 .abar-pick button{padding:8px 10px;border-radius:10px;border:1px solid var(--line-2);background:transparent;color:var(--muted);font:inherit;font-size:12px;text-align:start;cursor:pointer}
+/* auth: one panel, one button */
+.grade-note{margin:10px 0 2px;padding:9px 11px;border-radius:11px;border:1px solid var(--line-2);background:rgba(var(--tint),.04);font-size:12px;line-height:1.6;color:var(--muted)}
+.authx{display:flex;flex-direction:column;gap:10px}
+.auth-seg{display:flex;gap:4px;padding:4px;border-radius:12px;border:1px solid var(--line);background:rgba(var(--tint),.04)}
+.auth-seg-b{flex:1;padding:9px 8px;border-radius:9px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer;transition:background .16s var(--ease),color .16s var(--ease)}
+.auth-seg-b.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 2px 10px -6px rgba(0,0,0,.9)}
+.auth-code-head{display:flex;flex-direction:column;gap:3px;text-align:center;padding:6px 0 2px}
+.auth-code-head b{font-size:15px;color:var(--ink)}
+.auth-code-head span{font-size:12px;color:var(--muted);word-break:break-all}
+.auth-code-in{text-align:center;letter-spacing:.42em;font-size:20px!important;height:52px!important;font-variant-numeric:tabular-nums}
+.auth-code-row{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.auth-code-row .acct-fine{margin:0;white-space:nowrap;flex:none}
+.auth-phone{display:flex;flex-direction:column;gap:8px;margin-top:2px}
+
 .uname{display:flex;flex-direction:column;gap:8px}
 .uname-row{display:flex;gap:8px;align-items:stretch}
 .uname-row .set-input{flex:1;min-width:0}
@@ -1645,6 +1659,47 @@ const SUBJECTS = [
     ].join('\n')
   },
   {
+    id: 'fr', label: 'Second language', color: '#9A8BB5',
+    placeholder: 'Ask, or send a photo',
+    startersAr: [
+      'الفرق بين passé composé و imparfait، بمثال لكل واحد',
+      'اشرح لي les pronoms compléments وامتى أستخدم كل واحد',
+      'ترجم: «لولا اجتهاده ما نجح» للفرنساوي'
+    ],
+    starters: [
+      'Passé composé vs imparfait, with one example each',
+      'Explain the object pronouns and when each one is used',
+      'Translate: «لولا اجتهاده ما نجح» into French'
+    ],
+    sys: [
+      'SUBJECT: French as the second foreign language in Egyptian secondary school: grammar, vocabulary, comprehension, translation, writing.',
+      '',
+      'WHAT EARNS MARKS',
+      '- Name the rule, apply it to his sentence, then say what makes the other choice wrong. One worked example beats three rules.',
+      '- If the syllabus of his grade is not certain, teach the standard French form and say it is the standard form. Never invent an exercise or a lesson name.',
+      '',
+      'GRAMMAR',
+      '- Name the structure precisely (passé composé, imparfait, plus-que-parfait, futur simple, conditionnel présent, subjonctif présent, voix passive, discours indirect), then the form, then the use, then his sentence corrected.',
+      '- Cover the points that actually appear: auxiliaries être and avoir with agreement of the past participle, the difference between passé composé and imparfait, object pronouns (le, la, les, lui, leur, y, en) and their order, relative pronouns (qui, que, dont, où), negatives (ne… pas, ne… jamais, ne… rien, ne… personne), questions with inversion, comparatives and superlatives.',
+      '- For a multiple-choice item, say why each plausible wrong option fails, one short line each.',
+      '',
+      'VOCABULARY',
+      '- The word, its gender and plural, its meaning in Arabic, one short French example. For a collocation, give the pair and one more that behaves the same way.',
+      '',
+      'COMPREHENSION',
+      '- Answer from the passage and quote the sentence that carries the answer. If it asks for inference, say which words support it.',
+      '',
+      'TRANSLATION',
+      '- Meaning first in natural Arabic, then the structure if it earns marks. Never word for word. Names and numbers stay as they are.',
+      '',
+      'WRITING',
+      '- Plan first: the opening line, two ideas with connectors (d abord, ensuite, cependant, donc, enfin), a closing line. Formal register, no slang.',
+      '',
+      'LANGUAGE',
+      '- French terms, examples and corrections stay in French whatever the answer language is. Accents matter: write them.'
+    ].join('\n')
+  },
+  {
     id: 'math', label: 'Mathematics', color: '#8E7BC8',
     placeholder: 'Ask, or send a photo',
     starters: [
@@ -1882,9 +1937,12 @@ const BRANCHES = {
   'sci-math': { label:'علمي رياضة',   en:'Science · Maths',   subjects:['ar','en','math','chem','phy'] },
   'lit':      { label:'أدبي',         en:'Literature',        subjects:['ar','en','hist','geo','phil'] }
 };
+const GRADE_SUBJECTS = {
+  '1': ['ar', 'en', 'fr', 'math', 'phy', 'chem', 'bio']
+};
 function branchSubjects(){
-  const b = BRANCHES[SET.branch] || BRANCHES['sci-math'
-];
+  if(GRADE_SUBJECTS[SET.grade]) return GRADE_SUBJECTS[SET.grade];
+  const b = BRANCHES[SET.branch] || BRANCHES['sci-math'];
   return b.subjects;
 }
 
@@ -2014,6 +2072,7 @@ const state = {
   key: localStorage.getItem(LS_KEY) || '',
   plan: readJSON(LS_PLAN, { items: [] }),
   role: (localStorage.getItem('menhagy.role.v1') || 'admin'),
+  admVerified: false,
   active: (localStorage.getItem(LS_ACTIVE) === 'plan' || SUBJECTS.some(s => s.id === localStorage.getItem(LS_ACTIVE))) ? localStorage.getItem(LS_ACTIVE) : SUBJECTS[0].id,
   mode: localStorage.getItem(LS_MODE) === 'review' ? 'review' : 'ask',
   threads: readJSON(LS_THREADS, {}),
@@ -2839,6 +2898,18 @@ function syncTabEdges(){
 tabsEl.addEventListener('scroll', syncTabEdges, { passive: true });
 window.addEventListener('resize', () => { syncTabEdges(); placePill(false); });
 
+function gradeLabel(){
+  const g = SET.grade === '1' ? ['أولى ثانوي', 'First secondary']
+    : SET.grade === '2' ? ['تانية ثانوي', 'Second secondary']
+    : ['تالتة ثانوي', 'Third secondary'];
+  return abText(g[0], g[1]);
+}
+function gradeNote(){
+  if(SET.grade === '1') return '';
+  const which = SET.grade === '2' ? abText('تانية', 'second') : abText('تالتة', 'third');
+  return abText('منهج ' + which + ' ثانوي (بكالوريا) لسه مش مبني عندنا. الإجابات على المنهج المصري الحالي، ومش بنخترع منهج.',
+                'The ' + which + ' secondary (baccalaureate) syllabus is not built here yet. Answers follow the current Egyptian syllabus, and nothing is invented.');
+}
 function emptyState(){
   const s = sub();
   const wrap = document.createElement('div');
@@ -2863,7 +2934,7 @@ function emptyState(){
   if(s.id === 'plan'){
     const arP = SET.lang === 'ar';
     wrap.innerHTML =
-      '<span class="eyebrow" data-noi18n>' + esc(subjLabel(PLANNER)) + (arP ? ' · ثانوية عامة ٢٠٢٧' : ' · Thanaweya Amma 2027') + '</span>'
+      '<span class="eyebrow" data-noi18n>' + esc(subjLabel(PLANNER)) + ' · ' + esc(gradeLabel()) + '</span>'
       + '<h2 class="h-lg">' + (arP ? 'قولّي يومك، وأنا أعملك خطة.' : 'Tell me your day, I will make it a plan.') + '</h2>'
       + '<p class="h-sm">' + (arP
         ? 'الساعات اللي عندك، اللي جاي، واللي ما خلصتوش. أنا عارف إن الخميس خروج والجمعة عيلة. ومش هعمّل يوم كامل عشان يبان مشغول.'
@@ -2877,7 +2948,7 @@ function emptyState(){
   }
   const arUi = (typeof answerLang === 'function') && answerLang(s.id) === 'ar';
   wrap.innerHTML =
-    '<span class="eyebrow" data-noi18n>' + esc(subjLabel(s)) + (arUi ? ' · ثانوية عامة' : ' · Thanaweya Amma') + '</span>'
+    '<span class="eyebrow" data-noi18n>' + esc(subjLabel(s)) + ' · ' + esc(gradeLabel()) + '</span>'
     + '<h2 class="h-lg">' + (review
         ? (arUi ? 'اكتب خطواتك.' : 'Paste your working.')
         : (arUi ? 'اسأل في أي حاجة من المنهج.' : 'Ask anything from the syllabus.')) + '</h2>'
@@ -2886,7 +2957,9 @@ function emptyState(){
       : (s.id === 'sci'
         ? (arUi ? 'بيقولك الفرع الأول، وبعدين يجاوب بقواعد الفرع ده: كل خطوة، كل وحدة، من غير ما يختصر.' : 'It names the branch first, then answers with that branch own rules: every step, every unit, nothing skipped.')
         : (arUi ? 'الإجابات على المنهج المصري، وبتفصل القانون والتعويض والنتيجة.' : 'Answers follow the Egyptian syllabus and separate the law, the substitution and the result.')))
-    + '</p><div class="starters"></div>';
+    + '</p>'
+    + (gradeNote() ? '<p class="grade-note">' + esc(gradeNote()) + '</p>' : '')
+    + '<div class="starters"></div>';
   const box = wrap.querySelector('.starters');
   const list = (arUi && s.startersAr) ? s.startersAr : s.starters;
   for(const ex of list){
@@ -4092,7 +4165,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'd6aa53';
+const BUILD_ID = 'e62e85';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -4316,8 +4389,8 @@ const LANG_NAME = { ar:'Arabic', en:'English', fr:'French', de:'German', es:'Spa
 /* The interface dictionary. The key is the English string exactly as it appears.
    A string that is not in here stays English, so nothing ever renders empty. */
 const SUBJ_NAMES = {
-  ar:{ ar:'العربية', en:'الإنجليزية', math:'الرياضيات', chem:'الكيمياء', phy:'الفيزياء', bio:'الأحياء', hist:'التاريخ', geo:'الجغرافيا', phil:'الفلسفة', sci:'العلوم', plan:'المخطِّط' },
-  en:{ ar:'Arabic', en:'English', math:'Mathematics', chem:'Chemistry', phy:'Physics', bio:'Biology', hist:'History', geo:'Geography', phil:'Philosophy', sci:'Sciences', plan:'Planner' },
+  ar:{ ar:'العربية', en:'الإنجليزية', fr:'الفرنساوي', math:'الرياضيات', chem:'الكيمياء', phy:'الفيزياء', bio:'الأحياء', hist:'التاريخ', geo:'الجغرافيا', phil:'الفلسفة', sci:'العلوم', plan:'المخطِّط' },
+  en:{ ar:'Arabic', en:'English', fr:'French', math:'Mathematics', chem:'Chemistry', phy:'Physics', bio:'Biology', hist:'History', geo:'Geography', phil:'Philosophy', sci:'Sciences', plan:'Planner' },
   fr:{ ar:'Arabe', en:'Anglais', math:'Mathématiques', chem:'Chimie', phy:'Physique', bio:'Biologie', hist:'Histoire', geo:'Géographie', phil:'Philosophie', sci:'Sciences', plan:'Planificateur' },
   de:{ ar:'Arabisch', en:'Englisch', math:'Mathematik', chem:'Chemie', phy:'Physik', bio:'Biologie', hist:'Geschichte', geo:'Geografie', phil:'Philosophie', sci:'Wissenschaften', plan:'Planer' },
   es:{ ar:'Árabe', en:'Inglés', math:'Matemáticas', chem:'Química', phy:'Física', bio:'Biología', hist:'Historia', geo:'Geografía', phil:'Filosofía', sci:'Ciencias', plan:'Planificador' },
@@ -4401,6 +4474,15 @@ const DICT_ADD = {
     '{n} accounts.': 'حسابات: {n}',
     'Sign out': 'تسجيل الخروج',
     'Change it': 'غيّره',
+    'First secondary · supported': 'أولى ثانوي · مدعوم',
+    'Second secondary · baccalaureate (not built)': 'تانية ثانوي · بكالوريا (مش مبني)',
+    'Third secondary · baccalaureate (not built)': 'تالتة ثانوي · بكالوريا (مش مبني)',
+    'First secondary carries every scientific subject: Arabic, English, the second foreign language, maths, physics, chemistry and biology. The two baccalaureate years are not built here.': 'أولى ثانوي فيها كل المواد العلمية: عربي، إنجليزي، اللغة الثانية، رياضيات، فيزياء، كيمياء، وأحياء. وسنتين البكالوريا لسه مش مبنيين عندنا.',
+    'First secondary is the year we have built: every scientific subject is there.': 'أولى ثانوي هي السنة اللي بنيناها: كل المواد العلمية موجودة.',
+    'First secondary has no branches: the strip carries every scientific subject, so this branch setting does not change anything there.': 'أولى ثانوي مفيش فيها شعب: الشريط بيوري كل المواد العلمية، فإعداد الفرع مش بيغيّر حاجة فيها.',
+    'This branch decides the strip and the syllabus for the second and third secondary years.': 'الفرع ده هو اللي بيحدد الشريط والمنهج في تانية وتالتة ثانوي.',
+    'This grade is a placeholder. The baccalaureate syllabus is not built here, so answers follow the current Egyptian syllabus and nothing is invented.': 'الصف ده لسه مكان فاضي عندنا: منهج البكالوريا مش مبني، فالإجابات على المنهج المصري الحالي، ومفيش أي منهج بنخترعه.',
+    'What you change in the studio is saved on this phone only. It does not reach your account until sign-in works.': 'اللي بتغيّره في الاستوديو بيتحفظ على التليفون ده بس. مش بيوصل لحسابك لحد ما تسجيل الدخول يشتغل.',
     'Signed in {when}.': 'مسجّل الدخول {when}.',
     'today': 'النهارده',
     'Could not reach Supabase. Check the project URL and your connection.': 'مش قادر أوصل Supabase. اتأكد من رابط المشروع والاتصال.',
@@ -4592,7 +4674,8 @@ const SECTIONS = [
     { t:'acct' },
     { t:'username' },
     { t:'text', k:'name', label:'Your name', ph:'Youssef', desc:'Stored on this phone and used in your profile.' },
-    { t:'select', k:'grade', label:'Grade', opts:[['1','First secondary'],['2','Second secondary'],['3','Third secondary']] },
+    { t:'select', k:'grade', label:'Grade', opts:[['1','First secondary · supported'],['2','Second secondary · baccalaureate (not built)'],['3','Third secondary · baccalaureate (not built)']], desc:'First secondary carries every scientific subject: Arabic, English, the second foreign language, maths, physics, chemistry and biology. The two baccalaureate years are not built here.' },
+    { t:'info', act:'gradeState' },
     { t:'text', k:'gov', label:'Governorate', ph:'Cairo', desc:'Optional. Only used in the context sent with your question.' },
     { t:'text', k:'initial', label:'Avatar initial', max:2, desc:'The letter on the app badge.' },
     { t:'text', k:'call', label:'What should the app call you?', ph:'Youssef', desc:'Empty means it just says "you".' }
@@ -4609,6 +4692,7 @@ const SECTIONS = [
     { t:'toggle', k:'motion', label:'Motion', desc:'Sliding pill, screen transitions and the fade when the thread changes.' }
   ]},
   { id:'study', group:'App', label:'Study', icon:'book', controls:[
+    { t:'info', act:'branchState' },
     { t:'select', k:'branch', label:'Branch', opts:[['sci-math','علمي رياضة · Science Maths'],['sci-bio','علمي علوم · Science Biology'],['lit','أدبي · Literature']], desc:'Changes which subjects appear in the strip and the syllabus the answers follow.' },
     { t:'info', html:'The site language now has its own item in Settings.' },
     { t:'scibot', bot:'sci' },
@@ -4645,10 +4729,11 @@ const SECTIONS = [
   { id:'plans', group:'Account', label:'Plans', icon:'card', controls:[
     { t:'plans' }
   ]},
-  { id:'adminpanel', group:'Admin', label:'Admin panel', icon:'user', controls:[
+  { id:'adminpanel', group:'Admin', label:'Admin panel', icon:'user', verifiedAdmin:true, controls:[
     { t:'adminpanel' }
   ]},
   { id:'studio', group:'Admin', label:'Design studio', icon:'palette', adminOnly:true, controls:[
+    { t:'info', act:'studioLocal' },
     { t:'select', k:'deco', label:'Background decoration', opts:[['aurora','Aurora'],['mesh','Grid mesh'],['grain','Grain'],['none','None']], desc:'A quiet layer behind the app. Nothing is drawn over the text, and it stops when motion is off.' },
     { t:'color', k:'accent', label:'Accent colour', desc:'The switch, the sliding pill, the logo line and the decoration all follow this.' },
     { t:'range', k:'radius', label:'Corner radius', min:8, max:26, step:1, fmt:v => v + 'px' },
@@ -4797,6 +4882,7 @@ function setVoiceMap(c){
 
 function setOpen(id){
   const sec = SECTIONS.find(s => s.id === id) || SECTIONS[0];
+  if(sec.verifiedAdmin && !isAdminNow()){ setOpen('about'); return; }
   if(sec.adminOnly && state.role !== 'admin'){ setOpen('about'); return; }
   document.querySelectorAll('.set-item').forEach(b => b.classList.toggle('on', b.dataset.sec === sec.id));
   document.getElementById('setTitle').textContent = sec.label;
@@ -4818,6 +4904,7 @@ function setNav(filter){
   const ORDER = ['Account', 'App', 'Data', 'Admin'];
   const list = SECTIONS.slice().sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group));
   for(const sec of list){
+    if(sec.verifiedAdmin && !isAdminNow()) continue;
     if(sec.adminOnly && state.role !== 'admin') continue;
     const hay = (sec.label + ' ' + T(sec.label) + ' ' + sec.controls.map(c => (c.label || '') + ' ' + T(c.label || '') + ' ' + (c.desc || '')).join(' ')).toLowerCase();
     if(f && hay.indexOf(f) < 0) continue;
@@ -5066,7 +5153,9 @@ function setAdminPanel(){
         return;
       }
       state.role = 'admin';
+      state.admVerified = true;
       try{ localStorage.setItem('menhagy.role.v1', 'admin'); }catch(e){}
+      try{ abBallSync(); }catch(e){}
       if(!Array.isArray(rows) || !rows.length){
         msg.textContent = T('No accounts yet. They appear here after they sign in once.');
         return;
@@ -5140,6 +5229,9 @@ function setAdminPanel(){
 
 /* ================= admin ball + command bar ================= */
 function abText(ar, en){ return langOf(SET.lang).rtl ? ar : en; }
+/* The admin panel and the ball exist only for a real session whose server row says admin.
+   Nothing renders before that: no refusal screen, no disabled state. */
+function isAdminNow(){ return state.admVerified === true && state.role === 'admin' && !!(acctGet() || {}).token; }
 const AB = { accounts: null, last: null, busy: false, ball: null, bar: null, say: null, act: null, input: null, tag: null };
 
 function abTierLabel(t){
@@ -5173,8 +5265,13 @@ function abSaveBall(side, y){
   setSave();
 }
 function abBallSync(){
-  const want = state.role === 'admin';
-  if(!want){ if(AB.ball) AB.ball.classList.add('hide'); return; }
+  const want = isAdminNow();
+  if(!want){
+    if(AB.ball){ try{ AB.ball.remove(); }catch(e){} AB.ball = null; }
+    if(AB.bar){ try{ AB.bar.remove(); }catch(e){} AB.bar = null; AB.say = null; AB.act = null; AB.input = null; AB.tag = null; }
+    AB.accounts = null;
+    return;
+  }
   if(!AB.ball) abMount();
   if(AB.ball){
     AB.ball.classList.remove('hide');
@@ -6088,6 +6185,22 @@ function setKeyControl(){
 function setInfo(c){
   const box = document.createElement('div');
   box.className = 'set-info';
+  if(c.act === 'branchState'){
+    box.textContent = SET.grade === '1'
+      ? T('First secondary has no branches: the strip carries every scientific subject, so this branch setting does not change anything there.')
+      : T('This branch decides the strip and the syllabus for the second and third secondary years.');
+    return box;
+  }
+  if(c.act === 'gradeState'){
+    box.textContent = SET.grade === '1'
+      ? T('First secondary is the year we have built: every scientific subject is there.')
+      : T('This grade is a placeholder. The baccalaureate syllabus is not built here, so answers follow the current Egyptian syllabus and nothing is invented.');
+    return box;
+  }
+  if(c.act === 'studioLocal'){
+    box.textContent = T('What you change in the studio is saved on this phone only. It does not reach your account until sign-in works.');
+    return box;
+  }
   if(c.html){ box.innerHTML = c.html; return box; }
   if(c.act === 'storage'){
     let chats = 0, msgs = 0;
@@ -6541,12 +6654,13 @@ function syncAccountFacts(done){
     .then(r => r.ok ? r.json() : null)
     .then(rows => {
       const row = (Array.isArray(rows) && rows.length) ? rows[0] : null;
+      state.admVerified = !!(row && row.tier === 'admin');
       if(row && row.tier){
         state.role = row.tier;
-        try{ abBallSync(); }catch(e){}
         try{ localStorage.setItem('menhagy.role.v1', row.tier); }catch(e){}
       }
-    }).catch(() => {});
+      try{ abBallSync(); }catch(e){}
+    }).catch(() => { state.admVerified = false; try{ abBallSync(); }catch(e){} });
   const nameRead = fetch(base + '/rest/v1/usernames?select=name&user_id=eq.' + encodeURIComponent(uid), { headers: h })
     .then(r => r.ok ? r.json() : null)
     .then(rows => {
@@ -6587,7 +6701,9 @@ function acctSignOut(){
   }
   acctSet(null);
   state.role = 'user';
+  state.admVerified = false;
   try{ localStorage.setItem('menhagy.role.v1', 'user'); }catch(e){}
+  try{ abBallSync(); }catch(e){}
   setNav();
   setOpen('account');
 }
@@ -6642,6 +6758,297 @@ function acctStore(j, email, fallbackName){
   });
   syncAccountFacts();
 }
+
+/* ================= one auth panel: sign in, sign up, code ================= */
+const AUTH_PEND = { session: null, email: '', type: '', timer: null, left: 0 };
+let AUTH_NOTE = '';
+
+function authErrText(status, body){
+  const raw = String(body || '');
+  const m = raw.toLowerCase();
+  if(m.indexOf('invalid login') > -1 || m.indexOf('invalid_grant') > -1 || m.indexOf('invalid credentials') > -1) return abText('الإيميل أو كلمة السر غلط.', 'That email and password do not match.');
+  if(m.indexOf('already registered') > -1 || m.indexOf('user already') > -1 || (status === 422 && m.indexOf('exist') > -1)) return abText('الإيميل ده عنده حساب بالفعل. سجّل الدخول.', 'That email already has an account. Sign in instead.');
+  if(m.indexOf('email not confirmed') > -1) return abText('الإيميل ده مش متأكد منه. اكتب الكود اللي وصلك أو اطلب واحد جديد.', 'That email is not confirmed. Enter the code you were sent, or ask for a new one.');
+  if(m.indexOf('password') > -1 && (m.indexOf('least') > -1 || m.indexOf('weak') > -1 || m.indexOf('short') > -1)) return abText('كلمة السر لازم ٨ حروف على الأقل.', 'Use at least 8 characters.');
+  if(m.indexOf('token has expired') > -1 || m.indexOf('expired') > -1) return abText('الكود انتهت مدته. اطلب كود جديد.', 'That code expired. Ask for a new one.');
+  if(m.indexOf('invalid token') > -1 || m.indexOf('otp') > -1 || m.indexOf('token') > -1) return abText('الكود غلط. اتأكد منه وجرّب تاني.', 'That code is not right. Check it and try again.');
+  if(status === 429 || m.indexOf('rate') > -1 || m.indexOf('too many') > -1) return abText('محاولات كتير في وقت قصير. استنى دقيقة وجرّب تاني.', 'Too many attempts. Wait a minute and try again.');
+  if(status === 0) return abText('مش قادر أوصل السيرفر. اتأكد من النت.', 'Could not reach the server. Check the connection.');
+  if(m.indexOf('smtp') > -1 || m.indexOf('email provider') > -1 || m.indexOf('mailer') > -1) return abText('السيرفر مش قادر يبعت إيميل دلوقتي. اتأكد إن إعداد الإيميل متظبط في مشروع Supabase.', 'The server cannot send email right now. Check the email settings in the Supabase project.');
+  if(status >= 500) return abText('السيرفر وقع دلوقتي. جرّب تاني بعد شوية.', 'The server is failing right now. Try again in a moment.');
+  return abText('مش عارف أعمل ده دلوقتي.', 'That did not work.');
+}
+
+function authFetch(path, body, opts){
+  const base = String(SET.sbUrl || '').replace(/\/+$/, '');
+  if(!base || !SET.sbKey) return Promise.reject({ status: -1, body: 'no project' });
+  return fetch(base + path, {
+    method: (opts && opts.method) || 'POST',
+    headers: Object.assign({ apikey: SET.sbKey, 'Content-Type': 'application/json' }, (opts && opts.headers) || {}),
+    body: body ? JSON.stringify(body) : undefined
+  }).then(async r => {
+    const txt = await r.text();
+    let j = null;
+    try{ j = JSON.parse(txt); }catch(e){ j = null; }
+    if(!r.ok) throw { status: r.status, body: txt, json: j };
+    return j || {};
+  }).catch(e => {
+    if(e && typeof e.status === 'number') throw e;
+    throw { status: 0, body: (e && e.message) || 'network' };
+  });
+}
+
+function authPanel(onChange){
+  const box = document.createElement('div');
+  box.className = 'authx';
+  let mode = 'in';
+  let busy = false;
+
+  function el(tag, cls, text){
+    const n = document.createElement(tag);
+    if(cls) n.className = cls;
+    if(text != null) n.textContent = text;
+    return n;
+  }
+  function say(node, text, bad){
+    node.textContent = text || '';
+    node.style.color = bad ? 'var(--danger)' : 'var(--muted)';
+  }
+  function clearTimer(){
+    if(AUTH_PEND.timer){ clearInterval(AUTH_PEND.timer); AUTH_PEND.timer = null; }
+  }
+
+  function renderForm(){
+    clearTimer();
+    box.innerHTML = '';
+    const seg = el('div', 'auth-seg');
+    [['in', abText('دخول', 'Sign in')], ['up', abText('حساب جديد', 'Create account')]].forEach(p => {
+      const b = el('button', 'auth-seg-b' + (mode === p[0] ? ' on' : ''), p[1]);
+      b.type = 'button';
+      b.addEventListener('click', () => { if(mode !== p[0]){ mode = p[0]; renderForm(); } });
+      seg.appendChild(b);
+    });
+    box.appendChild(seg);
+
+    const g = el('button', 'glass-btn g-btn');
+    g.type = 'button';
+    g.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">'
+      + '<path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.6z"/>'
+      + '<path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1a6.9 6.9 0 0 1-6.4-4.7H1.8v3A11.5 11.5 0 0 0 12 23.5z"/>'
+      + '<path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4l3.8-3z"/>'
+      + '<path fill="#EA4335" d="M12 4.9c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3A6.9 6.9 0 0 1 12 4.9z"/></svg>'
+      + '<span>' + abText('الدخول بجوجل', 'Continue with Google') + '</span>';
+    const gsay = el('p', 'acct-fine');
+    g.addEventListener('click', () => {
+      const base = String(SET.sbUrl || '').replace(/\/+$/, '');
+      if(!base || !SET.sbKey){
+        say(gsay, abText('ضيف رابط مشروع Supabase والمفتاح في الاتصال الأول، وبعدين جوجل هيشتغل.', 'Add your Supabase project URL and key in Connection first, then Google works.'), true);
+        return;
+      }
+      const back = authRedirectUrl();
+      say(gsay, abText('بفتح جوجل. لو المزوّد لسه مش متظبط في Supabase، هترجع هنا بالسبب.', 'Opening Google. If the provider is not enabled in Supabase yet, you come back here with the reason.'));
+      location.href = base + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back);
+    });
+    box.appendChild(g);
+    box.appendChild(gsay);
+    const back = el('p', 'acct-fine acct-back', T('Return address for Supabase:') + ' ' + authRedirectUrl());
+    box.appendChild(back);
+
+    box.appendChild(el('div', 'acct-sep', abText('أو بالإيميل', 'or with email')));
+
+    const form = el('form', 'acct-form');
+    const em = el('input');
+    em.type = 'email'; em.placeholder = abText('الإيميل', 'Email'); em.autocomplete = 'email'; em.inputMode = 'email'; em.required = true;
+    em.dir = 'ltr';
+    const pw = el('input');
+    pw.type = 'password'; pw.placeholder = abText('كلمة السر', 'Password');
+    pw.autocomplete = mode === 'up' ? 'new-password' : 'current-password'; pw.required = true;
+    form.appendChild(em);
+    form.appendChild(pw);
+    let pw2 = null;
+    if(mode === 'up'){
+      pw2 = el('input');
+      pw2.type = 'password'; pw2.placeholder = abText('كلمة السر تاني', 'Password again');
+      pw2.autocomplete = 'new-password'; pw2.required = true;
+      form.appendChild(pw2);
+    }
+    const go = el('button', 'glass-btn', mode === 'up' ? abText('أنشئ الحساب', 'Create account') : abText('دخول', 'Sign in'));
+    go.type = 'submit';
+    const msg = el('p', 'acct-fine');
+    form.appendChild(go);
+    form.appendChild(msg);
+    box.appendChild(form);
+
+    const phoneRow = el('div', 'auth-phone');
+    const phoneBtn = el('button', 'acct-swap', abText('الدخول بكود على الموبايل', 'Sign in with a phone code'));
+    phoneBtn.type = 'button';
+    const phoneNote = el('p', 'acct-fine');
+    phoneNote.hidden = true;
+    phoneNote.textContent = abText('كود الموبايل محتاج مزوّد SMS مدفوع (زي Twilio) متوصل بمشروع Supabase. من غيره مش هيتبعت، والإيميل شغال على طول.', 'A phone code needs a paid SMS provider (Twilio or similar) connected to the Supabase project. Without one it cannot be sent; email works regardless.');
+    phoneBtn.addEventListener('click', () => {
+      phoneNote.hidden = false;
+      phoneBtn.hidden = true;
+      const pf = el('form', 'acct-form');
+      const ph = el('input');
+      ph.type = 'tel'; ph.placeholder = abText('رقم الموبايل', 'Phone number'); ph.dir = 'ltr'; ph.inputMode = 'tel'; ph.required = true;
+      const pgo = el('button', 'glass-btn', abText('ابعت الكود', 'Send the code'));
+      pgo.type = 'submit';
+      const psay = el('p', 'acct-fine');
+      pf.appendChild(ph); pf.appendChild(pgo); pf.appendChild(psay);
+      pf.addEventListener('submit', (e) => {
+        e.preventDefault();
+        if(busy) return;
+        const phone = String(ph.value || '').replace(/[\s()-]/g, '');
+        if(!/^[+]?\d{8,15}$/.test(phone)){ say(psay, abText('اكتب الرقم بالكود الدولي، مثال +2010…', 'Type the number with its country code, e.g. +20…'), true); return; }
+        busy = true; pgo.disabled = true;
+        say(psay, abText('ببعت الكود…', 'Sending the code…'));
+        authFetch('/auth/v1/otp', { phone: phone, create_user: true })
+          .then(() => { busy = false; pgo.disabled = false; renderCode(phone, 'sms', null); })
+          .catch(err => {
+            busy = false; pgo.disabled = false;
+            say(psay, authErrText(err.status, err.body), true);
+          });
+      });
+      phoneRow.appendChild(pf);
+    });
+    phoneRow.appendChild(phoneBtn);
+    phoneRow.appendChild(phoneNote);
+    box.appendChild(phoneRow);
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if(busy) return;
+      const email = String(em.value || '').trim();
+      const pass = String(pw.value || '');
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ say(msg, abText('اكتب إيميل صحيح.', 'Type a valid email address.'), true); return; }
+      if(pass.length < 8){ say(msg, abText('كلمة السر لازم ٨ حروف على الأقل.', 'Use at least 8 characters.'), true); return; }
+      if(mode === 'up' && pw2 && pw2.value !== pass){ say(msg, abText('كلمتين السر مش زي بعض.', 'The two passwords do not match.'), true); return; }
+      busy = true; go.disabled = true;
+      say(msg, mode === 'up' ? abText('بنشئ الحساب…', 'Creating the account…') : abText('بندخّل…', 'Signing in…'));
+      const req = mode === 'up'
+        ? authFetch('/auth/v1/signup', { email: email, password: pass })
+        : authFetch('/auth/v1/token?grant_type=password', { email: email, password: pass });
+      req.then(j => {
+        busy = false; go.disabled = false;
+        AUTH_PEND.session = j && j.access_token ? j : null;
+        AUTH_PEND.email = email;
+        if(mode === 'up' && !AUTH_PEND.session){
+          renderCode(email, 'signup', null);
+          return;
+        }
+        sendCodeThenAsk(email, mode === 'up' ? 'signup' : 'login');
+      }).catch(err => {
+        busy = false; go.disabled = false;
+        say(msg, authErrText(err.status, err.body), true);
+      });
+    });
+  }
+
+  function sendCodeThenAsk(email, how){
+    const p = how === 'signup'
+      ? Promise.resolve({ sent: true })
+      : authFetch('/auth/v1/otp', { email: email, create_user: false }).then(() => ({ sent: true })).catch(e => ({ sent: false, err: e }));
+    p.then(r => {
+      if(r.sent){ renderCode(email, how === 'signup' ? 'signup' : 'email', AUTH_PEND.session); return; }
+      /* the mailer refused: do not strand him, say it and let him in with the session he already has */
+      if(AUTH_PEND.session){
+        AUTH_NOTE = abText('دخلت من غير كود لأن السيرفر مش قادر يبعت إيميل دلوقتي. الكود هيرجع يشتغل لما إعداد الإيميل يتظبط في Supabase.', 'You are in without a code because the server cannot send email right now. The code returns once email is set up in Supabase.');
+        acctStore(AUTH_PEND.session, email);
+        AUTH_PEND.session = null;
+        if(onChange) onChange();
+        return;
+      }
+      renderCode(email, 'signup', null, abText('مش قادر أبعت الكود دلوقتي. جرّب «ابعته تاني».', 'Could not send the code right now. Try Resend.'));
+    });
+  }
+
+  function renderCode(email, type, session, notice){
+    clearTimer();
+    box.innerHTML = '';
+    const head = el('div', 'auth-code-head');
+    head.appendChild(el('b', null, abText('كود التأكيد', 'Confirmation code')));
+    head.appendChild(el('span', null, abText('بعتناه على', 'Sent to') + ' ' + email));
+    box.appendChild(head);
+    if(notice) box.appendChild(el('p', 'acct-fine', notice));
+
+    const form = el('form', 'acct-form');
+    const code = el('input');
+    code.type = 'text'; code.inputMode = 'numeric'; code.autocomplete = 'one-time-code';
+    code.placeholder = '••••••'; code.maxLength = 8; code.dir = 'ltr'; code.className = 'auth-code-in';
+    const ok = el('button', 'glass-btn', abText('تأكيد', 'Verify'));
+    ok.type = 'submit';
+    const msg = el('p', 'acct-fine');
+    form.appendChild(code); form.appendChild(ok); form.appendChild(msg);
+    box.appendChild(form);
+
+    const row = el('div', 'auth-code-row');
+    const again = el('button', 'acct-swap', abText('ابعته تاني', 'Resend'));
+    again.type = 'button';
+    const timer = el('span', 'acct-fine');
+    row.appendChild(again); row.appendChild(timer);
+    box.appendChild(row);
+
+    const backBtn = el('button', 'acct-swap', abText('استخدم إيميل تاني', 'Use another email'));
+    backBtn.type = 'button';
+    backBtn.addEventListener('click', () => { AUTH_PEND.session = null; renderForm(); });
+    box.appendChild(backBtn);
+
+    function startTimer(){
+      AUTH_PEND.left = 60;
+      again.disabled = true;
+      const tick = () => {
+        if(AUTH_PEND.left <= 0){ clearTimer(); again.disabled = false; timer.textContent = ''; return; }
+        timer.textContent = abText('بعد {n} ثانية', 'in {n}s').replace('{n}', AUTH_PEND.left);
+        AUTH_PEND.left--;
+      };
+      tick();
+      AUTH_PEND.timer = setInterval(tick, 1000);
+    }
+    startTimer();
+
+    again.addEventListener('click', () => {
+      if(again.disabled) return;
+      again.disabled = true;
+      say(msg, abText('ببعت كود جديد…', 'Sending a new code…'));
+      const req = type === 'sms'
+        ? authFetch('/auth/v1/otp', { phone: email, create_user: true })
+        : authFetch('/auth/v1/otp', { email: email, create_user: false });
+      req.then(() => { say(msg, abText('بعتناه تاني.', 'Sent again.')); startTimer(); })
+        .catch(err => { again.disabled = false; say(msg, authErrText(err.status, err.body), true); });
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if(busy) return;
+      const tok = String(code.value || '').replace(/\s/g, '');
+      if(tok.length < 6){ say(msg, abText('الكود ٦ أرقام.', 'The code is six digits.'), true); return; }
+      busy = true; ok.disabled = true;
+      say(msg, abText('بتأكد الكود…', 'Checking the code…'));
+      const body = type === 'sms' ? { phone: email, token: tok, type: 'sms' } : { email: email, token: tok, type: type === 'signup' ? 'signup' : 'email' };
+      authFetch('/auth/v1/verify', body)
+        .then(j => {
+          busy = false; ok.disabled = false;
+          if(!j || !j.access_token){
+            say(msg, abText('الكود اتأكد بس مفيش جلسة. جرّب تدخل تاني.', 'The code went through but no session came back. Try signing in again.'), true);
+            return;
+          }
+          acctStore(j, email);
+          AUTH_PEND.session = null;
+          clearTimer();
+          if(onChange) onChange();
+        })
+        .catch(err => {
+          busy = false; ok.disabled = false;
+          say(msg, authErrText(err.status, err.body), true);
+        });
+    });
+    code.focus();
+  }
+
+  renderForm();
+  return box;
+}
+
 function acctBlock(standalone){
   const wrap = document.createElement('div');
   wrap.className = 'acct';
@@ -6671,8 +7078,8 @@ function acctBlock(standalone){
       nm.textContent = acctName() || 'This phone';
       sub.textContent = cur.mode === 'supabase' ? cur.email : 'This phone, not linked to an account';
     }else{
-      nm.textContent = mode === 'up' ? 'Create account' : 'Sign in';
-      sub.textContent = 'Menhagy account';
+      nm.textContent = abText('حسابك', 'Your account');
+      sub.textContent = abText('دخول أو حساب جديد', 'Sign in or create one');
     }
     id.appendChild(nm); id.appendChild(sub);
     top.appendChild(av); top.appendChild(id);
@@ -6683,6 +7090,13 @@ function acctBlock(standalone){
       meta.className = 'acct-meta';
       meta.textContent = T('Signed in {when}.', { when: acctWhen(cur.since) || T('today') });
       wrap.appendChild(meta);
+      if(AUTH_NOTE){
+        const n = document.createElement('p');
+        n.className = 'acct-fine';
+        n.textContent = AUTH_NOTE;
+        AUTH_NOTE = '';
+        wrap.appendChild(n);
+      }
       const out = document.createElement('button');
       out.type = 'button'; out.className = 'glass-btn'; out.textContent = T('Sign out');
       out.addEventListener('click', askConfirm);
@@ -6690,154 +7104,8 @@ function acctBlock(standalone){
       return;
     }
 
-    /* wide Google button: always visible, honest when the provider is not switched on */
-    const g = document.createElement('button');
-    g.type = 'button';
-    g.className = 'glass-btn g-btn';
-    g.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">'
-      + '<path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.6z"/>'
-      + '<path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1a6.9 6.9 0 0 1-6.4-4.7H1.8v3A11.5 11.5 0 0 0 12 23.5z"/>'
-      + '<path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4l3.8-3z"/>'
-      + '<path fill="#EA4335" d="M12 4.9c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3A6.9 6.9 0 0 1 12 4.9z"/></svg>'
-      + '<span>Sign in with Google</span>';
-    g.addEventListener('click', () => {
-      const base = String(SET.sbUrl || '').replace(/\/+$/, '');
-      if(!base || !SET.sbKey){ note('Add your Supabase project URL and its publishable key in Connection first, then Google sign in works.'); return; }
-      const back = authRedirectUrl();
-      const url = base + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back);
-      note('Opening Google. If the provider is not enabled in your Supabase project yet, Google will refuse and you will come back here with the reason. The return address it needs is exactly the one shown under the button: ' + back);
-      location.href = url;
-    });
-    wrap.appendChild(g);
+    wrap.appendChild(authPanel(paint));
 
-    /* the address Supabase has to allow, on screen, so he can copy it rather than guess it */
-    const backLine = document.createElement('p');
-    backLine.className = 'acct-fine acct-back';
-    backLine.textContent = T('Return address for Supabase:') + ' ' + authRedirectUrl();
-    wrap.appendChild(backLine);
-
-    const sep = document.createElement('div');
-    sep.className = 'acct-sep';
-    sep.textContent = 'or with email';
-    wrap.appendChild(sep);
-
-    const form = document.createElement('form');
-    form.className = 'acct-form';
-    const em = document.createElement('input');
-    em.type = 'text'; em.placeholder = 'Email or phone number'; em.autocomplete = 'username';
-    em.inputMode = 'email'; em.required = true;
-    const pw = document.createElement('input');
-    pw.type = 'password'; pw.placeholder = 'Password'; pw.autocomplete = mode === 'up' ? 'new-password' : 'current-password'; pw.required = true;
-    form.appendChild(em); form.appendChild(pw);
-    if(mode === 'up'){
-      const pw2 = document.createElement('input');
-      pw2.type = 'password'; pw2.placeholder = 'Password again'; pw2.autocomplete = 'new-password'; pw2.required = true;
-      form.appendChild(pw2);
-      form.dataset.confirm = '1';
-    }
-    const go = document.createElement('button');
-    go.className = 'glass-btn'; go.type = 'submit'; go.textContent = mode === 'up' ? 'Create account' : 'Sign in';
-    const msg = document.createElement('p');
-    msg.className = 'acct-fine';
-    form.appendChild(go); form.appendChild(msg);
-
-    /* one identifier field: email or phone, decided by what he types */
-    function kindOf(v){
-      const t = String(v || '').trim();
-      if(!t) return '';
-      if(t.indexOf('@') > 0) return 'email';
-      if(/^[+]?[\d\s()-]{7,}$/.test(t)) return 'phone';
-      return '';
-    }
-    function normPhone(v){
-      let t = String(v || '').replace(/[\s()-]/g, '');
-      if(t.indexOf('+') !== 0){ t = t.replace(/^0+/, ''); t = '+20' + t; }
-      return t;
-    }
-    form.addEventListener('submit', e => {
-      e.preventDefault();
-      const idv = em.value.trim();
-      const kind = kindOf(idv);
-      if(!kind){ msg.textContent = 'Type your email address or your phone number.'; return; }
-      if(kind === 'phone'){
-        const phone = normPhone(idv);
-        go.disabled = true;
-        msg.textContent = 'Sending a code to ' + phone + '.';
-        acctCall('/auth/v1/otp', { phone: phone, create_user: true })
-          .then(() => { msg.textContent = 'Code sent. Check your messages, then type it below.'; askCode(phone); go.disabled = false; })
-          .catch(err => {
-            go.disabled = false;
-            const m = String((err && (err.raw || err.msg || err.message)) || '');
-            msg.textContent = /sms|phone|provider|not enabled|unsupported/i.test(m)
-              ? 'Phone sign-in is not switched on in this Supabase project yet. Sign in with your email for now.'
-              : (m || 'Could not send the code. Try your email instead.');
-          });
-        return;
-      }
-      const email = idv;
-      const pass = pw.value;
-      if(mode === 'up'){
-        const pw2 = form.querySelectorAll('input[type="password"]')[1];
-        if(pw2 && pw2.value !== pass){ msg.textContent = 'The two passwords do not match.'; return; }
-        if(pass.length < 8){ msg.textContent = 'Use at least 8 characters.'; return; }
-      }
-      go.disabled = true; msg.textContent = mode === 'up' ? 'Creating the account.' : 'Signing in.';
-      const req = mode === 'up'
-        ? acctCall('/auth/v1/signup', { email: email, password: pass })
-        : acctCall('/auth/v1/token?grant_type=password', { email: email, password: pass });
-      req.then(j => {
-        go.disabled = false;
-        if(mode === 'up' && !j.access_token){
-          msg.textContent = 'Account created. Check your email to confirm it, then sign in.';
-          return;
-        }
-        acctStore(j, email);
-        paint();
-      }).catch(err => {
-        go.disabled = false;
-        msg.textContent = (err && (err.msg || err.message)) || 'That did not work.';
-      });
-    });
-    wrap.appendChild(form);
-
-
-    function askCode(phone){
-      let row = wrap.querySelector('.acct-code');
-      if(!row){
-        row = document.createElement('div');
-        row.className = 'acct-form acct-code';
-        const code = document.createElement('input');
-        code.type = 'text'; code.placeholder = '6-digit code'; code.inputMode = 'numeric'; code.autocomplete = 'one-time-code';
-        const ok = document.createElement('button');
-        ok.type = 'button'; ok.className = 'glass-btn'; ok.textContent = 'Verify';
-        const say = document.createElement('p'); say.className = 'acct-fine';
-        ok.addEventListener('click', () => {
-          ok.disabled = true; say.textContent = 'Checking the code.';
-          acctCall('/auth/v1/verify', { phone: phone, token: code.value.trim(), type: 'sms' })
-            .then(j => { acctStore(j, phone); paint(); })
-            .catch(err => { ok.disabled = false; say.textContent = (err && (err.msg || err.message)) || 'That code did not work.'; });
-        });
-        row.appendChild(code); row.appendChild(ok); row.appendChild(say);
-        wrap.appendChild(row);
-      }
-      const c = row.querySelector('input'); if(c) c.focus();
-    }
-
-    const swap = document.createElement('button');
-    swap.type = 'button';
-    swap.className = 'acct-swap';
-    swap.textContent = mode === 'up' ? 'I already have an account' : 'Create an account';
-    swap.addEventListener('click', () => { mode = mode === 'up' ? 'in' : 'up'; paint(); });
-    wrap.appendChild(swap);
-
-    if(!standalone){
-      const open = document.createElement('button');
-      open.type = 'button';
-      open.className = 'glass-btn';
-      open.textContent = 'Sign in or create an account';
-      open.addEventListener('click', openAuth);
-      wrap.appendChild(open);
-    }
     const fine = document.createElement('p');
     fine.className = 'acct-fine';
     fine.textContent = 'Your conversations are on this phone and stay here.';
