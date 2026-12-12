@@ -2939,6 +2939,8 @@ function newConversation(){
 }
 /* ================= render ================= */
 function prefersReduced(){
+  /* the phone's own reduce-motion setting, and the Motion switch in Settings */
+  if(SET && SET.motion === false) return true;
   try{ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
   catch(e){ return false; }
 }
@@ -3567,7 +3569,20 @@ function errText(e){
         ? T('This model is not open to your key (error 404). Make a new key in Google AI Studio and paste it in Settings.')
         : T('This model is not available right now (error 404). Tell the owner of the site; nothing on this phone changes it.');
     }
-    if(st === 429) return T('You hit a Google free-tier ceiling (error 429). Measured limits: Flash about 5 requests a minute and 20 a day, Flash-Lite about 15 a minute and 500 a day, per project rather than per key. The daily pool resets at midnight Pacific, which is 10am Cairo. Your options now: switch to Flash-Lite in Settings for the rest of the day, wait for 10am, or press Strong to spend one of the few strong requests on a single question. Nothing was sent and nothing was charged.');
+    if(st === 429 && e.cap){
+      const c = e.cap;
+      const photo = c.kind === 'photo';
+      const sub = (c.plan && c.plan.subscriber) || { questions: 200, photos: 20 };
+      const head = photo
+        ? T('You have sent every photo your plan allows today: {u} of {c}.', { u: c.used, c: c.cap })
+        : T('You have asked every question your plan allows today: {u} of {c}.', { u: c.used, c: c.cap });
+      const give = photo
+        ? T('The subscriber plan gives {p} photos a day and {q} questions.', { p: sub.photos, q: sub.questions })
+        : T('The subscriber plan gives {q} questions a day and {p} photos.', { q: sub.questions, p: sub.photos });
+      const after = T('Your allowance starts again at midnight.');
+      return head + ' ' + give + ' ' + after;
+    }
+    if(st === 429) return T('You hit the free daily ceiling on this model at Google (error 429). It comes back by itself; the counter resets daily. You can switch model in Settings, and the other model has its own separate allowance.');
     if(st >= 500) return T('Google is having trouble right now (error {st}). Wait a moment and send it again.', { st: st });
     return T('Google returned error {st}. Send it again.', { st: st }) + (e.detail ? ' ' + T('Google said: {d}', { d: e.detail }) : '');
   }
@@ -3695,7 +3710,8 @@ async function callGemini(body, onDelta){
         if(d && d.quotaId) quota += ' ' + d.quotaId;
       }
     }catch(e){}
-    throw { code: 'HTTP', status: res.status, quota: quota.trim(), detail: String(msg).slice(0, 180), raw: String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 300) };
+    const cap = (data && data.error === 'cap') ? data : null;
+    throw { code: 'HTTP', status: res.status, quota: quota.trim(), cap: cap, detail: String(msg).slice(0, 180), raw: String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 300) };
   }
 
   if(res.body && res.body.getReader){
@@ -4111,15 +4127,21 @@ if(btnTranslate){
 /* ================= views ================= */
 /* Every view is a step. The stack is what the back arrow walks, one level at a time. */
 const HIST = [];
+/* every step the app pushes also gets a browser history entry, so the Android
+   back button and the back gesture run the same exit animation as the arrow.
+   One entry per step, and the entry is consumed by popstate, never twice. */
+let HIST_PUSHED = 0;
+function histPush(){ try{ history.pushState({ mn: HIST_PUSHED + 1 }, ''); HIST_PUSHED++; }catch(e){} }
+function histSync(n){ HIST_PUSHED = Math.max(0, n); }
 function openView(id){
   const v = document.getElementById(id);
   if(!v) return;
-  if(!v.classList.contains('on')) HIST.push({ t:'view', id:id });
+  if(!v.classList.contains('on')){ HIST.push({ t:'view', id:id }); histPush(); }
   v.classList.remove('out'); v.classList.add('on');
 }
 function notePane(){
   const w = document.getElementById('view-settings');
-  if(w && w.classList.contains('pane-open') && !(HIST.length && HIST[HIST.length-1].t === 'pane')) HIST.push({ t:'pane' });
+  if(w && w.classList.contains('pane-open') && !(HIST.length && HIST[HIST.length-1].t === 'pane')){ HIST.push({ t:'pane' }); histPush(); }
 }
 /* leaving a section animates exactly like entering it, and never on first paint */
 function closePane(){
@@ -4157,9 +4179,22 @@ function goBack(){
     bumpThread(); headerWave();
   }
 }
+/* the single way back: the in-screen arrow, the hardware back button and the
+   back gesture all land here. If a browser entry is ours, the browser pops it
+   and popstate does the work; otherwise we pop the stack ourselves. */
+function backOne(){
+  if(HIST_PUSHED > 0){ try{ history.back(); return; }catch(e){} }
+  goBack();
+}
 function closeViews(){
   while(HIST.length) goBack();
+  if(HIST_PUSHED > 0){ const n = HIST_PUSHED; HIST_PUSHED = 0; try{ history.go(-n); }catch(e){} }
 }
+addEventListener('popstate', () => {
+  if(HIST_PUSHED > 0) HIST_PUSHED--;
+  if(!HIST.length) return;
+  goBack();
+});
 
 function relDay(ts){
   const d = new Date(ts), n = new Date();
@@ -4374,7 +4409,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '72622b';
+const BUILD_ID = '1e4f96';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -4388,6 +4423,9 @@ const SET_DEF = {
   autoDelete: 0,
   model: '', models: [],
   frAnswer: 'ar',
+  /* the buy flow: off until he switches it on, and the InstaPay destination is
+     configuration he types in the admin panel, never a literal in this file */
+  pay: { on:false, price:0, addr:'', holder:'' },
   deco: 'aurora',
   textSize: 1, contrast: false, noTrans: false,
   streaming: true, thinking: 0, devDetails: false
@@ -4699,7 +4737,7 @@ const DICT_ADD = {
     'Your key was rejected (error {st}). Open Settings, paste the key again with no spaces, and press Test.': 'المفتاح مرفوض (خطأ {st}). افتح الإعدادات، الصق المفتاح تاني من غير مسافات، ودوس اختبار.',
     'Google said: {d}': 'جوجل قال: {d}',
     'This model is not open to your key (error 404). Make a new key in Google AI Studio and paste it in Settings.': 'الموديل ده مش متاح للمفتاح بتاعك (خطأ 404). اعمل مفتاح جديد من Google AI Studio والصقه في الإعدادات.',
-    'You hit a Google free-tier ceiling (error 429). Measured limits: Flash about 5 requests a minute and 20 a day, Flash-Lite about 15 a minute and 500 a day, per project rather than per key. The daily pool resets at midnight Pacific, which is 10am Cairo. Your options now: switch to Flash-Lite in Settings for the rest of the day, wait for 10am, or press Strong to spend one of the few strong requests on a single question. Nothing was sent and nothing was charged.': 'وصلت لحد جوجل المجاني (خطأ 429). الحدود اللي اتقاست: Flash حوالي ٥ طلبات في الدقيقة و٢٠ في اليوم، وFlash-Lite حوالي ١٥ في الدقيقة و٥٠٠ في اليوم، وده لكل مشروع مش لكل مفتاح. المجموع اليومي بيرجع الساعة ١٢ بالليل بتوقيت المحيط الهادي، يعني ١٠ الصبح بتوقيت القاهرة. اختياراتك دلوقتي: حوّل لـ Flash-Lite من الإعدادات لباقي اليوم، أو استنى لحد ١٠ الصبح، أو دوس أقوى عشان تصرف واحد من الطلبات القليلة القوية على سؤال واحد. مفيش حاجة اتبعتت ومفيش حاجة اتحسبت.',
+    'You hit the free daily ceiling on this model at Google (error 429). It comes back by itself; the counter resets daily. You can switch model in Settings, and the other model has its own separate allowance.': 'وصلت للحد اليومي المجاني للموديل ده عند جوجل (خطأ 429). بيرجع لوحده؛ العدّاد بيبدأ من جديد كل يوم. تقدر تغيّر الموديل من الإعدادات، والموديل التاني له حد لوحده.',
     'Google is having trouble right now (error {st}). Wait a moment and send it again.': 'جوجل عنده مشكلة دلوقتي (خطأ {st}). استنى شوية وابعته تاني.',
     'Google returned error {st}. Send it again.': 'جوجل رجّع خطأ {st}. ابعته تاني.',
     'Google refused that request ({r}). Reword the question and send it again.': 'جوجل رفض الطلب ده ({r}). صيغ السؤال بطريقة تانية وابعته تاني.',
@@ -4833,6 +4871,65 @@ for(const l in DICT_ADD) DICT[l] = Object.assign(DICT[l] || {}, DICT_ADD[l]);
 /* v32: the second foreign language setting */
 const DICT_V32 = {
   ar: {
+    'You have sent every photo your plan allows today: {u} of {c}.': 'بعت كل الصور اللي باقتك بتسمح بيها النهارده: {u} من {c}.',
+    'You have asked every question your plan allows today: {u} of {c}.': 'سألت كل الأسئلة اللي باقتك بتسمح بيها النهارده: {u} من {c}.',
+    'The subscriber plan gives {p} photos a day and {q} questions.': 'باقة المشترك بتدي {p} صورة و{q} سؤال في اليوم.',
+    'The subscriber plan gives {q} questions a day and {p} photos.': 'باقة المشترك بتدي {q} سؤال و{p} صورة في اليوم.',
+    'Your allowance starts again at midnight.': 'الحد بيرجع تاني بعد نص الليل.',
+    'Plan: {t}': 'الباقة: {t}',
+    'Trial: {h} hours left': 'التجربة: فاضل {h} ساعة',
+    'Today: {u} of {c} questions': 'النهارده: {u} من {c} سؤال',
+    '{u} of {c} photos': '{u} من {c} صورة',
+    'When the trial ends you keep {q} questions and {p} photos a day.': 'لما التجربة تخلص، هيفضل لك {q} سؤال و{p} صور في اليوم.',
+    'الباقة': 'الباقة',
+    'Buy flow': 'البيع',
+    'Off means no student sees a price, an address or a button. Turn it on only when you are ready to confirm payments by hand.': 'مقفول معناه إن مفيش طالب هيشوف سعر ولا عنوان ولا زرار. افتحه بس لما تكون جاهز تأكد التحويلات بإيدك.',
+    'Buy flow switch': 'مفتاح البيع',
+    'Off by default. Nothing is shown to a student while it is off.': 'مقفول افتراضيًا. مفيش أي حاجة بتظهر للطالب وهو مقفول.',
+    'Price in EGP': 'السعر بالجنيه',
+    'What the student sends. Leave 0 and the buy screen refuses to show a price.': 'اللي الطالب بيحوّله. لو سايبه 0 شاشة الشراء مش هتورّي سعر.',
+    'InstaPay address': 'عنوان إنستاباي',
+    'Where the money goes. It appears only on the buy screen, never anywhere else in the app.': 'المكان اللي الفلوس بتروح له. بيظهر في شاشة الشراء بس، ومش بيظهر في أي مكان تاني في التطبيق.',
+    'Name on the account': 'الاسم على الحساب',
+    'Shown on the buy screen so the student knows who he is paying.': 'بيظهر في شاشة الشراء عشان الطالب يعرف هو بيحوّل لمين.',
+    'These four values are held on this phone for now. A server row is needed before a student on another phone can see them.': 'الأربع قيم دي محفوظة على التليفون ده دلوقتي. محتاجين صف على السيرفر عشان طالب على تليفون تاني يشوفهم.',
+    'Open the buy screen as a student would see it': 'افتح شاشة الشراء زي ما الطالب هيشوفها',
+    'Subscriber plan': 'باقة المشترك',
+    'One payment, confirmed by hand. No card, no merchant account, nothing charged from here.': 'دفعة واحدة، والتأكيد بإيد. مفيش كارت، ومفيش حساب تاجر، ومفيش أي حاجة بتتخصم من هنا.',
+    'This is not open yet.': 'ده لسه مش مفتوح.',
+    'Preview only: the switch is off, so no student can reach this screen.': 'معاينة بس: المفتاح مقفول، فمفيش طالب يقدر يوصل للشاشة دي.',
+    'The price or the InstaPay address is not set yet, so there is nothing to pay. Set both in the admin panel.': 'السعر أو عنوان إنستاباي لسه مش متحددين، فمفيش حاجة تتـدفع. حددهم في لوحة المشرف.',
+    'EGP': 'جنيه',
+    'Send it to': 'حوّل المبلغ على',
+    'on InstaPay': 'على إنستاباي.',
+    'Reference code': 'كود التحويل',
+    'Put this code in the note of the transfer. It is how your payment is matched to this account.': 'حط الكود ده في ملاحظة التحويل. بيه بنعرف التحويل ده لحسابك إنت.',
+    'Send the amount above to that address from your InstaPay.': 'حوّل المبلغ اللي فوق على العنوان ده من إنستاباي بتاعك.',
+    'Write the reference code in the note.': 'اكتب كود التحويل في الملاحظة.',
+    'Come back here and press the button below.': 'ارجع هنا ودوس على الزرار اللي تحت.',
+    'The admin checks the transfer and opens the plan for you. Nothing is automatic.': 'المشرف بيتأكد من التحويل ويفتح لك الباقة. مفيش حاجة أوتوماتيك.',
+    'I sent it': 'أنا حوّلت',
+    'Sign in first, so the payment can be tied to your account.': 'سجّل دخول الأول عشان التحويل يتربط بحسابك.',
+    'Sending the claim.': 'بيتبعت الطلب…',
+    'The server did not accept the claim ({s}).': 'السيرفر رفض الطلب ({s}).',
+    'Sent. Keep the reference code {c}: the admin confirms it and the plan opens.': 'اتبعت. خلي معاك كود التحويل {c}: المشرف يأكده وتتفتح لك الباقة.',
+    'Could not reach the server.': 'مش قادر أوصل للسيرفر.',
+    'Payments waiting': 'تحويلات مستنية',
+    'Confirm a claim only after the money is in the account. Confirming opens the plan for that account.': 'أكّد الطلب بس بعد ما الفلوس تبقى في الحساب. التأكيد بيفتح الباقة للحساب ده.',
+    'Reading the claims.': 'بيقرأ الطلبات…',
+    'The payments table is not there yet ({s}).': 'جدول التحويلات لسه مش موجود ({s}).',
+    'No claims yet.': 'مفيش طلبات لسه.',
+    '{n} claims.': '{n} طلب.',
+    'Give a package by username': 'ادّي باقة بالاسم',
+    'Type the username he chose in the app. The server finds the account and sets its tier. No email needed.': 'اكتب الاسم اللي اختاره في التطبيق. السيرفر بيلاقي الحساب ويحدد باقته. مش محتاج إيميل.',
+    'Username': 'اسم المستخدم',
+    'Set it': 'حددها',
+    'Type the username first.': 'اكتب الاسم الأول.',
+    'Setting it.': 'بيتحدد…',
+    'The server refused the call ({s}).': 'السيرفر رفض الطلب ({s}).',
+    'No account has that username.': 'مفيش حساب بالاسم ده.',
+    'The server said: {w}': 'السيرفر قال: {w}',
+    '{u} is now {t}.': '{u} بقى {t}.',
     'First secondary, 2026/2027: Arabic, first foreign language, mathematics, history, philosophy and logic, and integrated science, plus the second foreign language, programming and AI, and religious education. Physics, chemistry and biology are one subject there, integrated science.': 'أولى ثانوي ٢٠٢٦/٢٠٢٧: العربي، واللغة الأجنبية الأولى، والرياضيات، والتاريخ، والفلسفة والمنطق، والعلوم المتكاملة، ومعاهم اللغة الأجنبية التانية والبرمجة والذكاء الاصطناعي والتربية الدينية. الفيزيا والكيميا والأحياء هناك مادة واحدة: العلوم المتكاملة.',
     'First secondary has no branches: its subjects are the fixed 2026/2027 set, so this branch setting does not change anything there.': 'أولى ثانوي مفيش فيها شعب: موادها هي مجموعة ٢٠٢٦/٢٠٢٧ الثابتة، فإعداد الفرع ده مش بيغيّر حاجة هناك.',
     'Second foreign language answers': 'إجابة اللغة الأجنبية التانية',
@@ -5068,7 +5165,9 @@ const SECTIONS = [
     { t:'plans' }
   ]},
   { id:'adminpanel', group:'Admin', label:'Admin panel', icon:'user', verifiedAdmin:true, controls:[
-    { t:'adminpanel' }
+    { t:'adminpanel' },
+    { t:'paycfg' },
+    { t:'claims' }
   ]},
   { id:'studio', group:'Admin', label:'Design studio', icon:'palette', controls:[
     { t:'info', act:'studioLocal' },
@@ -5221,6 +5320,7 @@ function setVoiceMap(c){
 function setOpen(id){
   const sec = SECTIONS.find(s => s.id === id) || SECTIONS[0];
   if(sec.verifiedAdmin && !isAdminNow()){ setOpen('about'); return; }
+  if(sec.onlyWhen && !sec.onlyWhen()){ setOpen('about'); return; }
   if(sec.adminOnly && state.role !== 'admin'){ setOpen('about'); return; }
   document.querySelectorAll('.set-item').forEach(b => b.classList.toggle('on', b.dataset.sec === sec.id));
   document.getElementById('setTitle').textContent = sec.label;
@@ -5246,6 +5346,7 @@ function setNav(filter){
   const list = SECTIONS.slice().sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group));
   for(const sec of list){
     if(sec.verifiedAdmin && !isAdminNow()) continue;
+    if(sec.onlyWhen && !sec.onlyWhen()) continue;
     if(sec.adminOnly && state.role !== 'admin') continue;
     const hay = (sec.label + ' ' + T(sec.label) + ' ' + sec.controls.map(c => (c.label || '') + ' ' + T(c.label || '') + ' ' + (c.desc || '')).join(' ')).toLowerCase();
     if(f && hay.indexOf(f) < 0) continue;
@@ -5533,6 +5634,7 @@ function setAdminPanel(){
     .catch(e => {
       msg.textContent = T('Could not reach Supabase. Check the project URL and your connection.') + (SET.devDetails && e && e.message ? ' — ' + e.message : '');
     });
+  wrap.appendChild(grantByUsername(msg));
   return wrap;
 
   function adminRow(row){
@@ -5590,6 +5692,332 @@ function setAdminPanel(){
 }
 
 /* ================= username: claimed on the server, one person per name ================= */
+
+
+
+/* grant a tier by the username the server holds, never by an email address */
+function grantByUsername(msg){
+  const box = document.createElement('div');
+  box.className = 'adm';
+  const head = document.createElement('div');
+  head.className = 'pal-h';
+  head.innerHTML = '<b>' + esc(T('Give a package by username')) + '</b><span>' + esc(T('Type the username he chose in the app. The server finds the account and sets its tier. No email needed.')) + '</span>';
+  box.appendChild(head);
+  const row = document.createElement('div');
+  row.className = 'set-row2';
+  const lbl = document.createElement('div');
+  lbl.className = 'set-lbl';
+  const b = document.createElement('b'); b.textContent = T('Username');
+  lbl.appendChild(b);
+  row.appendChild(lbl);
+  const ctl = document.createElement('div');
+  ctl.className = 'set-ctl';
+  const inp = document.createElement('input');
+  inp.type = 'text'; inp.className = 'set-input'; inp.dir = 'ltr'; inp.placeholder = 'username';
+  ctl.appendChild(inp);
+  row.appendChild(ctl);
+  box.appendChild(row);
+
+  const chips = document.createElement('div');
+  chips.className = 'adm-chips';
+  let picked = 'subscriber';
+  [['user', 'User'], ['subscriber', 'Subscriber'], ['admin', 'Admin']].forEach(t => {
+    const c = document.createElement('button');
+    c.type = 'button';
+    c.className = 'adm-chip' + (t[0] === 'subscriber' ? ' on' : '');
+    c.textContent = T(t[1]);
+    c.addEventListener('click', () => {
+      picked = t[0];
+      chips.querySelectorAll('.adm-chip').forEach(x => x.classList.toggle('on', x === c));
+    });
+    chips.appendChild(c);
+  });
+  box.appendChild(chips);
+
+  const go = document.createElement('button');
+  go.type = 'button'; go.className = 'btn2';
+  go.textContent = T('Set it');
+  const out = document.createElement('div');
+  out.className = 'adm-msg';
+  go.addEventListener('click', () => {
+    const name = String(inp.value || '').trim().replace(/^@/, '');
+    if(!name){ out.textContent = T('Type the username first.'); return; }
+    go.disabled = true;
+    out.textContent = T('Setting it.');
+    fetch(sbBase() + '/rest/v1/rpc/mn_grant_tier', {
+      method: 'POST',
+      headers: sbHeaders(),
+      body: JSON.stringify({ p_username: name, p_tier: picked })
+    }).then(async r => {
+      const txt = await r.text();
+      go.disabled = false;
+      let j = null; try{ j = JSON.parse(txt); }catch(e){}
+      if(!r.ok){
+        out.textContent = T('The server refused the call ({s}).', { s: r.status }) + (txt ? ' ' + txt.slice(0, 140) : '');
+        return;
+      }
+      if(!j || j.ok !== true){
+        const why = (j && j.error) || 'unknown';
+        out.textContent = why === 'unknown_username' ? T('No account has that username.')
+          : why === 'not_admin' ? T('This account is not an admin, so it cannot change anyone tier.')
+          : T('The server said: {w}', { w: why });
+        return;
+      }
+      out.textContent = T('{u} is now {t}.', { u: '@' + j.username, t: T(abTierLabel(j.tier)) });
+      if(msg) msg.textContent = out.textContent;
+    }).catch(() => { go.disabled = false; out.textContent = T('Could not reach the server.'); });
+  });
+  box.appendChild(go);
+  box.appendChild(out);
+  return box;
+}
+
+
+/* what this account has right now: the tier, the trial time left and today's
+   use. Reads mn_my_caps and stays silent when the server has nothing to say. */
+function capsBlock(){
+  const box = document.createElement('div');
+  box.className = 'set-info';
+  box.id = 'capsLine';
+  box.hidden = true;
+  const a = acctGet() || {};
+  if(!a.token) return box;
+  fetch(sbBase() + '/rest/v1/rpc/mn_my_caps', { method: 'POST', headers: sbHeaders(), body: '{}' })
+    .then(async r => {
+      if(!r.ok) return;
+      const txt = await r.text();
+      let j = null; try{ j = JSON.parse(txt); }catch(e){ return; }
+      if(!j || j.ok !== true) return;
+      const bits = [];
+      const tier = j.effective === 'subscriber' ? T('Subscriber') : j.effective === 'admin' ? T('Admin') : T('User');
+      bits.push(T('Plan: {t}', { t: tier }));
+      if(j.trial_left_seconds > 0){
+        const h = Math.floor(j.trial_left_seconds / 3600);
+        bits.push(T('Trial: {h} hours left', { h: h }));
+      }
+      bits.push(T('Today: {u} of {c} questions', { u: j.questions_used, c: j.questions_cap }));
+      bits.push(T('{u} of {c} photos', { u: j.photos_used, c: j.photos_cap }));
+      box.textContent = bits.join(' · ');
+      box.hidden = false;
+      if(j.trial_left_seconds > 0){
+        const after = document.createElement('div');
+        after.className = 'set-info';
+        after.textContent = T('When the trial ends you keep {q} questions and {p} photos a day.', { q: 30, p: 3 });
+        box.parentNode && box.parentNode.insertBefore(after, box.nextSibling);
+      }
+    })
+    .catch(() => {});
+  return box;
+}
+
+/* ================= the buy flow: manual InstaPay confirmation =================
+   Off by default. While it is off nothing renders for a student: no price, no
+   address, no button, no route. The admin can open it and walk it through. */
+function payCfg(){ return SET.pay && typeof SET.pay === 'object' ? SET.pay : (SET.pay = { on:false, price:0, addr:'', holder:'' }); }
+function payOn(){ return !!payCfg().on; }
+function payPrice(){ const p = Number(payCfg().price || 0); return isFinite(p) && p > 0 ? p : 0; }
+function payAddr(){ return String(payCfg().addr || '').trim(); }
+function payRefCode(){
+  const a = acctGet() || {};
+  const uid = String(jwtSub(a.token) || '').replace(/[^0-9a-z]/gi, '');
+  const tail = uid ? uid.slice(-4).toUpperCase() : 'XXXX';
+  const rnd = Math.random().toString(36).replace(/[^0-9a-z]/g, '').slice(0, 4).toUpperCase();
+  return 'MN-' + tail + '-' + rnd;
+}
+function paySaveCfg(){ setSave(); }
+function payCfgBlock(){
+  const wrap = document.createElement('div');
+  wrap.className = 'adm';
+  const head = document.createElement('div');
+  head.className = 'pal-h';
+  head.innerHTML = '<b>' + esc(T('Buy flow')) + '</b><span>' + esc(T('Off means no student sees a price, an address or a button. Turn it on only when you are ready to confirm payments by hand.')) + '</span>';
+  wrap.appendChild(head);
+
+  const row = (label, el, desc) => {
+    const r = document.createElement('div');
+    r.className = 'set-row2';
+    const txt = document.createElement('div');
+    txt.className = 'set-lbl';
+    const b = document.createElement('b'); b.textContent = T(label); txt.appendChild(b);
+    if(desc){ const d = document.createElement('span'); d.textContent = T(desc); txt.appendChild(d); }
+    r.appendChild(txt);
+    const ctl = document.createElement('div'); ctl.className = 'set-ctl';
+    ctl.appendChild(el);
+    r.appendChild(ctl);
+    wrap.appendChild(r);
+    return r;
+  };
+
+  const sw = document.createElement('button');
+  sw.type = 'button'; sw.className = 'switch'; sw.setAttribute('role', 'switch');
+  sw.setAttribute('aria-checked', payOn() ? 'true' : 'false');
+  sw.innerHTML = '<span></span>';
+  sw.addEventListener('click', () => {
+    payCfg().on = !payCfg().on;
+    sw.setAttribute('aria-checked', payCfg().on ? 'true' : 'false');
+    paySaveCfg(); setNav();
+  });
+  row('Buy flow switch', sw, 'Off by default. Nothing is shown to a student while it is off.');
+
+  const price = document.createElement('input');
+  price.type = 'number'; price.className = 'set-input'; price.min = '0'; price.step = '1';
+  price.dir = 'ltr'; price.value = String(payPrice() || '');
+  price.addEventListener('change', () => { payCfg().price = Number(price.value) || 0; paySaveCfg(); });
+  row('Price in EGP', price, 'What the student sends. Leave 0 and the buy screen refuses to show a price.');
+
+  const addr = document.createElement('input');
+  addr.type = 'text'; addr.className = 'set-input'; addr.dir = 'ltr';
+  addr.value = payAddr();
+  addr.placeholder = 'the InstaPay address';
+  addr.addEventListener('change', () => { payCfg().addr = String(addr.value || '').trim(); paySaveCfg(); });
+  row('InstaPay address', addr, 'Where the money goes. It appears only on the buy screen, never anywhere else in the app.');
+
+  const holder = document.createElement('input');
+  holder.type = 'text'; holder.className = 'set-input';
+  holder.value = String(payCfg().holder || '');
+  holder.addEventListener('change', () => { payCfg().holder = String(holder.value || '').trim(); paySaveCfg(); });
+  row('Name on the account', holder, 'Shown on the buy screen so the student knows who he is paying.');
+
+  const note = document.createElement('p');
+  note.className = 'set-info';
+  note.textContent = T('These four values are held on this phone for now. A server row is needed before a student on another phone can see them.');
+  wrap.appendChild(note);
+
+  const prev = document.createElement('button');
+  prev.type = 'button'; prev.className = 'btn2';
+  prev.textContent = T('Open the buy screen as a student would see it');
+  prev.addEventListener('click', () => { setOpen('buy'); });
+  wrap.appendChild(prev);
+  return wrap;
+}
+function buyBlock(){
+  const wrap = document.createElement('div');
+  wrap.className = 'adm';
+  const head = document.createElement('div');
+  head.className = 'pal-h';
+  head.innerHTML = '<b>' + esc(T('Subscriber plan')) + '</b><span>' + esc(T('One payment, confirmed by hand. No card, no merchant account, nothing charged from here.')) + '</span>';
+  wrap.appendChild(head);
+
+  const live = payOn();
+  const price = payPrice();
+  const addr = payAddr();
+  const msg = document.createElement('div');
+  msg.className = 'adm-msg';
+
+  if(!live && !isAdminNow()){
+    msg.textContent = T('This is not open yet.');
+    wrap.appendChild(msg);
+    return wrap;
+  }
+  if(!live){
+    const w = document.createElement('p');
+    w.className = 'set-info';
+    w.textContent = T('Preview only: the switch is off, so no student can reach this screen.');
+    wrap.appendChild(w);
+  }
+  if(!price || !addr){
+    msg.textContent = T('The price or the InstaPay address is not set yet, so there is nothing to pay. Set both in the admin panel.');
+    wrap.appendChild(msg);
+    return wrap;
+  }
+
+  const money = document.createElement('div');
+  money.className = 'set-info';
+  money.style.fontSize = '18px';
+  money.textContent = price + ' ' + T('EGP');
+  wrap.appendChild(money);
+
+  const who = document.createElement('p');
+  who.className = 'set-info';
+  who.innerHTML = esc(T('Send it to')) + ' <bdi dir="ltr">' + esc(addr) + '</bdi> '
+    + esc(T('on InstaPay')) + (payCfg().holder ? ' <bdi>' + esc(payCfg().holder) + '</bdi>' : '');
+  wrap.appendChild(who);
+
+  const code = payRefCode();
+  const refBox = document.createElement('div');
+  refBox.className = 'set-info';
+  refBox.innerHTML = '<b>' + esc(T('Reference code')) + '</b><br><b dir="ltr" style="font-size:20px;letter-spacing:1px">' + esc(code) + '</b><br>' + esc(T('Put this code in the note of the transfer. It is how your payment is matched to this account.'));
+  wrap.appendChild(refBox);
+
+  const steps = document.createElement('ol');
+  steps.className = 'set-info';
+  steps.style.paddingInlineStart = '20px';
+  [T('Send the amount above to that address from your InstaPay.'),
+   T('Write the reference code in the note.'),
+   T('Come back here and press the button below.'),
+   T('The admin checks the transfer and opens the plan for you. Nothing is automatic.')].forEach(t => {
+    const li = document.createElement('li'); li.textContent = t; steps.appendChild(li);
+  });
+  wrap.appendChild(steps);
+
+  const go = document.createElement('button');
+  go.type = 'button'; go.className = 'btn2';
+  go.textContent = T('I sent it');
+  go.addEventListener('click', () => {
+    const a = acctGet() || {};
+    if(!a.token){ msg.textContent = T('Sign in first, so the payment can be tied to your account.'); return; }
+    go.disabled = true;
+    msg.textContent = T('Sending the claim.');
+    fetch(sbBase() + '/rest/v1/payments', {
+      method: 'POST',
+      headers: sbHeaders({ Prefer: 'return=representation' }),
+      body: JSON.stringify({ amount: price, reference: code, status: 'pending' })
+    }).then(async r => {
+      const txt = await r.text();
+      go.disabled = false;
+      if(!r.ok){
+        msg.textContent = T('The server did not accept the claim ({s}).', { s: r.status }) + (txt ? ' ' + txt.slice(0, 140) : '');
+        return;
+      }
+      msg.textContent = T('Sent. Keep the reference code {c}: the admin confirms it and the plan opens.', { c: code });
+    }).catch(() => { go.disabled = false; msg.textContent = T('Could not reach the server.'); });
+  });
+  wrap.appendChild(go);
+  wrap.appendChild(msg);
+  return wrap;
+}
+function claimsBlock(){
+  const wrap = document.createElement('div');
+  wrap.className = 'adm';
+  const head = document.createElement('div');
+  head.className = 'pal-h';
+  head.innerHTML = '<b>' + esc(T('Payments waiting')) + '</b><span>' + esc(T('Confirm a claim only after the money is in the account. Confirming opens the plan for that account.')) + '</span>';
+  wrap.appendChild(head);
+  const msg = document.createElement('div');
+  msg.className = 'adm-msg';
+  wrap.appendChild(msg);
+  const list = document.createElement('div');
+  list.className = 'adm-list';
+  wrap.appendChild(list);
+  msg.textContent = T('Reading the claims.');
+  fetch(sbBase() + '/rest/v1/payments?select=id,amount,reference,status,created_at&order=created_at.desc&limit=50', { headers: sbHeaders() })
+    .then(async r => {
+      const txt = await r.text();
+      let rows = null; try{ rows = JSON.parse(txt); }catch(e){}
+      if(!r.ok){
+        msg.textContent = T('The payments table is not there yet ({s}).', { s: r.status }) + (txt ? ' ' + txt.slice(0, 120) : '');
+        return;
+      }
+      if(!Array.isArray(rows) || !rows.length){ msg.textContent = T('No claims yet.'); return; }
+      msg.textContent = T('{n} claims.', { n: rows.length });
+      for(const row of rows){
+        const el = document.createElement('div');
+        el.className = 'adm-row';
+        const who = document.createElement('div');
+        who.className = 'adm-who';
+        const b = document.createElement('b'); b.dir = 'ltr'; b.textContent = row.reference || row.id;
+        const sp = document.createElement('span');
+        sp.textContent = (row.amount || '') + ' EGP · ' + (row.status || 'pending');
+        who.appendChild(b); who.appendChild(sp);
+        el.appendChild(who);
+        list.appendChild(el);
+      }
+    })
+    .catch(() => { msg.textContent = T('Could not reach the server.'); });
+  return wrap;
+}
+SECTIONS.push({ id:'planline', group:'Account', label:'الباقة', icon:'user', controls:[{ t:'caps' }] });
+SECTIONS.push({ id:'buy', group:'Account', label:'الاشتراك', icon:'card', onlyWhen:() => payOn() || isAdminNow(), controls:[{ t:'buy' }] });
 
 /* ================= admin ball + command bar ================= */
 function abText(ar, en){ return langOf(SET.lang).rtl ? ar : en; }
@@ -6111,6 +6539,10 @@ function setControl(c){
   if(c.t === 'info') return setInfo(c);
   if(c.t === 'palette') return setPaletteControl();
   if(c.t === 'adminpanel') return setAdminPanel();
+  if(c.t === 'paycfg') return payCfgBlock();
+  if(c.t === 'claims') return claimsBlock();
+  if(c.t === 'buy') return buyBlock();
+  if(c.t === 'caps') return capsBlock();
   if(c.t === 'username') return setUsernameControl();
   if(c.t === 'plans') return setPlans();
   if(c.t === 'sb') return setSbControl();
@@ -6931,11 +7363,8 @@ $('#setSearch').addEventListener('input', e => {
   setNav(e.target.value);
   document.getElementById('view-settings').classList.remove('pane-open');
 });
-$('#setPaneBack').addEventListener('click', () => {
-  if(HIST.length && HIST[HIST.length-1].t === 'pane'){ HIST.pop(); }
-  closePane();
-});
-document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', goBack));
+$('#setPaneBack').addEventListener('click', backOne);
+document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', backOne));
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeViews));
 
 $('#btnClear').addEventListener('click', () => {
