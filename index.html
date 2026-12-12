@@ -61,6 +61,25 @@ h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.02em}
 }
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
 
+
+/* ---------- splash ---------- */
+#splash{
+  position:fixed;inset:0;z-index:9999;background:#000;
+  display:flex;align-items:center;justify-content:center;
+}
+.sp-in{width:100%;max-width:720px;display:flex;align-items:center;justify-content:center}
+.sp-mark{
+  position:relative;display:inline-block;
+  font-size:112px;line-height:1;font-weight:700;letter-spacing:-.045em;
+  color:#fff;transform-origin:0 0;will-change:transform,opacity;
+}
+.sp-dot{
+  position:absolute;top:8px;right:2px;width:11px;height:11px;border-radius:50%;
+  background:var(--accent,#8A93A5);
+  box-shadow:0 0 12px color-mix(in srgb, var(--accent,#8A93A5) 65%, transparent);
+}
+@media (prefers-reduced-motion:reduce){#splash{display:none}}
+
 /* ---------- app shell ---------- */
 .app{
   position:relative;
@@ -69,6 +88,22 @@ h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.02em}
   max-width:720px;margin:0 auto;
   overflow:hidden;
 }
+/* one light pass across the header glass: transform only, never a filter */
+.hdr .wave{
+  position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:linear-gradient(100deg,rgba(var(--tint),0) 30%,rgba(var(--tint),.16) 48%,rgba(var(--tint),.05) 56%,rgba(var(--tint),0) 72%);
+  transform:translate3d(-120%,0,0) skewX(-8deg);
+  opacity:0;
+}
+.hdr.waving .wave{animation:hdrwave .72s cubic-bezier(.33,.1,.25,1) 1 both}
+@keyframes hdrwave{
+  0%{opacity:0;transform:translate3d(-120%,0,0) skewX(-8deg)}
+  18%{opacity:1}
+  82%{opacity:.9}
+  100%{opacity:0;transform:translate3d(120%,0,0) skewX(-8deg)}
+}
+@media (prefers-reduced-motion:reduce){.hdr.waving .wave{animation:none}}
+
 /* the rows above the thread are opaque: nothing scrolls through them */
 .hdr,.tabs,.toolbar{position:relative;z-index:3;background:var(--bg)}
 .tabs::after,.toolbar::after{
@@ -82,7 +117,7 @@ h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.02em}
 .thread{position:relative;z-index:1}
 
 .hdr{
-  flex:none;
+  flex:none;overflow:hidden;
   display:flex;align-items:center;gap:12px;
   padding:calc(14px + env(safe-area-inset-top)) 20px 12px;
 }
@@ -453,35 +488,111 @@ body.busy .stream-bar{opacity:.9}
 .typing i:nth-child(3){animation-delay:.3s}
 @keyframes blink{0%,100%{opacity:.2}45%{opacity:.9}}
 
+
+/* ---------- account block + glass buttons ---------- */
+.acct{margin:2px 0 18px}
+.acct-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.acct-av{
+  width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;
+  font-size:18px;font-weight:700;letter-spacing:.5px;color:var(--ink);
+  background:linear-gradient(180deg,rgba(var(--tint),.16),rgba(var(--tint),.06));
+  border:1px solid rgba(var(--tint),.18);
+  box-shadow:inset 0 1px 0 rgba(var(--tint),.22);
+}
+.acct-av.off{color:var(--faint);background:rgba(var(--tint),.05)}
+.acct-id{min-width:0}
+.acct-id b{display:block;font-size:15px;font-weight:600;line-height:1.3;color:var(--ink)}
+.acct-id span{display:block;font-size:12.5px;color:var(--muted);line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct-meta{font-size:12px;color:var(--faint);margin:0 0 12px;line-height:1.5}
+.acct-q{font-size:13.5px;color:var(--muted);line-height:1.5;margin:0 0 10px}
+.acct-row{display:flex;gap:8px}
+.acct-row .glass-btn{flex:1}
+.acct-fine{font-size:12px;color:var(--faint);line-height:1.5;margin:10px 0 0}
+.glass-btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  padding:13px 16px;border-radius:14px;
+  font:inherit;font-weight:600;font-size:14px;color:var(--ink);cursor:pointer;
+  background:linear-gradient(180deg,rgba(var(--tint),.105),rgba(var(--tint),.045));
+  border:1px solid rgba(var(--tint),.16);
+  -webkit-backdrop-filter:blur(18px) saturate(150%);
+  backdrop-filter:blur(18px) saturate(150%);
+  box-shadow:inset 0 1px 0 rgba(var(--tint),.18), 0 10px 26px -18px rgba(0,0,0,.9);
+  transition:transform .12s var(--ease),background-color .18s var(--ease),border-color .18s var(--ease);
+}
+.glass-btn:active{transform:scale(.985);background:rgba(var(--tint),.15)}
+.glass-btn:focus-visible{outline:2px solid rgba(var(--tint),.5);outline-offset:2px}
+.glass-btn[disabled]{opacity:.55;pointer-events:none}
+.glass-btn.quiet{background:transparent;box-shadow:none}
+html.no-glass .glass-btn{background:var(--surface-2);-webkit-backdrop-filter:none;backdrop-filter:none}
+.acct-form{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.acct-form input{
+  width:100%;padding:12px 14px;border-radius:12px;font:inherit;font-size:14px;
+  background:rgba(var(--tint),.05);border:1px solid var(--line-2);color:var(--ink);
+}
+.acct-form input:focus-visible{outline:2px solid rgba(var(--tint),.45);outline-offset:1px}
+
 /* ---------- composer ---------- */
 .dock{
   flex:none;
-  padding:10px 20px calc(14px + env(safe-area-inset-bottom));
-  background:linear-gradient(180deg,rgba(10,11,13,0),var(--bg) 38%);
+  padding:12px 16px calc(16px + env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(10,11,13,0),var(--bg) 46%);
 }
 .composer{
-  display:flex;align-items:flex-end;gap:8px;
-  padding:7px 7px 7px 14px;
-  border-radius:var(--r);
-  border:1px solid var(--line-2);
+  display:flex;align-items:flex-end;gap:6px;
+  padding:6px;
+  border-radius:26px;
+  border:1px solid rgba(var(--tint),.11);
   background:rgba(var(--tint),.055);
-  backdrop-filter:blur(20px) saturate(140%);
-  -webkit-backdrop-filter:blur(20px) saturate(140%);
-  box-shadow:inset 0 1px 0 rgba(var(--tint),.13), 0 18px 40px -22px rgba(0,0,0,.9);
-  transition:border-color .18s var(--ease);
+  -webkit-backdrop-filter:blur(24px) saturate(160%);
+  backdrop-filter:blur(24px) saturate(160%);
+  box-shadow:inset 0 1px 0 rgba(var(--tint),.10), 0 22px 44px -26px rgba(0,0,0,.95);
+  transition:border-color .2s var(--ease),background-color .2s var(--ease),box-shadow .2s var(--ease);
 }
-.composer:focus-within{border-color:rgba(var(--tint),.22)}
+.composer:focus-within{
+  border-color:rgba(var(--tint),.22);
+  background:rgba(var(--tint),.075);
+  box-shadow:inset 0 1px 0 rgba(var(--tint),.16), 0 22px 44px -26px rgba(0,0,0,.95);
+}
 .composer textarea{
   flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;
-  color:var(--ink);padding:9px 0 10px;min-height:42px;max-height:140px;line-height:1.5;
+  color:var(--ink);padding:11px 2px;min-height:44px;max-height:132px;line-height:1.5;
+  font-size:15px;
 }
 .composer textarea::placeholder{color:var(--faint)}
-.send{
-  width:38px;height:38px;flex:none;border-radius:12px;
-  display:grid;place-items:center;
-  background:var(--primary);color:var(--primary-ink);
-  transition:opacity .16s var(--ease),transform .1s var(--ease);
+.plus,.mic,.send{
+  width:40px;height:40px;flex:none;border-radius:50%;
+  display:grid;place-items:center;cursor:pointer;border:0;
+  transition:transform .12s var(--ease),background-color .16s var(--ease),color .16s var(--ease),opacity .16s var(--ease);
 }
+.plus{background:rgba(var(--tint),.06);border:1px solid rgba(var(--tint),.10);color:var(--muted)}
+.plus:active{transform:scale(.94);background:rgba(var(--tint),.13)}
+.mic{background:transparent;color:var(--muted)}
+.mic svg{width:19px;height:19px}
+.mic.on{color:#fff;background:rgba(255,90,90,.3)}
+.mic.hide{display:none}
+.send{background:var(--primary);color:var(--primary-ink);display:none}
+.send:active{transform:scale(.94)}
+.composer.has-text .send{display:grid}
+.composer.has-text .mic{display:none}
+.plus:focus-visible,.mic:focus-visible,.send:focus-visible{outline:2px solid rgba(var(--tint),.5);outline-offset:2px}
+html.no-glass .composer{background:var(--surface-2);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-theme="light"] .composer{background:rgba(12,14,20,.035)}
+/* attachment row above the composer */
+.attachbar{display:flex;align-items:center;gap:10px;padding:0 4px 9px}
+.attachbar[hidden]{display:none}
+.attach-chip{
+  display:flex;align-items:center;gap:9px;padding:5px 8px 5px 5px;border-radius:14px;
+  border:1px solid var(--line-2);background:rgba(var(--tint),.05);max-width:100%;
+}
+.attach-chip img{width:36px;height:36px;border-radius:9px;object-fit:cover;display:block}
+.attach-chip .pdf{
+  width:36px;height:36px;border-radius:9px;display:grid;place-items:center;
+  font-size:9px;font-weight:700;letter-spacing:.06em;color:var(--muted);background:rgba(var(--tint),.09);
+}
+.attach-chip b{font-size:12.5px;font-weight:500;color:var(--muted);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attach-x{width:26px;height:26px;border-radius:50%;background:transparent;border:0;color:var(--faint);display:grid;place-items:center;cursor:pointer;flex:none}
+.msg-att{display:block;max-width:180px;border-radius:10px;margin-bottom:8px}
+
 .send:active{transform:scale(.94)}
 .send[disabled]{opacity:.35}
 .send svg{width:17px;height:17px;display:block}
@@ -860,6 +971,7 @@ html[data-theme="light"] .mode-chip{background:rgba(12,14,20,.035)}
 <meta name="apple-mobile-web-app-title" content="Menhagy">
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="sp-in"><div class="sp-mark">M<span class="sp-dot"></span></div></div></div>
 
 <div class="app" id="app">
   <div class="stream-bar"><b></b></div>
@@ -916,17 +1028,22 @@ html[data-theme="light"] .mode-chip{background:rgba(12,14,20,.035)}
   <main class="thread" id="thread"></main>
 
   <div class="dock">
+    <div class="attachbar" id="attachBar" hidden></div>
     <form class="composer" id="composer">
-      <textarea id="input" rows="1" placeholder="Ask anything from the syllabus" enterkeyhint="send" aria-label="Your question"></textarea>
+      <button type="button" class="plus" id="plusBtn" aria-label="Add a photo or a PDF">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+      </button>
+      <textarea id="input" rows="1" placeholder="Ask about a lesson, or send a photo of a problem" enterkeyhint="send" aria-label="Your question"></textarea>
       <button type="button" class="mic" id="micBtn" aria-label="Speak your question">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
       </button>
       <button class="send" id="sendBtn" type="submit" aria-label="Send">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>
         </svg>
       </button>
     </form>
+    <input type="file" id="fileIn" accept="image/*,application/pdf" hidden>
   </div>
 </div>
 
@@ -1164,7 +1281,7 @@ const SELFTEST_Q = [
 const SUBJECTS = [
   {
     id: 'ar', label: 'Arabic', color: '#B99A5B',
-    placeholder: 'Ask about the lesson',
+    placeholder: 'Ask, or send a photo',
     starters: [
       'I\'rab every word in «العلمُ نورٌ»',
       'The difference between isti\'ara and kinaya, with an example from the book',
@@ -1202,7 +1319,7 @@ const SUBJECTS = [
   },
   {
     id: 'en', label: 'English', color: '#7C90AE',
-    placeholder: 'Ask about grammar',
+    placeholder: 'Ask, or send a photo',
     starters: [
       'Present perfect vs past simple, with one example each',
       'Choose: He ___ to school yesterday. Explain why',
@@ -1238,7 +1355,7 @@ const SUBJECTS = [
   },
   {
     id: 'math', label: 'Mathematics', color: '#8E7BC8',
-    placeholder: 'Type the question',
+    placeholder: 'Ask, or send a photo',
     starters: [
       'Differentiate y = (3x² + 1)⁵',
       'Statics: a uniform rod resting on two supports',
@@ -1280,7 +1397,7 @@ const SUBJECTS = [
   },
   {
     id: 'phy', label: 'Physics', color: '#5FA8A0',
-    placeholder: 'Paste the problem',
+    placeholder: 'Paste it, or send a photo',
     starters: [
       'A 2 kg body accelerates at 3 m/s². Find the net force',
       'Explain Faraday\'s law of induction',
@@ -1319,7 +1436,7 @@ const SUBJECTS = [
   },
   {
     id: 'chem', label: 'Chemistry', color: '#C08163',
-    placeholder: 'Paste the problem, or type the question',
+    placeholder: 'Paste it, or send a photo',
     starters: [
       'How many moles are in 18 g of water?',
       'Balance: Fe + O₂ → Fe₂O₃',
@@ -1358,7 +1475,7 @@ const SUBJECTS = [
 
 const PLANNER = {
   id: 'plan', label: 'Planner', color: '#7FA98E',
-  placeholder: 'I have four hours today',
+  placeholder: 'Tell me your day',
   starters: [
     'I have four hours today, what do I do?',
     'Make me a plan for this week',
@@ -1463,7 +1580,22 @@ const state = {
 
 const subById = id => (id === 'plan' ? PLANNER : (SUBJECTS.find(s => s.id === id) || SUBJECTS[0]));
 const sub = () => subById(state.active);
-const saveChats = () => writeJSON(LS_CHATS, state.chats);
+function stripAtt(chats){
+  const out = {};
+  for(const sid in chats){
+    const c = chats[sid] || {};
+    const copy = Object.assign({}, c);
+    if(Array.isArray(c.msgs)){
+      copy.msgs = c.msgs.map(m => {
+        if(!m || !m.att) return m;
+        return Object.assign({}, m, { att: { mime: m.att.mime, thumb: m.att.thumb || '', name: m.att.name || '', kind: m.att.kind || 'img', data: '' } });
+      });
+    }
+    out[sid] = copy;
+  }
+  return out;
+}
+const saveChats = () => writeJSON(LS_CHATS, stripAtt(state.chats));
 function newChatId(){ return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function chatTitle(msgs){
   const u = (msgs || []).find(m => m.role === 'user');
@@ -2392,7 +2524,16 @@ function messageNode(m){
     const b = document.createElement('div');
     b.className = 'bubble ar';
     b.dir = 'rtl';
-    b.textContent = m.text;
+    if(m.att && m.att.thumb){
+      const im = document.createElement('img');
+      im.className = 'msg-att';
+      im.src = m.att.thumb;
+      im.alt = 'Photo sent with this question';
+      b.appendChild(im);
+    }
+    const tx = document.createElement('span');
+    tx.textContent = m.text;
+    b.appendChild(tx);
     el.appendChild(b);
     return el;
   }
@@ -2463,6 +2604,24 @@ function messageNode(m){
   const tools = document.createElement('div');
   tools.className = 'msg-tools';
   tools.appendChild(copyBtn(m.text));
+  if(p && p.data && p.data.res){
+    const cb = document.createElement('button');
+    cb.type = 'button';
+    cb.className = 'tool';
+    cb.textContent = 'Copy result';
+    cb.addEventListener('click', async () => {
+      try{ await navigator.clipboard.writeText(String(p.data.res)); }
+      catch(e){
+        const ta = document.createElement('textarea');
+        ta.value = String(p.data.res); document.body.appendChild(ta); ta.select();
+        try{ document.execCommand('copy'); }catch(_){}
+        ta.remove();
+      }
+      cb.textContent = 'Copied';
+      setTimeout(() => { cb.textContent = 'Copy result'; }, 1400);
+    });
+    tools.appendChild(cb);
+  }
   if('speechSynthesis' in window) tools.appendChild(playBtn(m, p));
   el.appendChild(tools);
   return el;
@@ -2522,7 +2681,9 @@ function switchSubject(id){
 
 function grow(){
   inputEl.style.height = 'auto';
-  inputEl.style.height = Math.min(inputEl.scrollHeight, 140) + 'px';
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 132) + 'px';
+  const c = document.getElementById('composer');
+  if(c) c.classList.toggle('has-text', !!inputEl.value.trim());
 }
 
 function resetAt(){
@@ -2754,7 +2915,13 @@ async function ask(text, mode, sid, onDelta, onNote){
     + promptExtras(sid, mode);
 
   const hist = threadOf(sid).filter(m => m.role === 'user' || m.role === 'model').slice(-14);
-  const contents = hist.map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text }] }));
+  const contents = hist.map(m => {
+    const parts = [];
+    const data = attPayload(m.att);
+    if(data) parts.push({ inlineData: data });
+    parts.push({ text: m.text || '' });
+    return { role: m.role === 'user' ? 'user' : 'model', parts };
+  });
   if(!contents.length || contents[contents.length - 1].role !== 'user'){
     contents.push({ role: 'user', parts: [{ text }] });
   }
@@ -2913,7 +3080,7 @@ async function send(forced){
     return;
   }
   const text = inputEl.value.trim();
-  if(!text) return;
+  if(!text && !pending) return;
   if(exhausted()){
     const n = { role: 'note', text: 'You have used today\u2019s free questions. They come back at ' + (function(){ const t = new Date(state.exhausted); return String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0'); })() + ' your time. Nothing was sent.', ts: Date.now() };
     pushMsg(state.active, n);
@@ -2931,7 +3098,11 @@ async function send(forced){
   const sid = state.active;
   state.inflight = sid;
   let mode = forced || state.mode;
-  const msg = { role: 'user', text, mode, ts: Date.now() };
+  const said = text || attachPrompt(pending);
+  const msg = { role: 'user', text: said, mode, ts: Date.now() };
+  if(pending) msg.att = Object.assign({}, pending);
+  pending = null;
+  renderAttach();
   pushMsg(sid, msg);
   inputEl.value = '';
   grow();
@@ -2939,7 +3110,7 @@ async function send(forced){
   if(empty) empty.remove();
   threadEl.appendChild(messageNode(msg));
 
-  if(mode === 'review' && !hasWorking(text)){
+  if(mode === 'review' && !hasWorking(said)){
     mode = 'ask';
     state.mode = 'ask';
     syncMode();
@@ -3117,6 +3288,7 @@ function closeViews(){
     setTimeout(done, 320);
   });
   bumpThread();
+  headerWave();
 }
 
 function relDay(ts){
@@ -3413,6 +3585,20 @@ function setApply(){
   state.verify = !!SET.verifySci;
   if(typeof renderBrand === 'function') renderBrand();
 }
+function headerWave(){
+  const h = document.querySelector('.hdr');
+  if(!h || prefersReduced()) return;
+  if(h.classList.contains('waving')) return;
+  if(!h.querySelector('.wave')){
+    const w = document.createElement('span');
+    w.className = 'wave';
+    w.setAttribute('aria-hidden', 'true');
+    h.appendChild(w);
+  }
+  h.classList.add('waving');
+  setTimeout(() => h.classList.remove('waving'), 760);
+}
+
 function renderBrand(){
   const mk = document.querySelector('.mk');
   if(mk){
@@ -3527,6 +3713,7 @@ function thinkingCfg(){
 
 const SECTIONS = [
   { id:'account', group:'Account', label:'My account', icon:'user', controls:[
+    { t:'acct' },
     { t:'text', k:'name', label:'Your name', ph:'Youssef', desc:'Stored on this phone and used in your profile.' },
     { t:'select', k:'grade', label:'Grade', opts:[['1','First secondary'],['2','Second secondary'],['3','Third secondary']] },
     { t:'select', k:'track', label:'Track', opts:[['sci-math','Science · Maths'],['sci-bio','Science · Biology'],['lit','Literature']] },
@@ -3766,6 +3953,7 @@ function setControl(c){
   if(c.when && !c.when()) return null;
   if(c.t === 'info') return setInfo(c);
   if(c.t === 'sb') return setSbControl();
+  if(c.t === 'acct') return acctBlock();
   if(c.t === 'selftest') return setSelfTest();
   if(c.t === 'langmap') return setLangMap(c);
   if(c.t === 'voicemap') return setVoiceMap(c);
@@ -4526,6 +4714,281 @@ function resetAll(){
   openView('view-setup');
 }
 
+
+/* ================= account session ================= */
+const ACCT_KEY = 'menhagy.acct.v1';
+function acctGet(){
+  try{ const v = JSON.parse(localStorage.getItem(ACCT_KEY) || 'null'); return v && typeof v === 'object' ? v : null; }catch(e){ return null; }
+}
+function acctSet(v){
+  try{ if(v) localStorage.setItem(ACCT_KEY, JSON.stringify(v)); else localStorage.removeItem(ACCT_KEY); }catch(e){}
+}
+function acctName(){
+  const a = acctGet();
+  return (a && a.name) || (SET.call || '').trim() || (SET.name || '').trim() || '';
+}
+function acctInitial(){
+  const n = acctName() || (SET.initial || '').trim() || 'M';
+  return n.slice(0, 1).toUpperCase();
+}
+function acctWhen(ts){
+  if(!ts) return '';
+  const d = new Date(ts);
+  const mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+  return d.getDate() + ' ' + mo + ', ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function acctBackendReady(){
+  return !sbValid(SET.sbUrl, SET.sbKey);
+}
+/* Signs out on this phone. Conversations, profile, plans and settings are untouched. */
+function acctSignOut(){
+  const a = acctGet();
+  if(a && a.mode === 'supabase' && a.token && SET.sbUrl){
+    fetch(String(SET.sbUrl).replace(/\/+$/, '') + '/auth/v1/logout', {
+      method: 'POST',
+      headers: { apikey: SET.sbKey, Authorization: 'Bearer ' + a.token }
+    }).catch(() => {});
+  }
+  acctSet(null);
+  state.role = 'user';
+  setNav();
+  setOpen('account');
+}
+function acctSignIn(email, pass, done){
+  const base = String(SET.sbUrl || '').replace(/\/+$/, '');
+  fetch(base + '/auth/v1/token?grant_type=password', {
+    method: 'POST',
+    headers: { apikey: SET.sbKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password: pass })
+  }).then(async r => {
+    const t = await r.text();
+    let j = null; try{ j = JSON.parse(t); }catch(e){}
+    if(!r.ok || !j || !j.access_token) throw new Error((j && (j.error_description || j.msg || j.error)) || 'Sign in failed.');
+    const u = j.user || {};
+    acctSet({
+      mode: 'supabase', email: email, name: (u.user_metadata && u.user_metadata.full_name) || email.split('@')[0],
+      userId: u.id || '', token: j.access_token, refresh: j.refresh_token || '', since: Date.now()
+    });
+    if(/yousefmashaly2008@gmail\.com/i.test(email)) state.role = 'admin';
+    done(null);
+  }).catch(e => done(e));
+}
+function acctBlock(){
+  const wrap = document.createElement('div');
+  wrap.className = 'acct';
+  const a = acctGet();
+
+  function paint(){
+    const cur = acctGet();
+    wrap.innerHTML = '';
+    const top = document.createElement('div');
+    top.className = 'acct-top';
+    const av = document.createElement('div');
+    av.className = 'acct-av' + (cur ? '' : ' off');
+    av.textContent = cur ? acctInitial() : '·';
+    const id = document.createElement('div');
+    id.className = 'acct-id';
+    const nm = document.createElement('b');
+    const sub = document.createElement('span');
+    if(cur){
+      nm.textContent = acctName() || 'This phone';
+      sub.textContent = cur.mode === 'supabase' ? cur.email : 'This phone, not linked to an account';
+    }else{
+      nm.textContent = 'Signed out';
+      sub.textContent = 'Not linked to an account.';
+    }
+    id.appendChild(nm); id.appendChild(sub);
+    top.appendChild(av); top.appendChild(id);
+    wrap.appendChild(top);
+
+    if(cur){
+      const meta = document.createElement('p');
+      meta.className = 'acct-meta';
+      meta.textContent = 'Signed in ' + (acctWhen(cur.since) || 'today') + '.';
+      wrap.appendChild(meta);
+      const out = document.createElement('button');
+      out.type = 'button'; out.className = 'glass-btn'; out.textContent = 'Sign out';
+      out.addEventListener('click', askConfirm);
+      wrap.appendChild(out);
+      return;
+    }
+
+    const fine = document.createElement('p');
+    fine.className = 'acct-fine';
+    fine.textContent = 'Your conversations are on this phone and stay here.';
+    if(acctBackendReady()){
+      const form = document.createElement('form');
+      form.className = 'acct-form';
+      const em = document.createElement('input');
+      em.type = 'email'; em.placeholder = 'Email'; em.autocomplete = 'username'; em.required = true;
+      const pw = document.createElement('input');
+      pw.type = 'password'; pw.placeholder = 'Password'; pw.autocomplete = 'current-password'; pw.required = true;
+      const go = document.createElement('button');
+      go.className = 'glass-btn'; go.type = 'submit'; go.textContent = 'Sign in';
+      const msg = document.createElement('p');
+      msg.className = 'acct-fine';
+      form.appendChild(em); form.appendChild(pw); form.appendChild(go); form.appendChild(msg);
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        go.disabled = true; msg.textContent = 'Signing in.';
+        acctSignIn(em.value.trim(), pw.value, err => {
+          go.disabled = false;
+          if(err){ msg.textContent = err.message || 'Sign in failed. Check the email and password.'; return; }
+          paint();
+        });
+      });
+      wrap.appendChild(form);
+      wrap.appendChild(fine);
+    }else{
+      const use = document.createElement('button');
+      use.type = 'button'; use.className = 'glass-btn'; use.textContent = 'Use this phone';
+      use.addEventListener('click', () => {
+        acctSet({ mode: 'device', email: '', name: acctName(), userId: '', since: Date.now() });
+        paint();
+      });
+      wrap.appendChild(use);
+      wrap.appendChild(fine);
+    }
+  }
+
+  function askConfirm(){
+    const cur = acctGet();
+    wrap.innerHTML = '';
+    const q = document.createElement('p');
+    q.className = 'acct-q';
+    q.textContent = 'Signs out on this phone. Your conversations stay here.';
+    const row = document.createElement('div');
+    row.className = 'acct-row';
+    const no = document.createElement('button');
+    no.type = 'button'; no.className = 'glass-btn quiet'; no.textContent = 'Cancel';
+    no.addEventListener('click', paint);
+    const yes = document.createElement('button');
+    yes.type = 'button'; yes.className = 'glass-btn'; yes.textContent = 'Sign out';
+    yes.addEventListener('click', () => {
+      yes.disabled = true; yes.textContent = 'Signing out';
+      acctSignOut();
+    });
+    row.appendChild(no); row.appendChild(yes);
+    wrap.appendChild(q); wrap.appendChild(row);
+    no.focus();
+  }
+
+  paint();
+  return wrap;
+}
+
+
+/* ================= photo and PDF entry ================= */
+let pending = null;
+function readDataUrl(f){
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result));
+    r.onerror = () => rej(new Error('read failed'));
+    r.readAsDataURL(f);
+  });
+}
+function loadImg(src){
+  return new Promise((res, rej) => {
+    const i = new Image();
+    i.onload = () => res(i);
+    i.onerror = () => rej(new Error('not an image'));
+    i.src = src;
+  });
+}
+async function shrinkImg(dataUrl, max, q, thumbMax){
+  const img = await loadImg(dataUrl);
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  if(!w || !h) throw new Error('empty image');
+  const sc = Math.min(1, max / Math.max(w, h));
+  const cw = Math.max(1, Math.round(w * sc)), ch = Math.max(1, Math.round(h * sc));
+  const c = document.createElement('canvas');
+  c.width = cw; c.height = ch;
+  c.getContext('2d').drawImage(img, 0, 0, cw, ch);
+  const full = c.toDataURL('image/jpeg', q);
+  const ts = Math.min(1, thumbMax / Math.max(cw, ch));
+  const t = document.createElement('canvas');
+  t.width = Math.max(1, Math.round(cw * ts));
+  t.height = Math.max(1, Math.round(ch * ts));
+  t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+  return { data: full.split(',')[1], thumb: t.toDataURL('image/jpeg', 0.6) };
+}
+function attPayload(att){
+  if(!att) return null;
+  if(att.data && att.mime) return { mimeType: att.mime, data: att.data };
+  if(att.thumb && /^data:image\//.test(att.thumb)) return { mimeType: 'image/jpeg', data: att.thumb.split(',')[1] };
+  return null;
+}
+function attachPrompt(a){
+  const en = answerLang(state.active) === 'en';
+  const pdf = a && a.kind === 'pdf';
+  if(pdf) return en ? 'Read this PDF and pull out what matters for the exam.' : 'اقرا الـ PDF ده وطلّع منه اللي يهمني في الامتحان.';
+  return en ? 'Solve the problem in this photo.' : 'حل المسألة اللي في الصورة.';
+}
+function renderAttach(){
+  const bar = document.getElementById('attachBar');
+  if(!bar) return;
+  bar.innerHTML = '';
+  if(!pending){ bar.hidden = true; return; }
+  bar.hidden = false;
+  const chip = document.createElement('div');
+  chip.className = 'attach-chip';
+  if(pending.kind === 'img' && pending.thumb){
+    const im = document.createElement('img');
+    im.src = pending.thumb;
+    im.alt = '';
+    chip.appendChild(im);
+  }else{
+    const d = document.createElement('div');
+    d.className = 'pdf';
+    d.textContent = 'PDF';
+    chip.appendChild(d);
+  }
+  const b = document.createElement('b');
+  b.textContent = pending.name || (pending.kind === 'pdf' ? 'PDF' : 'Photo');
+  chip.appendChild(b);
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'attach-x';
+  x.setAttribute('aria-label', 'Remove');
+  x.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>';
+  x.addEventListener('click', () => { pending = null; renderAttach(); inputEl.focus(); });
+  chip.appendChild(x);
+  bar.appendChild(chip);
+}
+(function attachBoot(){
+  const plus = document.getElementById('plusBtn');
+  const fin = document.getElementById('fileIn');
+  if(!plus || !fin) return;
+  plus.addEventListener('click', () => { fin.value = ''; fin.click(); });
+  fin.addEventListener('change', async () => {
+    const f = fin.files && fin.files[0];
+    if(!f) return;
+    if(f.size > 8 * 1024 * 1024){
+      micNote('That file is ' + (f.size / 1048576).toFixed(1) + ' MB. The limit is 8 MB. Send a smaller photo or a shorter PDF.');
+      return;
+    }
+    const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+    if(!isPdf && !/^image\//.test(f.type)){
+      micNote('Send a photo or a PDF.');
+      return;
+    }
+    try{
+      const url = await readDataUrl(f);
+      if(isPdf){
+        pending = { mime: 'application/pdf', data: String(url).split(',')[1], thumb: '', name: f.name, kind: 'pdf' };
+      }else{
+        const r = await shrinkImg(url, 1400, 0.82, 320);
+        pending = { mime: 'image/jpeg', data: r.data, thumb: r.thumb, name: f.name, kind: 'img' };
+      }
+      renderAttach();
+      inputEl.focus();
+    }catch(e){
+      micNote('That file could not be read on this phone. Try another.');
+    }
+  });
+})();
+
 /* settings boot + keyboard shortcuts */
 setInit();
 if(SET.defaultMode){ state.mode = SET.defaultMode; syncMode(); }
@@ -4556,11 +5019,67 @@ if(window.visualViewport){
   fix();
 }
 
+
+/* ================= splash ================= */
+(function splashBoot(){
+  const el = document.getElementById('splash');
+  if(!el) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let seen = false;
+  try{ seen = sessionStorage.getItem('menhagy.splash.v1') === '1'; }catch(e){}
+  if(reduced || seen){ el.remove(); return; }
+  try{ sessionStorage.setItem('menhagy.splash.v1', '1'); }catch(e){}
+  const mark = el.querySelector('.sp-mark');
+  /* the dot is the only colour on the screen: his accent, and the reference blue while the accent is still the neutral default */
+  try{
+    const acc = String((typeof SET !== 'undefined' && SET && SET.accent) || '').toLowerCase();
+    if(!acc || acc === '#8a93a5'){
+      const d = el.querySelector('.sp-dot');
+      if(d) d.style.background = '#4C8DFF';
+      if(d) d.style.boxShadow = '0 0 12px rgba(76,141,255,.55)';
+    }
+  }catch(e){}
+  const t0 = performance.now();
+  const MIN = 700;
+  let done = false;
+  function exit(){
+    if(done) return;
+    done = true;
+    const target = document.querySelector('.mk');
+    let dx = 0, dy = 0, sc = 0.24;
+    if(target){
+      const a = mark.getBoundingClientRect(), b = target.getBoundingClientRect();
+      if(a.width > 0 && b.width > 0){
+        sc = b.width / a.width;
+        dx = b.left - a.left;
+        dy = b.top - a.top;
+      }
+    }
+    const anim = mark.animate([
+      { transform: 'translate(0px,0px) scale(1)', opacity: 1 },
+      { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ')', opacity: 0 }
+    ], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+    window.__splashAnim = anim;
+    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, delay: 60, easing: 'ease-out', fill: 'forwards' });
+    setTimeout(() => { try{ headerWave(); }catch(e){} }, 150);
+    anim.onfinish = () => { if(el.parentNode) el.remove(); };
+    setTimeout(() => { if(el.parentNode) el.remove(); }, 1600);
+  }
+  function ready(){
+    const wait = Math.max(0, MIN - (performance.now() - t0));
+    setTimeout(exit, wait);
+  }
+  if(document.readyState === 'complete') ready();
+  else window.addEventListener('load', ready, { once: true });
+  setTimeout(() => { if(!done) exit(); }, 2600);
+})();
+
 /* ================= boot ================= */
 state.exhausted = Number(localStorage.getItem('menhagy.exhausted.v1') || 0) || 0;
 renderTabs();
 syncMode();
 showExhaust();
+setTimeout(headerWave, 60);
 syncTranslate();
 syncStrong();
 renderThread();
