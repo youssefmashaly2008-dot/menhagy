@@ -4169,7 +4169,7 @@ const SET_DEF = {
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
   admBall: null,
   depth: 'normal', defaultMode: 'ask', verifySci: false, given: true, strongModel: 'gemini-flash-latest', lang: 'ar', eq: 'typeset',
-  sbUrl: 'https://qfyoyozvxpnydkbrsqw.supabase.co', sbKey: '',
+  sbUrl: 'https://qfyayotzvxpnyldbrsqw.supabase.co', sbKey: 'sb_publishable_KdAaI-C6z_SiY_DVsFDQqQ_p0mhWfrb',
   followSubject: true, langOverride: 'ar', langBy: { ar:'ar', en:'en', math:'ar', phy:'ar', chem:'ar' },
   voiceBy: { ar:'', en:'' },
   voiceURI: '', rate: 1, autoPlay: false,
@@ -4197,6 +4197,10 @@ function setLoad(){
   for(const k in SET_DEF){
     if(raw[k] !== undefined && typeof raw[k] === typeof SET_DEF[k]) s[k] = raw[k];
   }
+  /* The build ships with the project URL and publishable key baked in. An empty
+     value saved by an older build must not blank them out. */
+  if(!s.sbUrl && SET_DEF.sbUrl) s.sbUrl = SET_DEF.sbUrl;
+  if(!s.sbKey && SET_DEF.sbKey) s.sbKey = SET_DEF.sbKey;
   if(raw.verify === undefined && localStorage.getItem('menhagy.verify.v1') === '0') s.verifySci = false;
   if(raw.thinkingBudget !== undefined) s.thinking = Number(raw.thinkingBudget) || 0;
   if(raw.followSubject === undefined){
