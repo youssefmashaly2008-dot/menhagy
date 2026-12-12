@@ -1285,6 +1285,10 @@ a{transition:color .16s var(--ease),opacity .16s var(--ease)}
 @keyframes ig-dot{0%{opacity:0;transform:translateY(-26px)}38%{opacity:1;transform:translateY(0)}46%{transform:translateY(-5px)}58%{transform:translateY(0)}100%{opacity:0;transform:translateY(0)}}
 @keyframes ig-ring{0%,40%{opacity:0;transform:scale(.5)}48%{opacity:.7}100%{opacity:0;transform:scale(2.6)}}
 @media (prefers-reduced-motion: reduce){#introGlass{display:none!important}}
+.set-row2.dob-row{display:block}
+.set-row2.dob-row .set-lbl{margin-bottom:8px}
+.set-row2.dob-row .set-ctl{width:100%;max-width:none}
+.set-row2.dob-row .set-ctl input[type=date]{width:100%;max-width:none;box-sizing:border-box}
 .auth-seg{position:relative;display:flex;gap:4px;padding:4px;border-radius:12px;border:1px solid var(--line);background:rgba(var(--tint),.04)}
 .auth-seg .seg-pill{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:9px;pointer-events:none;z-index:0;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 20px -12px rgba(0,0,0,.95);-webkit-backdrop-filter:blur(10px) saturate(1.25);backdrop-filter:blur(10px) saturate(1.25);transition:transform .34s cubic-bezier(.3,.9,.2,1),width .34s cubic-bezier(.3,.9,.2,1)}
 .auth-seg .auth-seg-b{position:relative;z-index:1}
@@ -4607,7 +4611,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'd83baa';
+const BUILD_ID = 'a3bef8';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -6684,7 +6688,7 @@ function capsBlock(){
 /* the birth date, read from the profile and correctable there */
 function birthBlock(){
   const row = document.createElement('div');
-  row.className = 'set-row2';
+  row.className = 'set-row2 dob-row';
   const lbl = document.createElement('div');
   lbl.className = 'set-lbl';
   const b = document.createElement('b'); b.textContent = T('Your date of birth');
@@ -6725,6 +6729,11 @@ function birthBlock(){
           ? T('The server has no place for the date of birth yet. The site owner has to add the column once, then this saves.')
           : T('Could not save it yet.');
       }).catch(() => { note.textContent = T('Could not reach the server.'); });
+    });
+    /* Android's picker fires input as he moves through it: save the moment a
+       full date is chosen, so there is no button to press */
+    inp.addEventListener('input', () => {
+      if(String(inp.value || '').length === 10) inp.dispatchEvent(new Event('change'));
     });
   }
   return row;
@@ -8603,6 +8612,13 @@ function syncAuthGate(){
 
 function acctStore(j, email, fallbackName){
   const u = j.user || {};
+  /* a username belongs to one account: when a different account signs in on this
+     phone, the old one must not stay on screen */
+  try{
+    const prev = acctGet() || {};
+    const nextId = u.id || '';
+    if(prev.userId && nextId && prev.userId !== nextId){ SET.username = ''; setSave(); }
+  }catch(e){}
   acctSet({
     mode: 'supabase', email: email,
     name: (u.user_metadata && u.user_metadata.full_name) || fallbackName || email.split('@')[0],
@@ -9382,6 +9398,7 @@ function authPanel(onChange){
           acctStore(j, email);
           setProfilePending(!hasName);
           if(hasName && nm){ SET.username = nm; setSave(); }
+          else if(!hasName){ SET.username = ''; setSave(); }
           try{ syncAuthGate(); }catch(e){}
           try{ if(profilePending() && typeof openAuth === 'function') openAuth(); }catch(e){}
           if(onChange) onChange();
