@@ -4611,7 +4611,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'a3bef8';
+const BUILD_ID = '1083a8';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -4692,7 +4692,13 @@ function setSet(k, v){
   if(k === 'grade' || k === 'branch' || k === 'sciTab' || k === 'botSci' || k === 'botBio' || k === 'botLit'){ renderTabs(); renderThread(); }
   if(k === 'frAnswer'){ renderThread(); }
   if(k === 'lang2'){ renderTabs(); renderLang2Bar(); renderThread(); }
-  if(k === 'lang'){ try{ localStorage.setItem('menhagy.langChosen.v1', '1'); }catch(e){} relang(); renderTabs(); renderThread(); if(document.getElementById('view-settings').classList.contains('on')) setOpen(document.getElementById('view-settings').dataset.sec || 'study'); }
+  if(k === 'lang'){
+    try{ localStorage.setItem('menhagy.langChosen.v1', '1'); }catch(e){}
+    relang(); renderTabs(); renderThread();
+    try{ localiseStatics(); }catch(e){}
+    try{ setNav(document.getElementById('setSearch') ? (document.getElementById('setSearch').value || '') : ''); }catch(e){}
+    if(document.getElementById('view-settings').classList.contains('on')) setOpen(document.getElementById('view-settings').dataset.sec || 'study');
+  }
   if(k === 'initial') renderBrand();
   if(k === 'remind' || k === 'remindMin' || k === 'nudge' || k === 'nudgeAt' || k === 'quietOn' || k === 'quietFrom' || k === 'quietTo') armReminders();
   if(k === 'voiceURI' || k === 'rate' || k === 'autoPlay') loadVoices();
@@ -5497,6 +5503,15 @@ const DICT_V46 = {
     'Open My account': 'افتح حسابي',
     'Your date of birth': 'تاريخ ميلادك',
     'The server has no place for the date of birth yet. The site owner has to add the column once, then this saves.': 'السيرفر لسه مفيهوش خانة لتاريخ الميلاد. صاحب الموقع لازم يضيف العمود مرة واحدة، وبعدها ده هيتحفظ.',
+    'Second foreign language': 'اللغة التانية',
+    'Which second language he studies. The tab and its bot follow this choice, and it is remembered on this phone.': 'إنت بتاخد أنهي لغة تانية. التاب والبوت بتاعه بيتبعوا الاختيار ده، وبيتحفظ على التليفون.',
+    'Second foreign language answers': 'إجابات اللغة التانية',
+    'Arabic explanation, term named in that language': 'شرح بالعربي والمصطلح بلغة المادة',
+    'Answered in that language': 'الإجابة بلغة المادة',
+    'What the second foreign language tab answers in. Arabic explanation is the default.': 'التاب بيرد إزاي. الشرح بالعربي هو الافتراضي.',
+    'Nothing matches that.': 'مفيش حاجة مطابقة.',
+    'The tier check is not live until sign-in works. Until then everything here is shown to anyone using this phone.': 'التحقق من الباقة مش شغال غير لما الدخول يشتغل. لحد ساعتها كل حاجة هنا ظاهرة لأي حد بيستخدم التليفون ده.',
+    'Enter': 'دخول',
     'Password': 'كلمة السر',
     'Change it here. Your current password is asked first, and nothing changes if it is wrong.': 'غيّرها من هنا. بنسألك على كلمة السر الحالية الأول، ولو غلط مش هيتغير حاجة.',
     'Sign in first, then you can change the password here.': 'سجّل دخول الأول، وبعدها تقدر تغيّر كلمة السر من هنا.',
@@ -5738,6 +5753,18 @@ function applyI18n(root){
   }
   if(root.nodeType === 3) trText(root);
   else if(root.nodeType === 1){ for(const a of I18N_ATTR_NAMES) trAttr(root, a); }
+}
+function localiseStatics(){
+  try{
+    const q = document.getElementById('setSearch');
+    if(q){ q.placeholder = T('Search settings'); q.setAttribute('aria-label', T('Search settings')); }
+    const t = document.getElementById('setTitle');
+    if(t) t.textContent = T('Settings');
+    const back = document.querySelector('#view-settings [data-back]');
+    if(back) back.setAttribute('aria-label', T('Back to the app'));
+    const close = document.querySelector('#view-settings [data-close]');
+    if(close) close.setAttribute('aria-label', T('Close settings'));
+  }catch(e){}
 }
 function relang(){
   for(const node of I18N_NODES.slice()){
@@ -6110,7 +6137,7 @@ function setNav(filter){
         /* stated, not hidden: the tier check needs a signed-in session to mean anything */
         const note = document.createElement('p');
         note.className = 'set-group-note';
-        note.textContent = 'The tier check is not live until sign-in works. Until then everything here is shown to anyone using this phone.';
+        note.textContent = T('The tier check is not live until sign-in works. Until then everything here is shown to anyone using this phone.');
         box.appendChild(note);
       }
     }
@@ -6118,7 +6145,7 @@ function setNav(filter){
     b.type = 'button';
     b.className = 'set-item';
     b.dataset.sec = sec.id;
-    b.innerHTML = ico(sec.icon) + '<span>' + sec.label + '</span>';
+    b.innerHTML = ico(sec.icon) + '<span>' + esc(T(sec.label)) + '</span>';
     b.addEventListener('click', () => setOpen(sec.id));
     box.appendChild(b);
     shown++;
@@ -6126,7 +6153,7 @@ function setNav(filter){
   if(!shown){
     const p = document.createElement('p');
     p.className = 'micro';
-    p.textContent = 'Nothing matches that.';
+    p.textContent = T('Nothing matches that.');
     box.appendChild(p);
   }
 }
@@ -9544,14 +9571,17 @@ function acctBlock(standalone){
         AUTH_NOTE = '';
         wrap.appendChild(n);
       }
-      /* the date of birth lives on the screen that asks him to add it */
-      try{ wrap.appendChild(birthBlock()); }catch(e){}
-      const toAcct = document.createElement('button');
-      toAcct.type = 'button';
-      toAcct.className = 'acct-swap';
-      toAcct.textContent = T('Open My account');
-      toAcct.addEventListener('click', () => { try{ openSettings(); setOpen('account'); }catch(e){} });
-      wrap.appendChild(toAcct);
+      /* the panel is also embedded inside My account, which has its own date row:
+         only the standalone panel carries one */
+      if(standalone){
+        try{ wrap.appendChild(birthBlock()); }catch(e){}
+        const toAcct = document.createElement('button');
+        toAcct.type = 'button';
+        toAcct.className = 'acct-swap';
+        toAcct.textContent = T('Open My account');
+        toAcct.addEventListener('click', () => { try{ openSettings(); setOpen('account'); }catch(e){} });
+        wrap.appendChild(toAcct);
+      }
       const out = document.createElement('button');
       out.type = 'button'; out.className = 'glass-btn'; out.textContent = T('Sign out');
       out.addEventListener('click', askConfirm);
@@ -9830,6 +9860,7 @@ function openAuth(){
 
 /* settings boot + keyboard shortcuts */
 setInit();
+try{ localiseStatics(); }catch(e){}
 /* a provider sign-in lands here with the session in the URL */
 try{ authFromUrl(); }catch(e){ console.error('auth return: ' + (e && e.message)); }
 try{ syncAuthGate(); }catch(e){ console.error('gate: ' + (e && e.message)); }
