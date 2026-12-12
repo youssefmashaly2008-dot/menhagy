@@ -30,6 +30,7 @@
   --ease:cubic-bezier(.22,.61,.36,1);
   /* design scales: one system for spacing, radius, type and motion */
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s7:32px; --s8:40px;
+  --dur-1:150ms; --dur-2:220ms; --press:.975;
   --r-ctl:12px; --r-card:16px; --r-sheet:24px; --r-surface:26px;
   --t1:10px; --t2:11px; --t3:12px; --t4:13px; --t5:14px; --t6:15px; --t7:16px; --t8:20px; --t9:26px;
   --m-press:120ms; --m-state:180ms; --m-sheet:260ms; --m-travel:320ms;
@@ -320,13 +321,43 @@ html[dir="rtl"] .tabs{
 
 .sheet-wrap{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center;padding-bottom:var(--kb,0px)}
 .sheet-wrap[hidden]{display:none}
-.sheet-scrim{position:absolute;inset:0;background:var(--scrim);animation:fade .18s var(--ease) both}
+.sheet-scrim{position:absolute;inset:0;background:var(--scrim)}
+/* v67: the + sheet's dim is driven frame by frame with the sheet, so it can never
+   arrive before it. Every other sheet keeps the plain scrim. */
+#plusSheet .sheet-scrim{opacity:0}
 .sheet-plus{padding-top:4px}
 .plus-row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 10px;border:0;border-radius:14px;background:transparent;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
 .plus-row:active{background:color-mix(in srgb, var(--accent) 14%, transparent)}
+/* v69: the disc is a lens, the glyph a layer above it. Three depths: sheet, lens, icon.
+   Every edge is the ink or the background at alpha, so the relief holds on a near-black
+   and on a near-white page without a single fixed white or black. */
 .plus-row .pr-ico{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;
-  border:1px solid var(--line-2);background:color-mix(in srgb, var(--surface) 80%, var(--bg));color:var(--ink)}
-.plus-row .pr-ico svg{width:19px;height:19px}
+  position:relative;overflow:hidden;
+  border:1px solid var(--line-2);
+  background:
+    radial-gradient(130% 90% at 50% 0%, color-mix(in srgb, var(--ink) 8%, transparent) 0%, transparent 58%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--surface) 86%, var(--ink)) 0%,
+      color-mix(in srgb, var(--surface) 97%, var(--bg)) 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--ink) 17%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--bg) 60%, transparent),
+    inset 0 7px 10px -7px color-mix(in srgb, var(--ink) 12%, transparent),
+    inset 0 -7px 11px -7px color-mix(in srgb, var(--bg) 50%, transparent);
+  color:var(--ink)}
+.plus-row .pr-ico::after{
+  content:"";position:absolute;left:-16%;right:-16%;top:-8%;height:60%;pointer-events:none;
+  border-radius:50% 50% 44% 44%/62% 62% 38% 38%;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--ink) 13%, transparent), transparent 76%);
+  transform:skewY(-9deg);opacity:.85}
+.plus-row .pr-ico svg{position:relative;z-index:1;width:20px;height:20px;display:block;transform:translateY(.15px);
+  filter:
+    drop-shadow(0 -1px 0 color-mix(in srgb, var(--ink) 30%, transparent))
+    drop-shadow(0 1px .5px color-mix(in srgb, var(--bg) 62%, transparent))}
+html[data-palette="light"] .plus-row .pr-ico svg{
+  filter:
+    drop-shadow(0 -1px 0 color-mix(in srgb, var(--surface) 92%, transparent))
+    drop-shadow(0 1px .5px color-mix(in srgb, var(--ink) 30%, transparent))}
 .plus-row .pr-t{font-size:15px;color:var(--ink)}
 .plus-row.on{background:color-mix(in srgb, var(--accent) 18%, transparent)}
 .plus-row.on .pr-ico{border-color:var(--accent);color:var(--accent)}
@@ -362,16 +393,36 @@ html[dir="rtl"] .tabs{
    alpha, so a light preset gets a light frost and a dark preset a dark one. The other
    sheets stay solid, which is what the colour picker lives inside. */
 .sheet-plus{
-  background:color-mix(in srgb, var(--surface) 62%, transparent);
+  /* v70: the slab. A soft arc of light across the top, the same translucent fill, then
+     the edges: bright hairline on top, a thin inner ring all the way round, a deeper
+     shade at the bottom so the panel has thickness. The blur is untouched. */
+  background:
+    radial-gradient(120% 62% at 50% -8%, color-mix(in srgb, var(--ink) 9%, transparent) 0%, transparent 72%),
+    color-mix(in srgb, var(--surface) 62%, transparent);
   border:1px solid var(--line-2);border-bottom:0;
   border-radius:30px 30px 0 0;
   -webkit-backdrop-filter:blur(22px) saturate(150%) brightness(1.12);
   backdrop-filter:blur(22px) saturate(150%) brightness(1.12);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--ink) 15%, transparent),
-    inset 0 0 30px color-mix(in srgb, var(--ink) 6%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--ink) 22%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--ink) 7%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, var(--bg) 55%, transparent),
+    inset 0 -16px 26px -20px color-mix(in srgb, var(--bg) 45%, transparent),
     var(--lift);
-  animation:sheetUpGlass 200ms cubic-bezier(.22,.61,.36,1) both;
+  touch-action:none;
+  will-change:transform;
+}
+/* the specular highlight that crosses the top edge once as the sheet settles: a moving
+   gradient on a 2px line, nothing else. No filters, no displacement, no SVG. */
+.sheen{
+  position:absolute;top:0;left:0;right:0;height:2px;border-radius:2px;pointer-events:none;
+  background:linear-gradient(90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--ink) 30%, transparent) 38%,
+    color-mix(in srgb, var(--ink) 72%, transparent) 50%,
+    color-mix(in srgb, var(--ink) 30%, transparent) 62%,
+    transparent 100%);
+  opacity:0;transform:translateX(-60%);
 }
 html.no-glass .sheet-plus{
   background:var(--surface);
@@ -392,6 +443,29 @@ html.no-glass .sheet-plus{
 .so-t{display:block;font-size:var(--t5);font-weight:600;margin-bottom:3px}
 .so-d{display:block;font-size:var(--t3);line-height:1.5;color:var(--muted)}
 @media (prefers-reduced-motion:reduce){.sheet,.sheet-scrim,.sheet>*{animation:none}}
+
+/* v68: one press language and one motion rhythm for the whole app. Press states change
+   colour and scale only, never geometry, so nothing shifts and nothing flickers with the
+   glass on. */
+html{-webkit-tap-highlight-color:transparent}
+.tab,.plus-row,.glass-btn,.btn,.sheet-opt,.qsw,.pick-btn,.tool,.sw,.pal-card,.pal-sw,
+.icon-btn,.set-row,.tab2,.l2,.plus,.mic,.send,.starter,.seg button,.auth-seg-b{
+  transition:transform 120ms var(--ease), background-color var(--dur-1) var(--ease),
+             border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease), opacity var(--dur-1) var(--ease);
+}
+.tab:active,.plus-row:active,.glass-btn:active,.btn:active,.sheet-opt:active,.tool:active,
+.sw:active,.pal-card:active,.pal-sw:active,.icon-btn:active,.l2:active,.starter:active{
+  transform:scale(var(--press));
+}
+/* the message he just sent rises a little instead of popping, and the box he typed in
+   collapses at the same speed */
+@keyframes msgIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+.msg.enter{animation:msgIn 180ms var(--ease) both}
+.composer textarea{transition:height 160ms var(--ease)}
+@media (prefers-reduced-motion:reduce){
+  .msg.enter{animation:none}
+  .composer textarea{transition:none}
+}
 
 /* ---------- chat ---------- */
 .thread{
@@ -439,15 +513,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .starter span{flex:1;text-align:left}
 .starter svg{width:14px;height:14px;flex:none;margin-top:4px;opacity:.5}
 
-.msg{display:flex;flex-direction:column;gap:8px}
+.msg{display:flex;flex-direction:column;gap:10px}
 .msg-user{align-items:flex-end}
 .msg-user .bubble{
   max-width:88%;
-  padding:12px 16px;
+  padding:13px 17px;
   border-radius:14px;
   background:var(--surface-2);
   border:1px solid var(--line);
-  font-size:var(--t6);line-height:1.75;
+  font-size:var(--t6);line-height:1.8;
   text-align:right;
   white-space:pre-wrap;word-break:break-word;
 }
@@ -539,15 +613,16 @@ body.busy .stream-bar{opacity:.9}
 /* worked solution */
 .solution{
   border:1px solid var(--line);
+  margin-block:2px;
   border-inline-start:2px solid var(--sc,var(--line-2));
   border-start-start-radius:0;border-end-start-radius:0;
   border-start-end-radius:var(--r-sm);border-end-end-radius:var(--r-sm);
-  padding:12px 16px;
+  padding:14px 17px;
   background:linear-gradient(180deg,rgba(var(--tint),.028),rgba(var(--tint),.012));
 }
 .sol-head{
   display:flex;align-items:baseline;gap:8px;
-  padding-bottom:8px;margin-bottom:2px;
+  padding-bottom:9px;margin-bottom:3px;
   border-bottom:1px solid var(--line);
 }
 .sol-head .k{font-size:var(--t1);letter-spacing:.11em;text-transform:uppercase;color:var(--faint);font-weight:600;flex:none}
@@ -555,10 +630,10 @@ body.busy .stream-bar{opacity:.9}
 .sol-given{display:flex;gap:8px;align-items:baseline;padding:8px 0 0}
 .sol-given .k{font-size:var(--t1);letter-spacing:.11em;text-transform:uppercase;color:var(--faint);font-weight:600;flex:none}
 .sol-given .v{flex:1;min-width:0;font-size:12.5px;color:var(--muted);text-align:right;unicode-bidi:plaintext;line-height:1.55}
-.sol-row{display:flex;flex-direction:column;gap:4px;padding:9px 0}
+.sol-row{display:flex;flex-direction:column;gap:5px;padding:11px 0}
 .sol-row + .sol-row{border-top:1px solid rgba(var(--tint),.045)}
 .sol-k{font-size:var(--t1);letter-spacing:.11em;text-transform:uppercase;color:var(--faint);font-weight:600}
-.sol-v{font-size:14.5px;line-height:1.7;color:var(--ink);word-break:break-word;unicode-bidi:plaintext;text-align:start}
+.sol-v{font-size:14.5px;line-height:1.8;color:var(--ink);word-break:break-word;unicode-bidi:plaintext;text-align:start}
 .sol-v.formula{font-family:var(--mono);font-size:var(--t5);letter-spacing:-.01em}
 .sol-res{
   margin-top:4px;padding:12px 12px;
@@ -633,7 +708,10 @@ body.busy .stream-bar{opacity:.9}
 }
 .sys-note .note-tx{display:block}
 .sys-note .note-btn{margin-top:10px}
-.typing{display:flex;gap:4px;align-items:center;height:18px}
+.typing{display:flex;gap:5px;align-items:center;height:18px}
+.typing-wrap{display:flex;align-items:center;gap:10px;padding:12px 15px;border-radius:12px;
+  border:1px solid var(--line);background:rgba(var(--tint),.022);width:max-content}
+.typing-wrap .tw-label{font-size:12px;color:var(--muted)}
 .typing i{width:5px;height:5px;border-radius:50%;background:var(--muted);animation:blink 1.2s infinite}
 .typing i:nth-child(2){animation-delay:.15s}
 .typing i:nth-child(3){animation-delay:.3s}
@@ -1175,7 +1253,7 @@ html[data-notrans="1"] .switch, html[data-notrans="1"] .switch::after{backdrop-f
   .set-pane-back{display:none}
 }
 /* live settings hooks */
-.thread{gap:calc(26px * var(--den,1))}
+.thread{gap:calc(30px * var(--den,1))}
 .prose,.msg-user .bubble{font-size:calc(15px * var(--ts,1) * var(--cf,1))}
 .sol-v{font-size:calc(14.5px * var(--ts,1) * var(--cf,1))}
 .sol-res .sol-v{font-size:calc(16.5px * var(--ts,1) * var(--cf,1))}
@@ -1379,7 +1457,7 @@ html.locked .view-body{padding-top:8px}
 .set-item{border-radius:12px}
 .set-item.on{box-shadow:inset 0 0 0 1px rgba(var(--tint),.08)}
 .set-group{letter-spacing:.04em}
-.prose{line-height:1.85}
+.prose{line-height:1.95}
 .msg-user .bubble{box-shadow:var(--shadow-1)}
 .tabs{padding-bottom:2px}
 .tool{padding:0 10px;border-radius:9px}
@@ -1443,21 +1521,29 @@ html.locked .view-body{padding-top:8px}
   <div class="sheet-wrap" id="plusSheet" hidden>
     <div class="sheet-scrim" data-close="1"></div>
     <div class="sheet sheet-plus" role="dialog" aria-modal="true" aria-label="Add">
+      <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;width:0;height:0;overflow:hidden">
+        <defs>
+          <linearGradient id="prGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="currentColor" stop-opacity="1"/>
+            <stop offset="1" stop-color="currentColor" stop-opacity=".6"/>
+          </linearGradient>
+        </defs>
+      </svg>
       <div class="sheet-grip" aria-hidden="true"></div>
       <button class="plus-row" type="button" data-add="camera">
-        <span class="pr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h3l1.5-2h7L17 8.5h3v9H4z"/><circle cx="12" cy="13" r="3.2"/></svg></span>
+        <span class="pr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="url(#prGrad)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.6h5l1.7 2.2h4.1a1.2 1.2 0 0 1 1.2 1.2v9.2a1.2 1.2 0 0 1-1.2 1.2H3.7a1.2 1.2 0 0 1-1.2-1.2V9a1.2 1.2 0 0 1 1.2-1.2h4.1z"/><circle cx="12" cy="13.4" r="3.5"/></svg></span>
         <span class="pr-t">Camera</span>
       </button>
       <button class="plus-row" type="button" data-add="photos">
-        <span class="pr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17l5-5 3.5 3.5 2.5-2.5 4 4"/></svg></span>
+        <span class="pr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="url(#prGrad)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.4" y="4.6" width="17.2" height="14.8" rx="2.6"/><circle cx="9" cy="10.2" r="1.7"/><path d="M4.6 17.8l4.6-4.4 3.1 3 2.6-2.4 4.5 4.2"/></svg></span>
         <span class="pr-t">Photos</span>
       </button>
       <button class="plus-row" type="button" data-add="files">
-        <span class="pr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h6l5 5v12h-11z"/><path d="M12.5 3.5v5h5"/></svg></span>
+        <span class="pr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="url(#prGrad)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M6.6 3.6h6.9l4.9 4.8v11.1a1.3 1.3 0 0 1-1.3 1.3H6.6a1.3 1.3 0 0 1-1.3-1.3V4.9a1.3 1.3 0 0 1 1.3-1.3z"/><path d="M13.4 3.7v4.7h4.8"/></svg></span>
         <span class="pr-t">Files</span>
       </button>
       <button class="plus-row" type="button" data-add="think">
-        <span class="pr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a5 5 0 0 1 3 9v2h-6v-2a5 5 0 0 1 3-9z"/><path d="M10 18h4"/><path d="M10.5 21h3"/></svg></span>
+        <span class="pr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="url(#prGrad)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2a6 6 0 0 0-3.6 10.9c.6.5 1 1.2 1 2v.5h5.2v-.5c0-.8.4-1.5 1-2A6 6 0 0 0 12 3.2z"/><path d="M9.7 19.2h4.6"/><path d="M10.5 21.4h3"/></svg></span>
         <span class="pr-t">Think harder</span>
       </button>
     </div>
@@ -4833,7 +4919,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '93e4ea';
+const BUILD_ID = '8278ac';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -6455,12 +6541,25 @@ function readableOn(fg, bg, min){
   for(let i = 0; i < 24 && contrastRatio(out, bg) < min; i++) out = mixHex(out, toward, 0.14);
   return out;
 }
+/* v66: one ink has to be readable on the page and on the cards at the same time.
+   Nudging it against one and then the other can land between them and fail both by a
+   hair, which is what happens when he picks a light background under a dark surface.
+   So try white, black and his own ink, keep the one whose weaker contrast is highest,
+   then push toward the better end until both clear the floor. */
+function inkFor(p){
+  const worst = (c) => Math.min(contrastRatio(c, p.bg), contrastRatio(c, p.surface));
+  const white = worst('#FFFFFF'), black = worst('#000000');
+  const toward = white >= black ? '#FFFFFF' : '#000000';
+  let best = p.ink;
+  if(worst('#FFFFFF') > worst(best) + 0.01) best = '#FFFFFF';
+  if(worst('#000000') > worst(best) + 0.01) best = '#000000';
+  for(let i = 0; i < 24 && worst(best) < 4.5; i++) best = mixHex(best, toward, 0.14);
+  return best;
+}
 function applyPalette(p){
   const r = document.documentElement;
   const light = isLightHex(p.bg);
-  /* the ink has to clear 4.5:1 on both the page and the cards it sits on */
-  let inkSafe = readableOn(p.ink, p.bg, 4.5);
-  inkSafe = readableOn(inkSafe, p.surface, 4.5);
+  let inkSafe = inkFor(p);
   const mutedSafe = readableOn(mixHex(inkSafe, p.bg, 0.34), p.surface, 4.5);
   const faintSafe = readableOn(mixHex(inkSafe, p.bg, 0.52), p.surface, 4.5);
   r.style.setProperty('--bg', p.bg);
@@ -10121,10 +10220,132 @@ function renderAttach(){
   const fin = document.getElementById('fileIn');
   if(!plus || !fin) return;
   const sheet = document.getElementById('plusSheet');
+  /* v67: the + sheet moves on a spring. Open rises with a small overshoot, close
+     settles faster, a downward drag follows the finger with resistance and leaves with
+     the speed he gave it, the top corner radius eases from a flatter arc to the final
+     one, and the dim rises in step. Transform, opacity, radius and one moving gradient
+     only: nothing here is a filter. */
+  const motion = (function(wrap){
+    const box = wrap.querySelector('.sheet');
+    const scrim = wrap.querySelector('.sheet-scrim');
+    let raf = 0, y = 0, v = 0, drag = null, moved = false, track = [];
+    let sheen = box.querySelector('.sheen');
+    if(!sheen){ sheen = document.createElement('i'); sheen.className = 'sheen'; sheen.setAttribute('aria-hidden', 'true'); box.appendChild(sheen); }
+    const H = () => box.offsetHeight || 300;
+    const calm = () => document.documentElement.classList.contains('no-motion')
+      || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    function paint(){
+      const h = H();
+      const p = Math.max(0, Math.min(1, 1 - y / h));
+      box.style.transform = 'translateY(' + y.toFixed(2) + 'px)';
+      const r = 30 + 16 * (1 - p);
+      box.style.borderTopLeftRadius = r.toFixed(1) + 'px';
+      box.style.borderTopRightRadius = r.toFixed(1) + 'px';
+      scrim.style.opacity = p.toFixed(3);
+      if(p > 0.5){
+        const t = Math.min(1, (p - 0.5) / 0.5);
+        sheen.style.opacity = (Math.sin(Math.PI * t) * 0.9).toFixed(3);
+        sheen.style.transform = 'translateX(' + (-60 + 220 * t).toFixed(1) + '%)';
+      }else{
+        sheen.style.opacity = '0';
+        sheen.style.transform = 'translateX(-60%)';
+      }
+    }
+    function stop(){ if(raf){ cancelAnimationFrame(raf); raf = 0; } }
+    function settle(){
+      y = 0; v = 0;
+      box.style.transform = '';
+      box.style.borderTopLeftRadius = '';
+      box.style.borderTopRightRadius = '';
+      scrim.style.opacity = '';
+      sheen.style.opacity = '0';
+      sheen.style.transform = 'translateX(-60%)';
+    }
+    function run(to, v0, tune, done){
+      stop();
+      if(calm()){ y = to; if(to !== 0){ wrap.hidden = true; settle(); } else { paint(); } done && done(); return; }
+      let last = performance.now(), t0 = last;
+      v = v0 || 0;
+      function step(now){
+        const dt = Math.min(0.05, (now - last) / 1000); last = now;
+        const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n;
+        for(let i = 0; i < n; i++){
+          const a = -tune.k * (y - to) - tune.c * v;
+          v += a * h; y += v * h;
+        }
+        paint();
+        if((Math.abs(y - to) < 0.5 && Math.abs(v) < 14) || now - t0 > 900){
+          y = to; v = 0;
+          if(to === 0){ paint(); }
+          else { wrap.hidden = true; settle(); }
+          done && done();
+          return;
+        }
+        raf = requestAnimationFrame(step);
+      }
+      raf = requestAnimationFrame(step);
+    }
+    const OPEN = { k: 300, c: 26 }, CLOSE = { k: 430, c: 44 }, BACK = { k: 320, c: 28 };
+    function open(){
+      wrap.hidden = false;
+      y = H(); v = 0;
+      paint();
+      run(0, 0, OPEN);
+    }
+    function close(fromY, v0){
+      const startY = (fromY == null) ? y : fromY;
+      y = Math.max(0, startY);
+      run(H(), v0 || 0, CLOSE);
+    }
+    function vel(){
+      if(track.length < 2) return 0;
+      const a = track[0], b = track[track.length - 1];
+      const dt = (b.t - a.t) / 1000;
+      return dt > 0 ? (b.y - a.y) / dt : 0;
+    }
+    box.addEventListener('pointerdown', e => {
+      if(wrap.hidden) return;
+      if(e.pointerType === 'mouse' && e.button !== 0) return;
+      drag = e.clientY; moved = false; track = [{ t: performance.now(), y: e.clientY }];
+      stop();
+      try{ box.setPointerCapture(e.pointerId); }catch(err){}
+    });
+    box.addEventListener('pointermove', e => {
+      if(drag == null) return;
+      const dy = e.clientY - drag;
+      if(!moved && Math.abs(dy) < 6) return;
+      moved = true;
+      const h = H();
+      /* resistance: the further he pulls, the less it follows, and upward barely moves */
+      y = dy > 0 ? dy * (1 - Math.min(0.38, dy / (h * 3))) : dy * 0.18;
+      paint();
+      track.push({ t: performance.now(), y: e.clientY });
+      while(track.length > 6) track.shift();
+      if(e.cancelable) e.preventDefault();
+    });
+    function release(e){
+      if(drag == null) return;
+      const wasMoved = moved;
+      const v0 = vel();
+      drag = null; moved = false;
+      try{ box.releasePointerCapture(e.pointerId); }catch(err){}
+      if(!wasMoved) return;
+      const h = H();
+      if(y > h * 0.30 || v0 > 600){ close(y, v0); }
+      else { run(0, v0, BACK); }
+    }
+    box.addEventListener('pointerup', release);
+    box.addEventListener('pointercancel', release);
+    /* a drag must not also press a row */
+    wrap.addEventListener('click', e => {
+      if(y > 4){ e.stopPropagation(); e.preventDefault(); }
+    }, true);
+    return { open, close, stop };
+  })(sheet);
   const openSheet = (v) => {
     if(!sheet) return;
-    sheet.hidden = !v;
-    if(v){ try{ localisePlus(); }catch(e){} }
+    if(v){ sheet.hidden = false; try{ localisePlus(); }catch(e){} motion.open(); }
+    else { if(sheet.hidden) return; motion.close(); }
   };
   plus.addEventListener('click', () => { if(sheet) openSheet(sheet.hidden); else { fin.value = ''; fin.click(); } });
   if(sheet){
@@ -10145,12 +10366,7 @@ function renderAttach(){
     /* Camera always shows: on a phone it opens the camera, and on anything else
        the same input falls back to the normal picker, so the row is never dead */
 
-    const box = sheet.querySelector('.sheet');
-    if(box){
-      let y0 = null;
-      box.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, { passive: true });
-      box.addEventListener('touchend', e => { if(y0 != null && e.changedTouches[0].clientY - y0 > 60) openSheet(false); y0 = null; }, { passive: true });
-    }
+    /* the drag itself lives in the motion engine above: pointer events, velocity aware */
   }
   fin.addEventListener('change', async () => {
     const f = fin.files && fin.files[0];
