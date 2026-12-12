@@ -3700,6 +3700,7 @@ async function callGemini(body, onDelta){
     throw { code: aborted ? 'STALL' : 'NET', partial: out, raw: String((e && e.message) || 'fetch failed') };
   }
 
+  try{ state.capsSeen = res.headers.get('x-menhagy-caps') || state.capsSeen || ''; }catch(e){}
   if(!res.ok){
     let raw = '';
     try{ raw = await res.text(); }catch(e){}
@@ -4417,7 +4418,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '87a482';
+const BUILD_ID = '236d8f';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -5125,6 +5126,97 @@ const DICT_V39 = {
   }
 };
 for(const l in DICT_V39) DICT[l] = Object.assign(DICT[l] || {}, DICT_V39[l]);
+/* v41: the sign-in screen and the account block, in all six languages */
+const DICT_V41 = {
+  ar: {
+    'Sign in': 'دخول', 'Create account': 'حساب جديد', 'Continue with Google': 'الدخول بجوجل',
+    'Add your Supabase project URL and key in Connection first, then Google works.': 'ضيف رابط مشروع Supabase والمفتاح في الاتصال الأول، وبعدين جوجل هيشتغل.',
+    'Opening Google. If the provider is not enabled in Supabase yet, you come back here with the reason.': 'بفتح جوجل. لو المزوّد لسه مش متظبط في Supabase، هترجع هنا بالسبب.',
+    'or with email': 'أو بالإيميل', 'Email': 'الإيميل', 'Password': 'كلمة السر', 'Password again': 'كلمة السر تاني',
+    'Type a valid email address.': 'اكتب إيميل صحيح.', 'Use at least 8 characters.': 'كلمة السر لازم ٨ حروف على الأقل.',
+    'The two passwords do not match.': 'كلمتين السر مش زي بعض.', 'Creating the account…': 'بنشئ الحساب…',
+    'Signing in…': 'بندخّل…',
+    'This account needs an email confirmation the project has switched off. Accounts are made by the site owner.': 'الحساب محتاج تأكيد من الإيميل، والتأكيد مقفول في المشروع ده. الحساب بيتعمل من صاحب الموقع.',
+    'The server did not return a session. Try again.': 'السيرفر مردّش بجلسة. جرّب تاني.',
+    'Your account': 'حسابك', 'Sign in or create one': 'دخول أو حساب جديد',
+    'This phone': 'التليفون ده', 'This phone, not linked to an account': 'التليفون ده، مش مربوط بحساب',
+    'The limits are saved on the server. One step is left before they bite: the answer function has to be deployed again with the cap check in it.': 'الحدود محفوظة على السيرفر. ناقص خطوة واحدة قبل ما تشتغل: لازم دالة الإجابة تتنشر تاني وفيها فحص الحد.'
+  },
+  en: { 'Sign in': 'Sign in', 'Create account': 'Create account', 'Continue with Google': 'Continue with Google', 'This phone': 'This phone', 'This phone, not linked to an account': 'This phone, not linked to an account' },
+  fr: {
+    'Sign in': 'Se connecter', 'Create account': 'Créer un compte', 'Continue with Google': 'Continuer avec Google',
+    'Add your Supabase project URL and key in Connection first, then Google works.': "Ajoute d abord l URL et la clé du projet Supabase dans Connexion, ensuite Google fonctionne.",
+    'Opening Google. If the provider is not enabled in Supabase yet, you come back here with the reason.': "Ouverture de Google. Si le fournisseur n est pas encore activé dans Supabase, tu reviens ici avec la raison.",
+    'or with email': 'ou avec un email', 'Email': 'Email', 'Password': 'Mot de passe', 'Password again': 'Mot de passe encore',
+    'Type a valid email address.': 'Écris un email valide.', 'Use at least 8 characters.': 'Utilise au moins 8 caractères.',
+    'The two passwords do not match.': 'Les deux mots de passe ne correspondent pas.', 'Creating the account…': 'Création du compte…',
+    'Signing in…': 'Connexion…',
+    'This account needs an email confirmation the project has switched off. Accounts are made by the site owner.': "Ce compte demande une confirmation par email que le projet a désactivée. Les comptes sont créés par le propriétaire du site.",
+    'The server did not return a session. Try again.': "Le serveur n a pas renvoyé de session. Réessaie.",
+    'Your account': 'Ton compte', 'Sign in or create one': 'Connecte-toi ou crée un compte',
+    'This phone': 'Ce téléphone', 'This phone, not linked to an account': 'Ce téléphone, non lié à un compte',
+    'The limits are saved on the server. One step is left before they bite: the answer function has to be deployed again with the cap check in it.': "Les limites sont enregistrées sur le serveur. Il reste une étape : la fonction de réponse doit être redéployée avec le contrôle de limite."
+  },
+  de: {
+    'Sign in': 'Anmelden', 'Create account': 'Konto erstellen', 'Continue with Google': 'Weiter mit Google',
+    'Add your Supabase project URL and key in Connection first, then Google works.': 'Trage zuerst Projekt-URL und Schlüssel von Supabase unter Verbindung ein, dann funktioniert Google.',
+    'Opening Google. If the provider is not enabled in Supabase yet, you come back here with the reason.': 'Google wird geöffnet. Ist der Anbieter in Supabase noch nicht aktiv, kommst du mit dem Grund hierher zurück.',
+    'or with email': 'oder mit Email', 'Email': 'Email', 'Password': 'Passwort', 'Password again': 'Passwort nochmal',
+    'Type a valid email address.': 'Gib eine gültige Email ein.', 'Use at least 8 characters.': 'Mindestens 8 Zeichen.',
+    'The two passwords do not match.': 'Die beiden Passwörter stimmen nicht überein.', 'Creating the account…': 'Konto wird erstellt…',
+    'Signing in…': 'Anmeldung…',
+    'This account needs an email confirmation the project has switched off. Accounts are made by the site owner.': 'Dieses Konto braucht eine Email-Bestätigung, die im Projekt ausgeschaltet ist. Konten legt der Seiteninhaber an.',
+    'The server did not return a session. Try again.': 'Der Server hat keine Sitzung zurückgegeben. Versuche es erneut.',
+    'Your account': 'Dein Konto', 'Sign in or create one': 'Anmelden oder Konto erstellen',
+    'This phone': 'Dieses Telefon', 'This phone, not linked to an account': 'Dieses Telefon, nicht mit einem Konto verbunden',
+    'The limits are saved on the server. One step is left before they bite: the answer function has to be deployed again with the cap check in it.': 'Die Grenzen sind auf dem Server gespeichert. Es fehlt ein Schritt: die Antwortfunktion muss mit der Grenzprüfung neu veröffentlicht werden.'
+  },
+  es: {
+    'Sign in': 'Entrar', 'Create account': 'Crear cuenta', 'Continue with Google': 'Continuar con Google',
+    'Add your Supabase project URL and key in Connection first, then Google works.': 'Añade primero la URL y la clave del proyecto Supabase en Conexión, luego Google funciona.',
+    'Opening Google. If the provider is not enabled in Supabase yet, you come back here with the reason.': 'Abriendo Google. Si el proveedor aún no está activo en Supabase, vuelves aquí con el motivo.',
+    'or with email': 'o con email', 'Email': 'Email', 'Password': 'Contraseña', 'Password again': 'Contraseña otra vez',
+    'Type a valid email address.': 'Escribe un email válido.', 'Use at least 8 characters.': 'Usa al menos 8 caracteres.',
+    'The two passwords do not match.': 'Las dos contraseñas no coinciden.', 'Creating the account…': 'Creando la cuenta…',
+    'Signing in…': 'Entrando…',
+    'This account needs an email confirmation the project has switched off. Accounts are made by the site owner.': 'Esta cuenta necesita una confirmación por email que el proyecto ha desactivado. Las cuentas las crea el dueño del sitio.',
+    'The server did not return a session. Try again.': 'El servidor no devolvió una sesión. Inténtalo otra vez.',
+    'Your account': 'Tu cuenta', 'Sign in or create one': 'Entra o crea una cuenta',
+    'This phone': 'Este teléfono', 'This phone, not linked to an account': 'Este teléfono, sin cuenta vinculada',
+    'The limits are saved on the server. One step is left before they bite: the answer function has to be deployed again with the cap check in it.': 'Los límites están guardados en el servidor. Falta un paso: hay que volver a publicar la función de respuesta con la comprobación del límite.'
+  },
+  it: {
+    'Sign in': 'Accedi', 'Create account': 'Crea account', 'Continue with Google': 'Continua con Google',
+    'Add your Supabase project URL and key in Connection first, then Google works.': 'Aggiungi prima URL e chiave del progetto Supabase in Connessione, poi Google funziona.',
+    'Opening Google. If the provider is not enabled in Supabase yet, you come back here with the reason.': 'Apro Google. Se il provider non è ancora attivo in Supabase, torni qui con il motivo.',
+    'or with email': 'o con email', 'Email': 'Email', 'Password': 'Password', 'Password again': 'Password di nuovo',
+    'Type a valid email address.': 'Scrivi un email valida.', 'Use at least 8 characters.': 'Usa almeno 8 caratteri.',
+    'The two passwords do not match.': 'Le due password non coincidono.', 'Creating the account…': 'Creo l account…',
+    'Signing in…': 'Accesso…',
+    'This account needs an email confirmation the project has switched off. Accounts are made by the site owner.': 'Questo account richiede una conferma via email che il progetto ha disattivato. Gli account li crea il proprietario del sito.',
+    'The server did not return a session. Try again.': 'Il server non ha restituito una sessione. Riprova.',
+    'Your account': 'Il tuo account', 'Sign in or create one': 'Accedi o crea un account',
+    'This phone': 'Questo telefono', 'This phone, not linked to an account': 'Questo telefono, non collegato a un account',
+    'The limits are saved on the server. One step is left before they bite: the answer function has to be deployed again with the cap check in it.': 'I limiti sono salvati sul server. Manca un passo: la funzione di risposta va pubblicata di nuovo con il controllo del limite.'
+  }
+};
+for(const l in DICT_V41) DICT[l] = Object.assign(DICT[l] || {}, DICT_V41[l]);
+
+/* v42: the words for a session that needs renewing */
+const DICT_V42 = {
+  ar: {
+    'Your session needs renewing. Sign in again when you next need the server; everything on this phone keeps working.': 'جلستك محتاجة تجديد. سجّل دخول تاني لما تحتاج السيرفر؛ كل حاجة على التليفون شغالة زي ما هي.',
+    'Sign in again': 'سجّل دخول تاني'
+  },
+  en: { 'Your session needs renewing. Sign in again when you next need the server; everything on this phone keeps working.': 'Your session needs renewing. Sign in again when you next need the server; everything on this phone keeps working.', 'Sign in again': 'Sign in again' },
+  fr: { 'Your session needs renewing. Sign in again when you next need the server; everything on this phone keeps working.': 'Ta session doit être renouvelée. Reconnecte-toi quand tu auras besoin du serveur ; tout ce qui est sur ce téléphone continue de marcher.', 'Sign in again': 'Se reconnecter' },
+  de: { 'Your session needs renewing. Sign in again when you next need the server; everything on this phone keeps working.': 'Deine Sitzung muss erneuert werden. Melde dich wieder an, wenn du den Server brauchst; alles auf diesem Telefon funktioniert weiter.', 'Sign in again': 'Wieder anmelden' },
+  es: { 'Your session needs renewing. Sign in again when you next need the server; everything on this phone keeps working.': 'Tu sesión necesita renovarse. Vuelve a entrar cuando necesites el servidor; todo lo que está en este teléfono sigue funcionando.', 'Sign in again': 'Entrar de nuevo' },
+  it: { 'Your session needs renewing. Sign in again when you next need the server; everything on this phone keeps working.': 'La tua sessione va rinnovata. Accedi di nuovo quando ti serve il server; tutto quello che è su questo telefono continua a funzionare.', 'Sign in again': 'Accedi di nuovo' }
+};
+for(const l in DICT_V42) DICT[l] = Object.assign(DICT[l] || {}, DICT_V42[l]);
+
+
 
 
 const I18N_NODES = [];
@@ -5749,6 +5841,39 @@ function sbHeaders(extra){
    time; every 401 waits for it and retries once. If the refresh itself fails,
    the account is signed out properly and the screen says so. */
 let REFRESHING = null;
+
+/* keep the session alive without being asked: renew in the background while the
+   app is open, and again on the first moment it is used after a gap, so coming
+   back a week later still finds him signed in. */
+function jwtExp(t){
+  try{
+    const p = String(t || '').split('.')[1] || '';
+    const j = JSON.parse(atob(p.replace(/-/g, '+').replace(/_/g, '/')));
+    return Number(j.exp || 0) * 1000;
+  }catch(e){ return 0; }
+}
+function acctStale(){
+  const a = acctGet() || {};
+  if(!a.token) return false;
+  const exp = jwtExp(a.token);
+  if(!exp) return true;                 /* cannot read the expiry: assume stale */
+  return (exp - Date.now()) < 15 * 60 * 1000;
+}
+let KEEPALIVE = null;
+function acctKeepAlive(){
+  const a = acctGet() || {};
+  if(!a.token || !a.refresh) return;
+  if(!acctStale()) return;
+  acctRefresh();
+}
+function acctArmKeepAlive(){
+  if(KEEPALIVE) return;
+  KEEPALIVE = setInterval(acctKeepAlive, 10 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden) acctKeepAlive(); });
+  addEventListener('focus', acctKeepAlive);
+  acctKeepAlive();
+}
+
 function acctRefresh(){
   if(REFRESHING) return REFRESHING;
   const a = acctGet() || {};
@@ -5768,16 +5893,21 @@ function acctRefresh(){
         refresh: j.refresh_token || cur.refresh,
         since: Date.now()
       }));
+      state.needsRenew = false;
+      try{ localStorage.removeItem('menhagy.needsRenew.v1'); }catch(e){}
       return true;
     })
     .catch(() => false)
     .then(ok => {
       REFRESHING = null;
       if(!ok){
+        /* never throw him out for this: keep the account, keep the thread, and say
+           quietly that the session needs renewing. Only a server action asks. */
         state.admWhy = 'session';
-        try{ acctSignOut(); }catch(e){}
-        try{ relang(); }catch(e){}
+        state.needsRenew = true;
+        try{ localStorage.setItem('menhagy.needsRenew.v1', '1'); }catch(e){}
         try{ if(document.getElementById('setNav')) setNav(document.getElementById('setSearch').value || ''); }catch(e){}
+        try{ if(document.getElementById('view-settings').classList.contains('on') && document.getElementById('view-settings').dataset.sec === 'account') setOpen('account'); }catch(e){}
       }
       return ok;
     });
@@ -6040,6 +6170,12 @@ function capsBlock(){
       bits.push(T('{u} of {c} photos', { u: j.photos_used, c: j.photos_cap }));
       box.textContent = bits.join(' · ');
       box.hidden = false;
+      if(state.capsSeen !== 'on'){
+        const pend = document.createElement('div');
+        pend.className = 'set-info';
+        pend.textContent = T('The limits are saved on the server. One step is left before they bite: the answer function has to be deployed again with the cap check in it.');
+        box.parentNode && box.parentNode.insertBefore(pend, box.nextSibling);
+      }
       if(j.trial_left_seconds > 0){
         const after = document.createElement('div');
         after.className = 'set-info';
@@ -8118,7 +8254,7 @@ function authPanel(onChange){
   function renderForm(){
     box.innerHTML = '';
     const seg = el('div', 'auth-seg');
-    [['in', abText('دخول', 'Sign in')], ['up', abText('حساب جديد', 'Create account')]].forEach(p => {
+    [['in', T('Sign in')], ['up', T('Create account')]].forEach(p => {
       const b = el('button', 'auth-seg-b' + (mode === p[0] ? ' on' : ''), p[1]);
       b.type = 'button';
       b.addEventListener('click', () => { if(mode !== p[0]){ mode = p[0]; renderForm(); } });
@@ -8133,41 +8269,41 @@ function authPanel(onChange){
       + '<path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1a6.9 6.9 0 0 1-6.4-4.7H1.8v3A11.5 11.5 0 0 0 12 23.5z"/>'
       + '<path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4l3.8-3z"/>'
       + '<path fill="#EA4335" d="M12 4.9c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3A6.9 6.9 0 0 1 12 4.9z"/></svg>'
-      + '<span>' + abText('الدخول بجوجل', 'Continue with Google') + '</span>';
+      + '<span>' + T('Continue with Google') + '</span>';
     const gsay = el('p', 'acct-fine');
     g.addEventListener('click', () => {
       const base = String(SET.sbUrl || '').replace(/\/+$/, '');
       if(!base || !SET.sbKey){
-        say(gsay, abText('ضيف رابط مشروع Supabase والمفتاح في الاتصال الأول، وبعدين جوجل هيشتغل.', 'Add your Supabase project URL and key in Connection first, then Google works.'), true);
+        say(gsay, T('Add your Supabase project URL and key in Connection first, then Google works.'), true);
         return;
       }
       const back = authRedirectUrl();
-      say(gsay, abText('بفتح جوجل. لو المزوّد لسه مش متظبط في Supabase، هترجع هنا بالسبب.', 'Opening Google. If the provider is not enabled in Supabase yet, you come back here with the reason.'));
+      say(gsay, T('Opening Google. If the provider is not enabled in Supabase yet, you come back here with the reason.'));
       location.href = base + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back);
     });
     box.appendChild(g);
     box.appendChild(gsay);
 
-    box.appendChild(el('div', 'acct-sep', abText('أو بالإيميل', 'or with email')));
+    box.appendChild(el('div', 'acct-sep', T('or with email')));
 
     const form = el('form', 'acct-form');
     const em = el('input');
     try{ em.value = localStorage.getItem('menhagy.lastEmail.v1') || ''; }catch(e){}
-    em.type = 'email'; em.placeholder = abText('الإيميل', 'Email'); em.autocomplete = 'email'; em.inputMode = 'email'; em.required = true;
+    em.type = 'email'; em.placeholder = T('Email'); em.autocomplete = 'email'; em.inputMode = 'email'; em.required = true;
     em.dir = 'ltr';
     const pw = el('input');
-    pw.type = 'password'; pw.placeholder = abText('كلمة السر', 'Password');
+    pw.type = 'password'; pw.placeholder = T('Password');
     pw.autocomplete = mode === 'up' ? 'new-password' : 'current-password'; pw.required = true;
     form.appendChild(em);
     form.appendChild(pw);
     let pw2 = null;
     if(mode === 'up'){
       pw2 = el('input');
-      pw2.type = 'password'; pw2.placeholder = abText('كلمة السر تاني', 'Password again');
+      pw2.type = 'password'; pw2.placeholder = T('Password again');
       pw2.autocomplete = 'new-password'; pw2.required = true;
       form.appendChild(pw2);
     }
-    const go = el('button', 'glass-btn', mode === 'up' ? abText('أنشئ الحساب', 'Create account') : abText('دخول', 'Sign in'));
+    const go = el('button', 'glass-btn', mode === 'up' ? T('Create account') : T('Sign in'));
     go.type = 'submit';
     const msg = el('p', 'acct-fine');
     form.appendChild(go);
@@ -8180,11 +8316,11 @@ function authPanel(onChange){
       if(busy) return;
       const email = String(em.value || '').trim();
       const pass = String(pw.value || '');
-      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ say(msg, abText('اكتب إيميل صحيح.', 'Type a valid email address.'), true); return; }
-      if(pass.length < 8){ say(msg, abText('كلمة السر لازم ٨ حروف على الأقل.', 'Use at least 8 characters.'), true); return; }
-      if(mode === 'up' && pw2 && pw2.value !== pass){ say(msg, abText('كلمتين السر مش زي بعض.', 'The two passwords do not match.'), true); return; }
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ say(msg, T('Type a valid email address.'), true); return; }
+      if(pass.length < 8){ say(msg, T('Use at least 8 characters.'), true); return; }
+      if(mode === 'up' && pw2 && pw2.value !== pass){ say(msg, T('The two passwords do not match.'), true); return; }
       busy = true; go.disabled = true;
-      say(msg, mode === 'up' ? abText('بنشئ الحساب…', 'Creating the account…') : abText('بندخّل…', 'Signing in…'));
+      say(msg, mode === 'up' ? T('Creating the account…') : T('Signing in…'));
       const req = mode === 'up'
         ? authFetch('/auth/v1/signup', { email: email, password: pass, options: { emailRedirectTo: authRedirectTo() } })
         : authFetch('/auth/v1/token?grant_type=password', { email: email, password: pass });
@@ -8199,8 +8335,8 @@ function authPanel(onChange){
         /* no session came back, so the server wants an email round trip this project
            does not have: say it plainly instead of asking for a code nobody sent */
         say(msg, mode === 'up'
-          ? abText('الحساب محتاج تأكيد من الإيميل، والتأكيد مقفول في المشروع ده. الحساب بيتعمل من صاحب الموقع.', 'This account needs an email confirmation the project has switched off. Accounts are made by the site owner.')
-          : abText('السيرفر مردّش بجلسة. جرّب تاني.', 'The server did not return a session. Try again.'), true);
+          ? T('This account needs an email confirmation the project has switched off. Accounts are made by the site owner.')
+          : T('The server did not return a session. Try again.'), true);
       }).catch(err => {
         busy = false; go.disabled = false;
         say(msg, authErrText(err.status, err.body), true);
@@ -8239,11 +8375,11 @@ function acctBlock(standalone){
     const nm = document.createElement('b');
     const sub = document.createElement('span');
     if(cur){
-      nm.textContent = acctName() || 'This phone';
-      sub.textContent = cur.mode === 'supabase' ? cur.email : 'This phone, not linked to an account';
+      nm.textContent = acctName() || T('This phone');
+      sub.textContent = cur.mode === 'supabase' ? cur.email : T('This phone, not linked to an account');
     }else{
-      nm.textContent = abText('حسابك', 'Your account');
-      sub.textContent = abText('دخول أو حساب جديد', 'Sign in or create one');
+      nm.textContent = T('Your account');
+      sub.textContent = T('Sign in or create one');
     }
     id.appendChild(nm); id.appendChild(sub);
     top.appendChild(av); top.appendChild(id);
@@ -8254,6 +8390,18 @@ function acctBlock(standalone){
       meta.className = 'acct-meta';
       meta.textContent = T('Signed in {when}.', { when: acctWhen(cur.since) || T('today') });
       wrap.appendChild(meta);
+      if(state.needsRenew || (function(){ try{ return localStorage.getItem('menhagy.needsRenew.v1') === '1'; }catch(e){ return false; } })()){
+        const ren = document.createElement('p');
+        ren.className = 'acct-fine';
+        ren.textContent = T('Your session needs renewing. Sign in again when you next need the server; everything on this phone keeps working.');
+        wrap.appendChild(ren);
+        const again = document.createElement('button');
+        again.type = 'button';
+        again.className = 'glass-btn';
+        again.textContent = T('Sign in again');
+        again.addEventListener('click', () => { try{ localStorage.removeItem('menhagy.needsRenew.v1'); }catch(e){} state.needsRenew = false; acctSignOut(); });
+        wrap.appendChild(again);
+      }
       if(AUTH_NOTE){
         const n = document.createElement('p');
         n.className = 'acct-fine';
@@ -8658,6 +8806,7 @@ if(window.visualViewport){
 })();
 const cameBackFromAuth = authReturn();
 if(acctGet() && acctGet().token) syncAccountFacts();
+try{ if(acctGet() && acctGet().token) acctArmKeepAlive(); }catch(e){}
 try{ abBallSync(); }catch(e){}
 state.exhausted = Number(localStorage.getItem('menhagy.exhausted.v1') || 0) || 0;
 applyI18n(document.body);
