@@ -4417,7 +4417,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'd708c6';
+const BUILD_ID = '87a482';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -5059,6 +5059,74 @@ const DICT_V38 = {
 };
 for(const l in DICT_V38) DICT[l] = Object.assign(DICT[l] || {}, DICT_V38[l]);
 
+/* v39: the buy screen's remaining lines, in the five languages besides Arabic */
+const DICT_V39 = {
+  ar: { 'Subscribe': 'الاشتراك' },
+  en: { 'Subscribe': 'Subscribe' },
+  fr: {
+    'Subscribe': "S'abonner",
+    'Preview only: the switch is off, so no student can reach this screen.': "Aperçu seulement : l'interrupteur est fermé, aucun élève ne peut atteindre cet écran.",
+    'This is not open yet.': "Ce n'est pas encore ouvert.",
+    'The price or the InstaPay address is not set yet, so there is nothing to pay. Set both in the admin panel.': "Le prix ou l'adresse InstaPay n'est pas encore réglé, il n'y a donc rien à payer. Règle les deux dans le panneau admin.",
+    'Send the amount above to that address from your InstaPay.': 'Envoie le montant ci-dessus à cette adresse depuis ton InstaPay.',
+    'Write the reference code in the note.': 'Écris le code de référence dans la note.',
+    'Come back here and press the button below.': 'Reviens ici et appuie sur le bouton en bas.',
+    'The admin checks the transfer and opens the plan for you. Nothing is automatic.': "L'admin vérifie le virement et ouvre la formule. Rien n'est automatique.",
+    'Sign in first, so the payment can be tied to your account.': "Connecte-toi d'abord, pour que le paiement soit rattaché à ton compte.",
+    'Sending the claim.': "Envoi de la demande.",
+    'The server did not accept the claim ({s}).': "Le serveur n'a pas accepté la demande ({s}).",
+    'Sent. Keep the reference code {c}: the admin confirms it and the plan opens.': "Envoyé. Garde le code {c} : l'admin le confirme et la formule s'ouvre.",
+    'Could not reach the server.': 'Impossible de joindre le serveur.'
+  },
+  de: {
+    'Subscribe': 'Abonnieren',
+    'Preview only: the switch is off, so no student can reach this screen.': 'Nur Vorschau: der Schalter ist aus, kein Schüler erreicht diesen Bildschirm.',
+    'This is not open yet.': 'Das ist noch nicht offen.',
+    'The price or the InstaPay address is not set yet, so there is nothing to pay. Set both in the admin panel.': 'Preis oder InstaPay-Adresse fehlen noch, es gibt nichts zu zahlen. Stelle beides im Admin-Bereich ein.',
+    'Send the amount above to that address from your InstaPay.': 'Sende den Betrag oben von deinem InstaPay an diese Adresse.',
+    'Write the reference code in the note.': 'Schreibe den Referenzcode in den Verwendungszweck.',
+    'Come back here and press the button below.': 'Komm hierher zurück und drücke den Knopf unten.',
+    'The admin checks the transfer and opens the plan for you. Nothing is automatic.': 'Der Admin prüft die Überweisung und öffnet den Tarif. Nichts läuft automatisch.',
+    'Sign in first, so the payment can be tied to your account.': 'Melde dich zuerst an, damit die Zahlung zu deinem Konto gehört.',
+    'Sending the claim.': 'Anfrage wird gesendet.',
+    'The server did not accept the claim ({s}).': 'Der Server hat die Anfrage nicht angenommen ({s}).',
+    'Sent. Keep the reference code {c}: the admin confirms it and the plan opens.': 'Gesendet. Behalte den Code {c}: der Admin bestätigt ihn und der Tarif öffnet sich.',
+    'Could not reach the server.': 'Server nicht erreichbar.'
+  },
+  es: {
+    'Subscribe': 'Suscribirse',
+    'Preview only: the switch is off, so no student can reach this screen.': 'Solo vista previa: el interruptor está cerrado, ningún alumno llega a esta pantalla.',
+    'This is not open yet.': 'Esto aún no está abierto.',
+    'The price or the InstaPay address is not set yet, so there is nothing to pay. Set both in the admin panel.': 'El precio o la dirección de InstaPay aún no están puestos, así que no hay nada que pagar. Pon los dos en el panel de admin.',
+    'Send the amount above to that address from your InstaPay.': 'Envía el importe de arriba a esa dirección desde tu InstaPay.',
+    'Write the reference code in the note.': 'Escribe el código de referencia en la nota.',
+    'Come back here and press the button below.': 'Vuelve aquí y pulsa el botón de abajo.',
+    'The admin checks the transfer and opens the plan for you. Nothing is automatic.': 'El admin comprueba la transferencia y abre el plan. Nada es automático.',
+    'Sign in first, so the payment can be tied to your account.': 'Inicia sesión primero, para que el pago quede ligado a tu cuenta.',
+    'Sending the claim.': 'Enviando la solicitud.',
+    'The server did not accept the claim ({s}).': 'El servidor no aceptó la solicitud ({s}).',
+    'Sent. Keep the reference code {c}: the admin confirms it and the plan opens.': 'Enviado. Guarda el código {c}: el admin lo confirma y el plan se abre.',
+    'Could not reach the server.': 'No se pudo llegar al servidor.'
+  },
+  it: {
+    'Subscribe': 'Abbonati',
+    'Preview only: the switch is off, so no student can reach this screen.': 'Solo anteprima: l interruttore è chiuso, nessuno studente arriva a questa schermata.',
+    'This is not open yet.': 'Questo non è ancora aperto.',
+    'The price or the InstaPay address is not set yet, so there is nothing to pay. Set both in the admin panel.': 'Il prezzo o l indirizzo InstaPay non sono ancora impostati, quindi non c è nulla da pagare. Imposta entrambi nel pannello admin.',
+    'Send the amount above to that address from your InstaPay.': 'Invia l importo qui sopra a quell indirizzo dal tuo InstaPay.',
+    'Write the reference code in the note.': 'Scrivi il codice di riferimento nella causale.',
+    'Come back here and press the button below.': 'Torna qui e premi il pulsante in basso.',
+    'The admin checks the transfer and opens the plan for you. Nothing is automatic.': 'L admin controlla il bonifico e apre il piano. Niente è automatico.',
+    'Sign in first, so the payment can be tied to your account.': 'Accedi prima, così il pagamento è legato al tuo account.',
+    'Sending the claim.': 'Invio della richiesta.',
+    'The server did not accept the claim ({s}).': 'Il server non ha accettato la richiesta ({s}).',
+    'Sent. Keep the reference code {c}: the admin confirms it and the plan opens.': 'Inviato. Conserva il codice {c}: l admin lo conferma e il piano si apre.',
+    'Could not reach the server.': 'Impossibile raggiungere il server.'
+  }
+};
+for(const l in DICT_V39) DICT[l] = Object.assign(DICT[l] || {}, DICT_V39[l]);
+
+
 const I18N_NODES = [];
 const I18N_ATTRS = [];
 function trText(node){
@@ -5418,7 +5486,16 @@ function setOpen(id){
   wrap.dataset.sec = sec.id;
   notePane();
 }
+let adminNoteShown = false;
+function adminWhyText(){
+  const w = state.admWhy;
+  if(w === 'session') return T('Your session ended and could not be renewed, so the admin check could not run. Sign in again.');
+  if(w === 'norow') return T('The server has no account row for this login yet, so the admin check could not run. Sign out and sign in again.');
+  if(w === 'net') return T('The server could not be reached, so the admin check could not run. Check the connection and reopen Settings.');
+  return T('The server has not confirmed the admin role for this account, so the admin panel is not shown.');
+}
 function setNav(filter){
+  adminNoteShown = false;
   const box = document.getElementById('setNav');
   const f = String(filter || '').trim().toLowerCase();
   box.innerHTML = '';
@@ -5427,7 +5504,26 @@ function setNav(filter){
   const ORDER = ['Account', 'App', 'Data', 'Admin'];
   const list = SECTIONS.slice().sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group));
   for(const sec of list){
-    if(sec.verifiedAdmin && !isAdminNow()) continue;
+    if(sec.verifiedAdmin && !isAdminNow()){
+      /* signed in, but the server did not confirm the admin role: say which, once,
+         under the Admin heading. A real non-admin still sees nothing. */
+      if((acctGet() || {}).token && state.admWhy && state.admWhy !== 'notadmin' && !adminNoteShown){
+        adminNoteShown = true;
+        if(group !== 'Admin'){
+          group = 'Admin';
+          const g0 = document.createElement('div');
+          g0.className = 'set-group';
+          g0.textContent = T('Admin');
+          box.appendChild(g0);
+        }
+        const note = document.createElement('p');
+        note.className = 'set-group-note';
+        note.textContent = adminWhyText();
+        box.appendChild(note);
+        shown++;
+      }
+      continue;
+    }
     if(sec.onlyWhen && !sec.onlyWhen()) continue;
     if(sec.adminOnly && state.role !== 'admin') continue;
     const hay = (sec.label + ' ' + T(sec.label) + ' ' + sec.controls.map(c => (c.label || '') + ' ' + T(c.label || '') + ' ' + (c.desc || '')).join(' ')).toLowerCase();
@@ -5645,6 +5741,69 @@ function sbHeaders(extra){
   if(a && a.token) h.Authorization = 'Bearer ' + a.token;
   return Object.assign(h, extra || {});
 }
+
+/* ================= the session, kept alive =================
+   Supabase access tokens last one hour. Without a refresh every read that needs
+   the session starts failing an hour after sign-in, and the admin UI quietly
+   disappears while the app still says signed in. One refresh in flight at a
+   time; every 401 waits for it and retries once. If the refresh itself fails,
+   the account is signed out properly and the screen says so. */
+let REFRESHING = null;
+function acctRefresh(){
+  if(REFRESHING) return REFRESHING;
+  const a = acctGet() || {};
+  if(!a.refresh || !SET.sbKey){ return Promise.resolve(false); }
+  REFRESHING = fetch(sbBase() + '/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SET.sbKey },
+      body: JSON.stringify({ refresh_token: a.refresh })
+    })
+    .then(async r => {
+      if(!r.ok) return false;
+      const j = await r.json().catch(() => null);
+      if(!j || !j.access_token) return false;
+      const cur = acctGet() || {};
+      acctSet(Object.assign({}, cur, {
+        token: j.access_token,
+        refresh: j.refresh_token || cur.refresh,
+        since: Date.now()
+      }));
+      return true;
+    })
+    .catch(() => false)
+    .then(ok => {
+      REFRESHING = null;
+      if(!ok){
+        state.admWhy = 'session';
+        try{ acctSignOut(); }catch(e){}
+        try{ relang(); }catch(e){}
+        try{ if(document.getElementById('setNav')) setNav(document.getElementById('setSearch').value || ''); }catch(e){}
+      }
+      return ok;
+    });
+  return REFRESHING;
+}
+/* one patch, so every call that carries the session gets the same treatment */
+(function(){
+  const raw = window.fetch.bind(window);
+  window.fetch = function(input, init){
+    const url = typeof input === 'string' ? input : ((input && input.url) || '');
+    const mine = !!url && url.indexOf(sbBase()) === 0 && url.indexOf('/auth/v1/token') < 0;
+    return raw(input, init).then(res => {
+      if(!mine || res.status !== 401) return res;
+      return acctRefresh().then(ok => {
+        if(!ok) return res;
+        const a = acctGet() || {};
+        const opts = Object.assign({}, init || {});
+        const h = new Headers((init && init.headers) || undefined);
+        h.set('Authorization', 'Bearer ' + a.token);
+        opts.headers = h;
+        return raw(input, opts);
+      });
+    });
+  };
+})();
+
 function setAdminPanel(){
   const wrap = document.createElement('div');
   wrap.className = 'adm';
@@ -6099,7 +6258,7 @@ function claimsBlock(){
   return wrap;
 }
 SECTIONS.push({ id:'planline', group:'Account', label:'Plan and allowance', icon:'user', controls:[{ t:'caps' }] });
-SECTIONS.push({ id:'buy', group:'Account', label:'الاشتراك', icon:'card', onlyWhen:() => payOn() || isAdminNow(), controls:[{ t:'buy' }] });
+SECTIONS.push({ id:'buy', group:'Account', label:'Subscribe', icon:'card', onlyWhen:() => payOn() || isAdminNow(), controls:[{ t:'buy' }] });
 
 /* ================= admin ball + command bar ================= */
 function abText(ar, en){ return langOf(SET.lang).rtl ? ar : en; }
@@ -7543,6 +7702,7 @@ function syncAccountFacts(done){
     .then(rows => {
       const row = (Array.isArray(rows) && rows.length) ? rows[0] : null;
       state.admVerified = !!(row && row.tier === 'admin');
+      state.admWhy = row ? (row.tier === 'admin' ? '' : 'notadmin') : 'norow';
       if(row && row.tier){
         state.role = row.tier;
         try{ localStorage.setItem('menhagy.role.v1', row.tier); }catch(e){}
@@ -7554,7 +7714,7 @@ function syncAccountFacts(done){
         const v = document.getElementById('view-settings');
         if(v && v.classList.contains('on') && v.dataset.sec === 'account') setOpen('account');
       }catch(e){}
-    }).catch(() => { state.admVerified = false; try{ abBallSync(); }catch(e){} });
+    }).catch(() => { state.admVerified = false; state.admWhy = 'net'; try{ abBallSync(); }catch(e){} });
   const nameRead = fetch(base + '/rest/v1/usernames?select=name&user_id=eq.' + encodeURIComponent(uid), { headers: h })
     .then(r => r.ok ? r.json() : null)
     .then(rows => {
