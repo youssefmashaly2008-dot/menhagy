@@ -580,6 +580,7 @@ body.busy .stream-bar{opacity:.9}
 .acct-row{display:flex;gap:8px}
 .acct-row .glass-btn{flex:1}
 .acct-fine{font-size:var(--t3);color:var(--faint);line-height:1.5;margin:10px 0 0}
+.set-group-note{margin:-2px 0 10px;font-size:11px;line-height:1.5;color:var(--faint);padding:0 2px}
 .acct-fine.acct-back{direction:ltr;text-align:center;word-break:break-all;font-size:11px;opacity:.85}
 .auth-alert{
   margin:0 0 12px;padding:12px 14px;border-radius:var(--r-sm);
@@ -1327,7 +1328,7 @@ a{transition:color .16s var(--ease),opacity .16s var(--ease)}
       <input id="setSearch" class="set-search" type="search" placeholder="Search settings" autocomplete="off" spellcheck="false" aria-label="Search settings" />
     </div>
     <div class="set-nav" id="setNav"></div>
-    <div class="set-rail-foot"><span>Menhagy 3.0</span></div>
+    <div class="set-rail-foot"><span>Menhagy <b id="buildTag"></b></span></div>
   </div>
   <div class="set-pane">
     <div class="set-pane-top">
@@ -3981,6 +3982,9 @@ function exportData(){
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
+/* build.sh replaces the placeholder below with a short hash of this file itself,
+   so the number on screen cannot drift from the file he uploaded. */
+const BUILD_ID = 'f5f132';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true,
@@ -4220,6 +4224,8 @@ const DICT_ADD = {
     'Language': 'اللغة',
     'The site language now has its own item in Settings.': 'اللغة بقت بند لوحدها في الإعدادات.',
     'Return address for Supabase:': 'عنوان الرجوع في Supabase:',
+    'The tier check is not live until sign-in works. Until then everything here is shown to anyone using this phone.': 'التحقق من الصلاحيات مش متشغّل غير لما تسجيل الدخول يشتغل. لحد ساعتها كل اللي هنا ظاهر لأي حد بيستخدم التليفون ده.',
+    'If this number is not the one you were given, the browser is showing an old copy. Refresh the page.': 'لو الرقم ده مش اللي اتبعتلك، يبقى المتصفح بيوريك نسخة قديمة. اعمل تحديث للصفحة.',
     'no reason given': 'من غير سبب مكتوب',
     'Google sign-in is not switched on in your Supabase project yet. In Supabase open Authentication, then Providers, then Google, and turn it on with a Google client id and secret. Nothing was faked here: until that is on, this button cannot sign you in.': 'تسجيل الدخول بجوجل مش متشغّل في مشروع Supabase بتاعك لسه. في Supabase افتح Authentication، وبعدين Providers، وبعدين Google، وشغّله بحساب جوجل (client id و client secret). مفيش حاجة اتعملت على بعضها هنا: لحد ما ده يتشغّل، الزرار ده مش هيعرف يسجّلك دخول.',
     'Supabase refused the address it was told to come back to. Add this exact address under Authentication, URL configuration, Redirect URLs, exactly as it appears here: {u}': 'Supabase رفض العنوان اللي المفروض يرجعله. ضيف العنوان ده بالظبط في Authentication، ثم URL configuration، ثم Redirect URLs، زي ما هو مكتوب هنا بالحرف: {u}',
@@ -4609,6 +4615,13 @@ function setNav(filter){
       g.className = 'set-group';
       g.textContent = group;
       box.appendChild(g);
+      if(group === 'Admin'){
+        /* stated, not hidden: the tier check needs a signed-in session to mean anything */
+        const note = document.createElement('p');
+        note.className = 'set-group-note';
+        note.textContent = 'The tier check is not live until sign-in works. Until then everything here is shown to anyone using this phone.';
+        box.appendChild(note);
+      }
     }
     const b = document.createElement('button');
     b.type = 'button';
@@ -5104,7 +5117,8 @@ function setInfo(c){
     return box;
   }
   if(c.act === 'about'){
-    box.innerHTML = '<div class="kv"><span>Version</span><b>' + APP_VERSION + '</b></div>'
+    box.innerHTML = '<div class="kv"><span>Version</span><b dir="ltr">' + APP_VERSION + ' · ' + BUILD_ID + '</b></div>'
+      + '<p class="micro" style="margin-top:8px">If this number is not the one you were given, the browser is showing an old copy. Refresh the page.</p>'
       + '<p class="micro" style="margin-top:12px">Menhagy keeps everything on this phone: conversations, your profile, the interaction log and these settings. Nothing is sent anywhere except your question and its context to Google.</p>'
       + '<div class="chg"><b>3.0</b><span>Streaming answers, a second check on results, saved conversations, voice, and this settings screen.</span></div>'
       + '<div class="chg"><b>2.0</b><span>English interface, typeset maths, chemistry subscripts, Egyptian colloquial support.</span></div>'
@@ -6141,6 +6155,10 @@ if(window.visualViewport){
   setTimeout(() => { if(el.parentNode) el.remove(); }, 3000);
 })();
 /* ================= boot ================= */
+(function stampBuild(){
+  const t = document.getElementById('buildTag');
+  if(t){ t.setAttribute('dir', 'ltr'); t.textContent = APP_VERSION + ' · ' + BUILD_ID; }
+})();
 const cameBackFromAuth = authReturn();
 state.exhausted = Number(localStorage.getItem('menhagy.exhausted.v1') || 0) || 0;
 applyI18n(document.body);
