@@ -1242,13 +1242,6 @@ a{transition:color .16s var(--ease),opacity .16s var(--ease)}
 .auth-seg{display:flex;gap:4px;padding:4px;border-radius:12px;border:1px solid var(--line);background:rgba(var(--tint),.04)}
 .auth-seg-b{flex:1;padding:9px 8px;border-radius:9px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;cursor:pointer;transition:background .16s var(--ease),color .16s var(--ease)}
 .auth-seg-b.on{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 2px 10px -6px rgba(0,0,0,.9)}
-.auth-code-head{display:flex;flex-direction:column;gap:3px;text-align:center;padding:6px 0 2px}
-.auth-code-head b{font-size:15px;color:var(--ink)}
-.auth-code-head span{font-size:12px;color:var(--muted);word-break:break-all}
-.auth-code-in{text-align:center;letter-spacing:.42em;font-size:20px!important;height:52px!important;font-variant-numeric:tabular-nums}
-.auth-code-row{display:flex;align-items:center;gap:10px;justify-content:space-between}
-.auth-code-row .acct-fine{margin:0;white-space:nowrap;flex:none}
-.auth-phone{display:flex;flex-direction:column;gap:8px;margin-top:2px}
 
 .uname{display:flex;flex-direction:column;gap:8px}
 .uname-row{display:flex;gap:8px;align-items:stretch}
@@ -2092,7 +2085,8 @@ function writeJSON(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catc
 const state = {
   key: localStorage.getItem(LS_KEY) || '',
   plan: readJSON(LS_PLAN, { items: [] }),
-  role: (localStorage.getItem('menhagy.role.v1') || 'admin'),
+  /* no account yet means no claim about a tier: the server sets this on every load */
+  role: (localStorage.getItem('menhagy.role.v1') || 'user'),
   admVerified: false,
   active: (localStorage.getItem(LS_ACTIVE) === 'plan' || SUBJECTS.some(s => s.id === localStorage.getItem(LS_ACTIVE))) ? localStorage.getItem(LS_ACTIVE) : SUBJECTS[0].id,
   mode: localStorage.getItem(LS_MODE) === 'review' ? 'review' : 'ask',
@@ -4187,7 +4181,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'e61328';
+const BUILD_ID = '1482b6';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -4227,6 +4221,16 @@ function setLoad(){
     if(raw.lang === 'en'){ s.followSubject = false; s.langOverride = 'en'; }
     else if(raw.lang === 'ar'){ s.followSubject = false; s.langOverride = 'ar'; }
   }
+  /* Arabic is the default for a first visit. Nothing here is inferred from the
+     browser's language, and a language only counts as his choice once he picks one
+     in Settings, so a value written by an older build cannot hold him in English. */
+  let langChosen = false;
+  try{ langChosen = localStorage.getItem('menhagy.langChosen.v1') === '1'; }catch(e){}
+  if(!langChosen){
+    s.lang = 'ar';
+    s.followSubject = SET_DEF.followSubject;
+    s.langOverride = SET_DEF.langOverride;
+  }
   if(!DICT[s.lang] && s.lang !== 'en') s.lang = 'ar';
   if(!s.langBy || typeof s.langBy !== 'object') s.langBy = { ar:'ar', en:'en', math:'ar', phy:'ar', chem:'ar' };
   if(!s.voiceBy || typeof s.voiceBy !== 'object') s.voiceBy = { ar:'', en:'' };
@@ -4242,7 +4246,7 @@ function setSet(k, v){
   maybeRefresh();
   if(k === 'defaultMode'){ state.mode = v; syncMode(); }
   if(k === 'branch' || k === 'sciTab' || k === 'botSci' || k === 'botBio' || k === 'botLit'){ renderTabs(); renderThread(); }
-  if(k === 'lang'){ relang(); renderTabs(); renderThread(); if(document.getElementById('view-settings').classList.contains('on')) setOpen(document.getElementById('view-settings').dataset.sec || 'study'); }
+  if(k === 'lang'){ try{ localStorage.setItem('menhagy.langChosen.v1', '1'); }catch(e){} relang(); renderTabs(); renderThread(); if(document.getElementById('view-settings').classList.contains('on')) setOpen(document.getElementById('view-settings').dataset.sec || 'study'); }
   if(k === 'initial') renderBrand();
   if(k === 'remind' || k === 'remindMin' || k === 'nudge' || k === 'nudgeAt' || k === 'quietOn' || k === 'quietFrom' || k === 'quietTo') armReminders();
   if(k === 'voiceURI' || k === 'rate' || k === 'autoPlay') loadVoices();
@@ -4424,6 +4428,18 @@ const DICT = {"ar":{"Thanaweya Amma · 2027":"الثانوية العامة · �
    the table above, so the audited block stays exactly as it was. */
 const DICT_ADD = {
   ar: {
+    'Return address for Supabase and Google: {u}': 'عنوان الرجوع في Supabase وجوجل: {u}',
+    'Signed in. Your account is on this phone now.': 'دخلت. حسابك بقى على التليفون ده.',
+    'Sign-in did not come back with a session. Try again.': 'الدخول مرجعش بجلسة. جرّب تاني.',
+    'Sign-in came back with a problem: {d}. Try again.': 'الدخول رجع بمشكلة: {d}. جرّب تاني.',
+    'Your conversations are on this phone and stay here.': 'محادثاتك على التليفون ده وبتفضل هنا.',
+    'Signs out on this phone. Your conversations stay here.': 'هيخرج من التليفون ده. محادثاتك بتفضل هنا.',
+    'Cancel': 'إلغاء',
+    'Signing out': 'بيخرج…',
+    'You are on the free plan.': 'إنت على الباقة المجانية.',
+    'You are on the subscriber plan.': 'إنت على باقة المشترك.',
+    'You are on the admin plan.': 'إنت على باقة المشرف.',
+    'This account is an admin. The admin panel is the last item in Settings.': 'الحساب ده مشرف. لوحة المشرف آخر بند في الإعدادات.',
     'This browser cannot listen. Use Chrome on Android for voice.': 'المتصفح ده مش بيسمع. استخدم كروم على أندرويد للصوت.',
     'This browser has no speech recognition. Chrome on Android does.': 'المتصفح ده مفيهوش تعرّف على الكلام. كروم على أندرويد فيه.',
     'Microphone is blocked. Allow it for this page in Chrome settings.': 'المايك مقفول. اسمح بيه للصفحة دي من إعدادات كروم.',
@@ -4764,7 +4780,7 @@ const SECTIONS = [
   { id:'adminpanel', group:'Admin', label:'Admin panel', icon:'user', verifiedAdmin:true, controls:[
     { t:'adminpanel' }
   ]},
-  { id:'studio', group:'Admin', label:'Design studio', icon:'palette', adminOnly:true, controls:[
+  { id:'studio', group:'Admin', label:'Design studio', icon:'palette', controls:[
     { t:'info', act:'studioLocal' },
     { t:'select', k:'deco', label:'Background decoration', opts:[['aurora','Aurora'],['mesh','Grid mesh'],['grain','Grain'],['none','None']], desc:'A quiet layer behind the app. Nothing is drawn over the text, and it stops when motion is off.' },
     { t:'color', k:'accent', label:'Accent colour', desc:'The switch, the sliding pill, the logo line and the decoration all follow this.' },
@@ -4773,7 +4789,7 @@ const SECTIONS = [
     { t:'toggle', k:'motion', label:'Motion', desc:'The sliding pill, screen transitions, the entry sequence and the drifting decoration.' },
     { t:'button', act:'resetDesign', label:'Reset the design', desc:'Back to midnight, grey accent, 16px corners and the aurora on.' }
   ]},
-  { id:'connection', group:'Admin', label:'Connection', icon:'plug', adminOnly:true, controls:[
+  { id:'connection', group:'Admin', label:'Connection', icon:'plug', controls:[
     { t:'key' },
     { t:'sb', label:'Supabase account' },
     { t:'select', k:'model', label:'Model', opts:'models', desc:'Read from Google on the key you saved. Flash-Lite is the one with the real daily allowance (about 500 questions); Flash models are about 20 a day; anything else is shown as unknown rather than guessed. Gemma, TTS, image and embedding models are listed under not for chat, because they cannot answer a question the way this app sends it. Measured, not official: ai.google.dev/gemini-api/docs/rate-limits' },
@@ -5167,6 +5183,11 @@ function setAdminPanel(){
   msg.className = 'adm-msg';
   wrap.appendChild(msg);
 
+  const ret = document.createElement('div');
+  ret.className = 'set-info';
+  ret.textContent = T('Return address for Supabase and Google: {u}', { u: authRedirectUrl() });
+  wrap.appendChild(ret);
+
   const list = document.createElement('div');
   list.className = 'adm-list';
   wrap.appendChild(list);
@@ -5217,7 +5238,7 @@ function setAdminPanel(){
       }
     })
     .catch(e => {
-      msg.textContent = T('Could not reach Supabase. Check the project URL and your connection.') + (e && e.message ? ' ' + e.message : '');
+      msg.textContent = T('Could not reach Supabase. Check the project URL and your connection.') + (SET.devDetails && e && e.message ? ' — ' + e.message : '');
     });
   return wrap;
 
@@ -5265,7 +5286,7 @@ function setAdminPanel(){
           msg.textContent = T('{e} is now {t}.', { e: row.email || row.id, t: T(t[1]) });
         }).catch(e => {
           chips.querySelectorAll('.adm-chip').forEach(x => x.disabled = false);
-          msg.textContent = T('Could not reach Supabase.') + (e && e.message ? ' ' + e.message : '');
+          msg.textContent = T('Could not reach Supabase.') + (SET.devDetails && e && e.message ? ' — ' + e.message : '');
         });
       });
       chips.appendChild(b);
@@ -5537,7 +5558,7 @@ function abLoadAccountsP(){
         resolve(list);
       })
       .catch(e => {
-        abSay(abText('مش قادر أوصل Supabase.', 'Could not reach Supabase.') + (e && e.message ? ' ' + e.message : ''), 'bad');
+        abSay(abText('مش قادر أوصل Supabase.', 'Could not reach Supabase.') + (SET.devDetails && e && e.message ? ' — ' + e.message : ''), 'bad');
         resolve(null);
       });
   });
@@ -5699,7 +5720,7 @@ function abApplyTier(email, tier){
       if(sec && sec.classList.contains('on') && (sec.dataset.sec === 'adminpanel')) setOpen('adminpanel');
     }
   }).catch(e => {
-    abSay(abText('مش قادر أوصل Supabase.', 'Could not reach Supabase.') + (e && e.message ? ' ' + e.message : ''), 'bad');
+    abSay(abText('مش قادر أوصل Supabase.', 'Could not reach Supabase.') + (SET.devDetails && e && e.message ? ' — ' + e.message : ''), 'bad');
   });
 }
 
@@ -5781,7 +5802,7 @@ function setUsernameControl(){
       else say.textContent = T('That did not work. Try another name.');
     }).catch(e => {
       go.disabled = false;
-      say.textContent = T('Could not reach Supabase.') + (e && e.message ? ' ' + e.message : '');
+      say.textContent = T('Could not reach Supabase.') + (SET.devDetails && e && e.message ? ' — ' + e.message : '');
     });
   });
 
@@ -6253,6 +6274,8 @@ function setInfo(c){
     const role = String(state.role || '');
     if(a && a.token && role && role !== 'admin'){
       box.textContent = T('Signed in, and the profile row says this account is not an admin yet. The admin panel appears only when that row says admin: run the SQL on the project, then reopen Settings.');
+    } else if(a && a.token && role === 'admin'){
+      box.textContent = T('This account is an admin. The admin panel is the last item in Settings.');
     } else { box.hidden = true; }
     return box;
   }
@@ -6322,10 +6345,10 @@ function setPlans(){
     + '<div class="plan-top"><b>' + name + '</b><span>' + price + '</span></div>'
     + '<ul>' + lines.map(l => '<li>' + l + '</li>').join('') + '</ul></div>';
   wrap.innerHTML =
-    '<p class="micro">' + esc(T('You are on')) + ' <b>' + esc(role === 'admin' ? T('admin') : role === 'subscriber' ? T('subscriber') : T('free')) + '</b>. '
+    '<p class="micro"><b>' + esc(role === 'admin' ? T('You are on the admin plan.') : role === 'subscriber' ? T('You are on the subscriber plan.') : T('You are on the free plan.')) + '</b> '
     + esc(role === 'admin' ? T('Admin sees every screen, including the design studio and the connection panel.') : role === 'subscriber' ? T('Subscriber adds the stronger model and the deep explanations.') : T('Free uses the Flash-Lite allowance, which is the one with about 500 questions a day.'))
     + '</p>'
-    + card(T('Free'), '0', [T('Flash-Lite model'), T('About 500 questions a day'), T('Every subject and the planner'), T('Voice, history, progress')], role === 'user')
+    + card(T('Free'), '', [T('Flash-Lite model'), T('About 500 questions a day'), T('Every subject and the planner'), T('Voice, history, progress')], role === 'user')
     + card(T('Subscriber'), T('99 EGP / month'), [T('Everything in Free'), T('The stronger model'), T('Deep explanations'), T('Priority on a busy day')], role === 'subscriber')
     + card(T('Admin'), T('not for sale'), [T('Everything in Subscriber'), T('The design studio'), T('The connection panel and the self test')], role === 'admin');
 
@@ -6719,6 +6742,12 @@ function syncAccountFacts(done){
         try{ localStorage.setItem('menhagy.role.v1', row.tier); }catch(e){}
       }
       try{ abBallSync(); }catch(e){}
+      /* the pane was painted before this answer arrived: repaint it so the tier
+         and the admin line are right without a reload */
+      try{
+        const v = document.getElementById('view-settings');
+        if(v && v.classList.contains('on') && v.dataset.sec === 'account') setOpen('account');
+      }catch(e){}
     }).catch(() => { state.admVerified = false; try{ abBallSync(); }catch(e){} });
   const nameRead = fetch(base + '/rest/v1/usernames?select=name&user_id=eq.' + encodeURIComponent(uid), { headers: h })
     .then(r => r.ok ? r.json() : null)
@@ -6758,6 +6787,7 @@ function acctSignOut(){
       headers: { apikey: SET.sbKey, Authorization: 'Bearer ' + a.token }
     }).catch(() => {});
   }
+  if(a && a.email){ try{ localStorage.setItem('menhagy.lastEmail.v1', a.email); }catch(e){} }
   acctSet(null);
   state.role = 'user';
   state.admVerified = false;
@@ -6971,13 +7001,15 @@ function colourPicker(startHex, onChange){
   return wrap;
 }
 
-/* ================= one auth panel: sign in, sign up, code ================= */
-const AUTH_PEND = { session: null, email: '', type: '', timer: null, left: 0 };
+/* ================= one auth panel: sign in and sign up, nothing else =================
+   Sign-up is closed on this project and confirmation is off, so there is no email
+   round trip anywhere: a password sign-in either returns a session or it does not. */
 let AUTH_NOTE = '';
 
 function authErrText(status, body){
   const raw = String(body || '');
   const m = raw.toLowerCase();
+  if(m.indexOf('signups not allowed') > -1 || m.indexOf('signup is disabled') > -1 || m.indexOf('signups are disabled') > -1 || m.indexOf('not allowed for this instance') > -1 || m.indexOf('signup disabled') > -1) return abText('التسجيل مقفول. الحساب بيتعمل من صاحب الموقع.', 'Sign-up is closed. Accounts are made by the site owner.');
   if(m.indexOf('invalid login') > -1 || m.indexOf('invalid_grant') > -1 || m.indexOf('invalid credentials') > -1) return abText('الإيميل أو كلمة السر غلط.', 'That email and password do not match.');
   if(m.indexOf('already registered') > -1 || m.indexOf('user already') > -1 || (status === 422 && m.indexOf('exist') > -1)) return abText('الإيميل ده عنده حساب بالفعل. سجّل الدخول.', 'That email already has an account. Sign in instead.');
   if(m.indexOf('email not confirmed') > -1) return abText('الإيميل ده مش متأكد منه. اكتب الكود اللي وصلك أو اطلب واحد جديد.', 'That email is not confirmed. Enter the code you were sent, or ask for a new one.');
@@ -6991,7 +7023,59 @@ function authErrText(status, body){
   return abText('مش عارف أعمل ده دلوقتي.', 'That did not work.');
 }
 
-function authRedirectTo(){ try{ return location.origin + location.pathname; }catch(e){ return undefined; } }
+function authRedirectTo(){ try{ return authRedirectUrl(); }catch(e){ return undefined; } }
+/* Google (and any hosted provider) comes back with the session in the URL: an
+   implicit-flow hash, or a PKCE code. Take it, then wipe the address bar so a
+   refresh cannot replay a spent token and the app cannot loop. */
+function jwtPayload(t){
+  try{
+    const p = String(t || '').split('.')[1] || '';
+    const b = p.replace(/-/g, '+').replace(/_/g, '/');
+    return JSON.parse(decodeURIComponent(escape(atob(b + '==='.slice((b.length + 3) % 4)))));
+  }catch(e){ return {}; }
+}
+function authCleanUrl(){
+  try{ history.replaceState({}, document.title, location.pathname); }catch(e){}
+}
+function authFromUrl(){
+  const hash = String(location.hash || '').replace(/^#/, '');
+  const query = String(location.search || '').replace(/^\?/, '');
+  const h = new URLSearchParams(hash);
+  const q = new URLSearchParams(query);
+  const bad = h.get('error_description') || q.get('error_description') || h.get('error') || q.get('error');
+  if(bad){
+    AUTH_NOTE = T('Sign-in came back with a problem: {d}. Try again.', { d: String(bad).slice(0, 120) });
+    authCleanUrl();
+    return false;
+  }
+  const at = h.get('access_token') || q.get('access_token');
+  const rt = h.get('refresh_token') || q.get('refresh_token') || '';
+  if(at){
+    const jp = jwtPayload(at);
+    acctStore({ access_token: at, refresh_token: rt, user: { id: jp.sub || '', user_metadata: {} } }, jp.email || '', '');
+    AUTH_NOTE = T('Signed in. Your account is on this phone now.');
+    authCleanUrl();
+    return true;
+  }
+  const code = q.get('code');
+  if(code){
+    authFetch('/auth/v1/token?grant_type=pkce', { auth_code: code })
+      .then(j => {
+        if(j && j.access_token){
+          const u = j.user || {};
+          acctStore(j, u.email || '', '');
+          AUTH_NOTE = T('Signed in. Your account is on this phone now.');
+        } else {
+          AUTH_NOTE = T('Sign-in did not come back with a session. Try again.');
+        }
+        authCleanUrl();
+      })
+      .catch(() => { AUTH_NOTE = T('Sign-in did not come back with a session. Try again.'); authCleanUrl(); });
+    return true;
+  }
+  return false;
+}
+
 function authFetch(path, body, opts){
   const base = String(SET.sbUrl || '').replace(/\/+$/, '');
   if(!base || !SET.sbKey) return Promise.reject({ status: -1, body: 'no project' });
@@ -7027,12 +7111,7 @@ function authPanel(onChange){
     node.textContent = text || '';
     node.style.color = bad ? 'var(--danger)' : 'var(--muted)';
   }
-  function clearTimer(){
-    if(AUTH_PEND.timer){ clearInterval(AUTH_PEND.timer); AUTH_PEND.timer = null; }
-  }
-
   function renderForm(){
-    clearTimer();
     box.innerHTML = '';
     const seg = el('div', 'auth-seg');
     [['in', abText('دخول', 'Sign in')], ['up', abText('حساب جديد', 'Create account')]].forEach(p => {
@@ -7064,13 +7143,12 @@ function authPanel(onChange){
     });
     box.appendChild(g);
     box.appendChild(gsay);
-    const back = el('p', 'acct-fine acct-back', T('Return address for Supabase:') + ' ' + authRedirectUrl());
-    box.appendChild(back);
 
     box.appendChild(el('div', 'acct-sep', abText('أو بالإيميل', 'or with email')));
 
     const form = el('form', 'acct-form');
     const em = el('input');
+    try{ em.value = localStorage.getItem('menhagy.lastEmail.v1') || ''; }catch(e){}
     em.type = 'email'; em.placeholder = abText('الإيميل', 'Email'); em.autocomplete = 'email'; em.inputMode = 'email'; em.required = true;
     em.dir = 'ltr';
     const pw = el('input');
@@ -7092,41 +7170,6 @@ function authPanel(onChange){
     form.appendChild(msg);
     box.appendChild(form);
 
-    const phoneRow = el('div', 'auth-phone');
-    const phoneBtn = el('button', 'acct-swap', abText('الدخول بكود على الموبايل', 'Sign in with a phone code'));
-    phoneBtn.type = 'button';
-    const phoneNote = el('p', 'acct-fine');
-    phoneNote.hidden = true;
-    phoneNote.textContent = abText('كود الموبايل محتاج مزوّد SMS مدفوع (زي Twilio) متوصل بمشروع Supabase. من غيره مش هيتبعت، والإيميل شغال على طول.', 'A phone code needs a paid SMS provider (Twilio or similar) connected to the Supabase project. Without one it cannot be sent; email works regardless.');
-    phoneBtn.addEventListener('click', () => {
-      phoneNote.hidden = false;
-      phoneBtn.hidden = true;
-      const pf = el('form', 'acct-form');
-      const ph = el('input');
-      ph.type = 'tel'; ph.placeholder = abText('رقم الموبايل', 'Phone number'); ph.dir = 'ltr'; ph.inputMode = 'tel'; ph.required = true;
-      const pgo = el('button', 'glass-btn', abText('ابعت الكود', 'Send the code'));
-      pgo.type = 'submit';
-      const psay = el('p', 'acct-fine');
-      pf.appendChild(ph); pf.appendChild(pgo); pf.appendChild(psay);
-      pf.addEventListener('submit', (e) => {
-        e.preventDefault();
-        if(busy) return;
-        const phone = String(ph.value || '').replace(/[\s()-]/g, '');
-        if(!/^[+]?\d{8,15}$/.test(phone)){ say(psay, abText('اكتب الرقم بالكود الدولي، مثال +2010…', 'Type the number with its country code, e.g. +20…'), true); return; }
-        busy = true; pgo.disabled = true;
-        say(psay, abText('ببعت الكود…', 'Sending the code…'));
-        authFetch('/auth/v1/otp', { phone: phone, create_user: true })
-          .then(() => { busy = false; pgo.disabled = false; renderCode(phone, 'sms', null); })
-          .catch(err => {
-            busy = false; pgo.disabled = false;
-            say(psay, authErrText(err.status, err.body), true);
-          });
-      });
-      phoneRow.appendChild(pf);
-    });
-    phoneRow.appendChild(phoneBtn);
-    phoneRow.appendChild(phoneNote);
-    box.appendChild(phoneRow);
 
     form.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -7143,13 +7186,17 @@ function authPanel(onChange){
         : authFetch('/auth/v1/token?grant_type=password', { email: email, password: pass });
       req.then(j => {
         busy = false; go.disabled = false;
-        AUTH_PEND.session = j && j.access_token ? j : null;
-        AUTH_PEND.email = email;
-        if(mode === 'up' && !AUTH_PEND.session){
-          renderCode(email, 'signup', null);
+        /* a session is the whole thing: store it and repaint the pane signed in */
+        if(j && j.access_token){
+          acctStore(j, email);
+          if(onChange) onChange();
           return;
         }
-        sendCodeThenAsk(email, mode === 'up' ? 'signup' : 'login');
+        /* no session came back, so the server wants an email round trip this project
+           does not have: say it plainly instead of asking for a code nobody sent */
+        say(msg, mode === 'up'
+          ? abText('الحساب محتاج تأكيد من الإيميل، والتأكيد مقفول في المشروع ده. الحساب بيتعمل من صاحب الموقع.', 'This account needs an email confirmation the project has switched off. Accounts are made by the site owner.')
+          : abText('السيرفر مردّش بجلسة. جرّب تاني.', 'The server did not return a session. Try again.'), true);
       }).catch(err => {
         busy = false; go.disabled = false;
         say(msg, authErrText(err.status, err.body), true);
@@ -7157,106 +7204,6 @@ function authPanel(onChange){
     });
   }
 
-  function sendCodeThenAsk(email, how){
-    const p = how === 'signup'
-      ? Promise.resolve({ sent: true })
-      : authFetch('/auth/v1/otp', { email: email, create_user: false, options: { emailRedirectTo: authRedirectTo() } }).then(() => ({ sent: true })).catch(e => ({ sent: false, err: e }));
-    p.then(r => {
-      if(r.sent){ renderCode(email, how === 'signup' ? 'signup' : 'email', AUTH_PEND.session); return; }
-      /* the mailer refused: do not strand him, say it and let him in with the session he already has */
-      if(AUTH_PEND.session){
-        AUTH_NOTE = abText('دخلت من غير كود لأن السيرفر مش قادر يبعت إيميل دلوقتي. الكود هيرجع يشتغل لما إعداد الإيميل يتظبط في Supabase.', 'You are in without a code because the server cannot send email right now. The code returns once email is set up in Supabase.');
-        acctStore(AUTH_PEND.session, email);
-        AUTH_PEND.session = null;
-        if(onChange) onChange();
-        return;
-      }
-      renderCode(email, 'signup', null, abText('مش قادر أبعت الكود دلوقتي. جرّب «ابعته تاني».', 'Could not send the code right now. Try Resend.'));
-    });
-  }
-
-  function renderCode(email, type, session, notice){
-    clearTimer();
-    box.innerHTML = '';
-    const head = el('div', 'auth-code-head');
-    head.appendChild(el('b', null, abText('كود التأكيد', 'Confirmation code')));
-    head.appendChild(el('span', null, abText('بعتناه على', 'Sent to') + ' ' + email));
-    box.appendChild(head);
-    if(notice) box.appendChild(el('p', 'acct-fine', notice));
-
-    const form = el('form', 'acct-form');
-    const code = el('input');
-    code.type = 'text'; code.inputMode = 'numeric'; code.autocomplete = 'one-time-code';
-    code.placeholder = '••••••'; code.maxLength = 8; code.dir = 'ltr'; code.className = 'auth-code-in';
-    const ok = el('button', 'glass-btn', abText('تأكيد', 'Verify'));
-    ok.type = 'submit';
-    const msg = el('p', 'acct-fine');
-    form.appendChild(code); form.appendChild(ok); form.appendChild(msg);
-    box.appendChild(form);
-
-    const row = el('div', 'auth-code-row');
-    const again = el('button', 'acct-swap', abText('ابعته تاني', 'Resend'));
-    again.type = 'button';
-    const timer = el('span', 'acct-fine');
-    row.appendChild(again); row.appendChild(timer);
-    box.appendChild(row);
-
-    const backBtn = el('button', 'acct-swap', abText('استخدم إيميل تاني', 'Use another email'));
-    backBtn.type = 'button';
-    backBtn.addEventListener('click', () => { AUTH_PEND.session = null; renderForm(); });
-    box.appendChild(backBtn);
-
-    function startTimer(){
-      AUTH_PEND.left = 60;
-      again.disabled = true;
-      const tick = () => {
-        if(AUTH_PEND.left <= 0){ clearTimer(); again.disabled = false; timer.textContent = ''; return; }
-        timer.textContent = abText('بعد {n} ثانية', 'in {n}s').replace('{n}', AUTH_PEND.left);
-        AUTH_PEND.left--;
-      };
-      tick();
-      AUTH_PEND.timer = setInterval(tick, 1000);
-    }
-    startTimer();
-
-    again.addEventListener('click', () => {
-      if(again.disabled) return;
-      again.disabled = true;
-      say(msg, abText('ببعت كود جديد…', 'Sending a new code…'));
-      const req = type === 'sms'
-        ? authFetch('/auth/v1/otp', { phone: email, create_user: true })
-        : authFetch('/auth/v1/otp', { email: email, create_user: false, options: { emailRedirectTo: authRedirectTo() } });
-      req.then(() => { say(msg, abText('بعتناه تاني.', 'Sent again.')); startTimer(); })
-        .catch(err => { again.disabled = false; say(msg, authErrText(err.status, err.body), true); });
-    });
-
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if(busy) return;
-      const tok = String(code.value || '').replace(/\s/g, '');
-      if(tok.length < 6){ say(msg, abText('الكود ٦ أرقام.', 'The code is six digits.'), true); return; }
-      busy = true; ok.disabled = true;
-      say(msg, abText('بتأكد الكود…', 'Checking the code…'));
-      const body = type === 'sms' ? { phone: email, token: tok, type: 'sms' } : { email: email, token: tok, type: type === 'signup' ? 'signup' : 'email' };
-      authFetch('/auth/v1/verify', body)
-        .then(j => {
-          busy = false; ok.disabled = false;
-          if(!j || !j.access_token){
-            say(msg, abText('الكود اتأكد بس مفيش جلسة. جرّب تدخل تاني.', 'The code went through but no session came back. Try signing in again.'), true);
-            return;
-          }
-          acctStore(j, email);
-          AUTH_PEND.session = null;
-          clearTimer();
-          if(onChange) onChange();
-        })
-        .catch(err => {
-          busy = false; ok.disabled = false;
-          say(msg, authErrText(err.status, err.body), true);
-        });
-    });
-    code.focus();
-  }
 
   renderForm();
   return box;
@@ -7321,7 +7268,7 @@ function acctBlock(standalone){
 
     const fine = document.createElement('p');
     fine.className = 'acct-fine';
-    fine.textContent = 'Your conversations are on this phone and stay here.';
+    fine.textContent = T('Your conversations are on this phone and stay here.');
     wrap.appendChild(fine);
   }
 
@@ -7329,15 +7276,15 @@ function acctBlock(standalone){
     wrap.innerHTML = '';
     const q = document.createElement('p');
     q.className = 'acct-q';
-    q.textContent = 'Signs out on this phone. Your conversations stay here.';
+    q.textContent = T('Signs out on this phone. Your conversations stay here.');
     const row = document.createElement('div');
     row.className = 'acct-row';
     const no = document.createElement('button');
-    no.type = 'button'; no.className = 'glass-btn quiet'; no.textContent = 'Cancel';
+    no.type = 'button'; no.className = 'glass-btn quiet'; no.textContent = T('Cancel');
     no.addEventListener('click', paint);
     const yes = document.createElement('button');
     yes.type = 'button'; yes.className = 'glass-btn'; yes.textContent = T('Sign out');
-    yes.addEventListener('click', () => { yes.disabled = true; yes.textContent = 'Signing out'; acctSignOut(); });
+    yes.addEventListener('click', () => { yes.disabled = true; yes.textContent = T('Signing out'); acctSignOut(); });
     row.appendChild(no); row.appendChild(yes);
     wrap.appendChild(q); wrap.appendChild(row);
     no.focus();
@@ -7567,6 +7514,8 @@ function openAuth(){
 
 /* settings boot + keyboard shortcuts */
 setInit();
+/* a provider sign-in lands here with the session in the URL */
+try{ authFromUrl(); }catch(e){ console.error('auth return: ' + (e && e.message)); }
 if(SET.defaultMode){ state.mode = SET.defaultMode; syncMode(); }
 document.addEventListener('keydown', e => {
   const meta = e.ctrlKey || e.metaKey;
