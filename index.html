@@ -68,24 +68,36 @@ h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.02em}
 
 
 
-/* ---------- splash ---------- */
-#splash{
-  position:fixed;inset:0;z-index:9999;background:#000;
-  display:flex;align-items:center;justify-content:center;
+/* ---------- entry sequence ---------- */
+#splash{position:fixed;inset:0;z-index:9999;background:#000;overflow:hidden}
+#splash .sp-glow{
+  position:absolute;left:50%;top:52%;width:520px;height:520px;margin:-260px 0 0 -260px;
+  border-radius:50%;pointer-events:none;opacity:0;
+  background:radial-gradient(circle, rgba(76,141,255,.16) 0%, rgba(76,141,255,.06) 38%, rgba(0,0,0,0) 68%);
+  filter:blur(6px);
 }
-.sp-in{width:100%;max-width:720px;display:flex;align-items:center;justify-content:center}
+#splash .sp-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 .sp-mark{
   position:relative;display:inline-block;
-  font-size:112px;line-height:1;font-weight:700;letter-spacing:-.045em;
-  color:#fff;transform-origin:0 0;will-change:transform,opacity;
+  font-size:112px;line-height:1;font-weight:700;letter-spacing:-.045em;color:#fff;
+  transform-origin:0 0;will-change:transform,opacity,filter;
+  text-shadow:0 18px 44px rgba(0,0,0,0);
 }
-.sp-dot{
-  position:absolute;top:8px;right:2px;width:11px;height:11px;border-radius:50%;
-  background:var(--accent,#8A93A5);
-  box-shadow:0 0 12px color-mix(in srgb, var(--accent,#8A93A5) 65%, transparent);
+.sp-dot{position:absolute;top:8px;right:2px;width:11px;height:11px;border-radius:50%;background:var(--accent,#8A93A5);
+  box-shadow:0 0 12px color-mix(in srgb, var(--accent,#8A93A5) 65%, transparent)}
+.sp-sheen{
+  position:absolute;inset:-40%;pointer-events:none;opacity:0;
+  background:linear-gradient(105deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.20) 50%,rgba(255,255,255,0) 62%);
 }
+/* refraction runs once across the header plate, never on the text itself */
+.hdr::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+  background:linear-gradient(180deg,rgba(var(--tint),.05),rgba(var(--tint),.01));
+}
+.hdr.refracting::before{opacity:1;filter:url(#menhagy-liquid)}
+@keyframes hdrLight{0%{opacity:0;transform:translate3d(-120%,0,0) skewX(-8deg)}18%{opacity:1}100%{opacity:0;transform:translate3d(120%,0,0) skewX(-8deg)}}
+.hdr.lighting .wave{animation:hdrLight .72s cubic-bezier(.33,.1,.25,1) 1 both}
 @media (prefers-reduced-motion:reduce){#splash{display:none}}
-
 /* ---------- app shell ---------- */
 .app{
   position:relative;
@@ -1004,6 +1016,22 @@ a{transition:color .16s var(--ease),opacity .16s var(--ease)}
 .tabs{scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
 .tab:active{transform:scale(.965)}
 .tabs{padding-right:20px}
+.nokey{margin-top:16px;padding:12px 14px;border-radius:var(--r-ctl);border:1px solid var(--line-2);background:rgba(var(--tint),.04);display:flex;flex-direction:column;gap:4px}
+.nokey b{font-size:13px;font-weight:600;color:var(--ink)}
+.nokey span{font-size:12.5px;color:var(--muted);line-height:1.5}
+.scibot{padding:4px 0 10px}
+.sb-h b{display:block;font-size:14px;font-weight:600;color:var(--ink);margin-bottom:4px}
+.sb-h span{display:block;font-size:12.5px;color:var(--muted);line-height:1.5}
+.sb-state{font-size:12px;color:var(--faint);margin:8px 0 10px}
+.sb-row{display:flex;gap:8px}
+.sb-row .glass-btn{flex:1}
+.g-btn{margin:2px 0 0;gap:10px}
+.g-btn span{font-weight:600}
+.acct-sep{font-size:11.5px;color:var(--faint);text-align:center;margin:12px 0 8px;letter-spacing:.04em}
+.acct-swap{display:block;width:100%;margin:10px 0 0;padding:10px;background:transparent;border:0;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
+.authwin{z-index:60}
+.authwin .view-body{padding-top:4px}
+.authwin .acct-top{margin-top:4px}
 </style>
 <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%20%22Menhagy%22%2C%20%22short_name%22%3A%20%22Menhagy%22%2C%20%22start_url%22%3A%20%22./index.html%22%2C%20%22scope%22%3A%20%22./%22%2C%20%22display%22%3A%20%22standalone%22%2C%20%22orientation%22%3A%20%22portrait%22%2C%20%22background_color%22%3A%20%22%230a0b0d%22%2C%20%22theme_color%22%3A%20%22%230a0b0d%22%2C%20%22icons%22%3A%20%5B%7B%22src%22%3A%20%22data%3Aimage/svg%2Bxml%3Bcharset%3Dutf-8%2C%253Csvg%2520xmlns%253D%2522http%253A//www.w3.org/2000/svg%2522%2520viewBox%253D%25220%25200%2520512%2520512%2522%253E%253Crect%2520width%253D%2522512%2522%2520height%253D%2522512%2522%2520rx%253D%2522112%2522%2520fill%253D%2522%25230a0b0d%2522/%253E%253Crect%2520x%253D%252240%2522%2520y%253D%252240%2522%2520width%253D%2522432%2522%2520height%253D%2522432%2522%2520rx%253D%252296%2522%2520fill%253D%2522%252314171c%2522%2520stroke%253D%2522%25232a2f38%2522%2520stroke-width%253D%25224%2522/%253E%253Ctext%2520x%253D%2522256%2522%2520y%253D%2522330%2522%2520font-family%253D%2522system-ui%252Csans-serif%2522%2520font-size%253D%2522220%2522%2520font-weight%253D%2522700%2522%2520fill%253D%2522%2523e9edf3%2522%2520text-anchor%253D%2522middle%2522%253EM%253C/text%253E%253C/svg%253E%22%2C%20%22sizes%22%3A%20%22any%22%2C%20%22type%22%3A%20%22image/svg%2Bxml%22%2C%20%22purpose%22%3A%20%22any%20maskable%22%7D%5D%7D">
 <meta name="theme-color" content="#0a0b0d">
@@ -1012,7 +1040,7 @@ a{transition:color .16s var(--ease),opacity .16s var(--ease)}
 <meta name="apple-mobile-web-app-title" content="Menhagy">
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div class="sp-in"><div class="sp-mark">M<span class="sp-dot"></span></div></div></div>
+<div id="splash" aria-hidden="true"><div class="sp-glow"></div><div class="sp-stage"><div class="sp-mark">M<span class="sp-dot"></span></div></div></div><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="menhagy-liquid" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.008 0.02" numOctaves="2" seed="7" result="noise"><animate attributeName="seed" from="7" to="19" dur="0.42s" fill="freeze"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G"><animate attributeName="scale" from="0" to="18" dur="0.2s" fill="freeze" keyTimes="0;1" calcMode="spline" keySplines="0.3 0 0.6 1"/><animate attributeName="scale" from="18" to="0" begin="0.2s" dur="0.22s" fill="freeze"/></feDisplacementMap></filter></svg>
 
 <div class="app" id="app">
   <div class="stream-bar"><b></b></div>
@@ -1086,6 +1114,17 @@ a{transition:color .16s var(--ease),opacity .16s var(--ease)}
     </form>
     <input type="file" id="fileIn" accept="image/*,application/pdf" hidden>
   </div>
+</div>
+
+<!-- ================= auth window ================= -->
+<div class="view authwin" id="view-auth">
+  <div class="view-hdr">
+    <button class="icon-btn" id="authClose" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+    </button>
+    <h2>Menhagy account</h2>
+  </div>
+  <div class="view-body" id="authBody"></div>
 </div>
 
 <!-- ================= history ================= -->
@@ -1398,9 +1437,9 @@ const SUBJECTS = [
     id: 'math', label: 'Mathematics', color: '#8E7BC8',
     placeholder: 'Ask, or send a photo',
     starters: [
-      'Differentiate y = (3x² + 1)⁵',
-      'Statics: a uniform rod resting on two supports',
-      'Find the limit of (x² − 4)/(x − 2) as x → 2'
+      'حل: x² − 5x + 6 = 0 واشرح كل خطوة',
+      'الفرق بين المشتقة والتكامل بمثال',
+      'أوجد معادلة المماس للمنحنى عند النقطة المعطاة'
     ],
     sys: [
       'SUBJECT: Mathematics — pure (algebra, complex numbers, sequences, binomial, permutations and combinations, determinants, matrices, solid geometry, calculus) and applied (statics, dynamics).',
@@ -1440,9 +1479,9 @@ const SUBJECTS = [
     id: 'phy', label: 'Physics', color: '#5FA8A0',
     placeholder: 'Paste it, or send a photo',
     starters: [
-      'A 2 kg body accelerates at 3 m/s². Find the net force',
-      'Explain Faraday\'s law of induction',
-      'A lens of focal length 10 cm, object at 30 cm. Find the image'
+      'قانون نيوتن الثاني: اشرحه وطبّقه على مثال',
+      'الفرق بين السرعة والعجلة',
+      'احسب شدة التيار في الدائرة الموضحة'
     ],
     sys: [
       'SUBJECT: Physics — mechanics, waves, optics, electricity, magnetism, modern physics.',
@@ -1479,9 +1518,9 @@ const SUBJECTS = [
     id: 'chem', label: 'Chemistry', color: '#C08163',
     placeholder: 'Paste it, or send a photo',
     starters: [
-      'How many moles are in 18 g of water?',
-      'Balance: Fe + O₂ → Fe₂O₃',
-      'The difference between alkanes and alkenes in properties'
+      'كم عدد المولات في 18 جرام ماء؟',
+      'وازن المعادلة: Fe + O₂ → Fe₂O₃',
+      'الفرق بين الألكانات والألكينات في الخواص'
     ],
     sys: [
       'SUBJECT: Chemistry — inorganic, organic, physical, analytical.',
@@ -1536,8 +1575,128 @@ const SUBJECTS = [
       '',
       'RULE 6, end every answer with one line: what to memorise from it, and one likely exam trap on it.'
     ].join('\n')
+  },
+  {
+    id: 'bio', label: 'Biology', color: '#6FA97F',
+    placeholder: 'Ask, or send a photo',
+    starters: [
+      'اشرح عملية البناء الضوئي في النبات C3 خطوة بخطوة',
+      'الفرق بين الانقسام الميتوزي والميوزي',
+      'لماذا يتكوّن الدين الأكسجيني بعد المجهود العنيف؟'
+    ],
+    sys: [
+      'SUBJECT: Biology, Egyptian Thanaweya Amma science-biology track.',
+      '',
+      '- Structure before process. Name the organ or organelle, its parts, what each part does, then the whole process in order.',
+      '- Every process in numbered stages with the input and output of each stage.',
+      '- Diagrams described in words: what is drawn, where, and what the labels say.',
+      '- Genetics: the cross written out (parents, gametes, Punnett square, ratio), never just the answer.',
+      '- Experimental questions: the variable, the control, the expected result, then the conclusion.',
+      '- Arabic terminology exactly as the Egyptian book uses it, with the English term in brackets the first time.',
+      '- End with one line: what to memorise, and one likely exam trap.'
+    ].join('\n')
+  },
+  {
+    id: 'hist', label: 'History', color: '#B08A6A',
+    placeholder: 'Ask about a lesson',
+    starters: [
+      'لماذا قامت ثورة 1919؟',
+      'لخّص حركة يوليو 1952 في نقاط',
+      'قارن بين دستور 1923 ودستور 1956'
+    ],
+    sys: [
+      'SUBJECT: History, Egyptian Thanaweya Amma literature track.',
+      '',
+      '- Answer in dated order. Every event gets its year, and the cause before the event before the result.',
+      '- Distinguish the direct cause from the underlying condition, and say which is which.',
+      '- Give the textbook position, and if historians differ, say so plainly instead of picking one silently.',
+      '- Essay questions: an opening sentence that answers, the points with evidence, then a closing line that answers again.',
+      '- Never invent a date or a name. If unsure, say the year is uncertain rather than guessing.',
+      '- Arabic terminology exactly as the Egyptian book, with the English term in brackets the first time.',
+      '- End with one line: the dates to memorise, and one likely exam trap.'
+    ].join('\n')
+  },
+  {
+    id: 'geo', label: 'Geography', color: '#5F9EA8',
+    placeholder: 'Ask about a lesson',
+    starters: [
+      'اشرح العوامل المؤثرة في توزيع السكان في مصر',
+      'لماذا تستورد مصر القمح؟',
+      'قارن بين مناخ الساحل الشمالي ومناخ الصعيد'
+    ],
+    sys: [
+      'SUBJECT: Geography, Egyptian Thanaweya Amma literature track.',
+      '',
+      '- Physical geography: the process, then the landform, then an Egyptian example.',
+      '- Human and economic geography: the factor, the effect, then the evidence with a number where the book gives one.',
+      '- Maps and graphs described in words: what it shows, the trend, the exception.',
+      '- Numbers carry their year and their source from the book.',
+      '- Never invent a statistic. If the book does not give one, say so.',
+      '- Arabic terminology exactly as the Egyptian book, with the English term in brackets the first time.',
+      '- End with one line: what to memorise, and one likely exam trap.'
+    ].join('\n')
+  },
+  {
+    id: 'phil', label: 'Philosophy', color: '#9A86B8',
+    placeholder: 'Ask about a lesson',
+    starters: [
+      'اشرح الفرق بين العقلانية والتجريبية',
+      'ما البناء المنطقي للقياس؟',
+      'لخّص الفكرة الأساسية للوجودية'
+    ],
+    sys: [
+      'SUBJECT: Philosophy and Logic, Egyptian Thanaweya Amma literature track.',
+      '',
+      '- Name the school or thinker, state the claim, the argument for it, then the main objection to it.',
+      '- Logic: write the syllogism in form (major, minor, conclusion), then say whether it is valid and why.',
+      '- Distinguish the definition from the example. Definitions are quoted precisely.',
+      '- Comparison questions get a point-by-point structure, not two paragraphs.',
+      '- Never attribute a view to a thinker the book does not attribute it to.',
+      '- Arabic terminology exactly as the Egyptian book, with the English term in brackets the first time.',
+      '- End with one line: what to memorise, and one likely exam trap.'
+    ].join('\n')
   }
 ];
+
+
+/* Egyptian branches and the subjects each one actually sits for. */
+const BRANCHES = {
+  'sci-bio':  { label:'علمي علوم',    en:'Science · Biology', subjects:['ar','en','bio','chem','phy'] },
+  'sci-math': { label:'علمي رياضة',   en:'Science · Maths',   subjects:['ar','en','math','chem','phy'] },
+  'lit':      { label:'أدبي',         en:'Literature',        subjects:['ar','en','hist','geo','phil'] }
+};
+function branchSubjects(){
+  const b = BRANCHES[SET.branch] || BRANCHES['sci-math'
+];
+  return b.subjects;
+}
+
+
+/* one bot per branch, plus the cross-subject Sciences bot */
+const BOTS = [
+  { id:'bot-math', branch:'sci-math', label:'بوت رياضة', color:'#6F8FC4',
+    subs:'Mathematics, Physics and Chemistry', starters:['اسأل أي مسألة رياضة أو فيزيا أو كيميا','حل مسألة تفاضل خطوة بخطوة','اشرح قانون فيزيا بمثال محلول'] },
+  { id:'bot-bio',  branch:'sci-bio',  label:'بوت علوم',  color:'#6FA97F',
+    subs:'Biology, Physics and Chemistry', starters:['اسأل أي سؤال أحياء أو فيزيا أو كيميا','اشرح عملية حيوية خطوة بخطوة','قارن بين تركيبين في الأحياء'] },
+  { id:'bot-lit',  branch:'lit',      label:'بوت أدبي',  color:'#B08A6A',
+    subs:'History, Geography, Philosophy and Logic', starters:['اسأل أي سؤال تاريخ أو جغرافيا أو فلسفة','لخّص درس في نقاط','قارن بين حدثين بالتواريخ'] }
+];
+for(const b of BOTS){
+  SUBJECTS.push({
+    id: b.id, label: b.label, color: b.color, bot: b.branch,
+    placeholder: 'اسأل، أو ابعت صورة',
+    starters: b.starters,
+    sys: [
+      'SUBJECT: the branch bot for ' + b.subs + ', Egyptian Thanaweya Amma, all years.',
+      '',
+      'RULE 1, name the branch of the question first, in one word, then answer with that branch own rules.',
+      'RULE 2, every number carries its unit, every symbol is defined the first time, every step says what was done and why.',
+      'RULE 3, never invent a fact or a date. If the syllabus differs between years, say which year you are using.',
+      'RULE 4, answer in Arabic by default; if the question is in English, answer in English and give the Arabic term once.',
+      'RULE 5, end with one line: what to memorise, and one likely exam trap.'
+    ].join('\n')
+  });
+}
 
 const PLANNER = {
   id: 'plan', label: 'Planner', color: '#7FA98E',
@@ -1856,6 +2015,7 @@ function applyProfile(id, d){
   saveProfile();
 }
 
+function phFor(s){ try{ return answerLang(s.id) === 'ar' ? 'اسأل، أو ابعت صورة' : s.placeholder; }catch(e){ return s.placeholder; } }
 function profileContext(id){
   const p = state.profile[id];
   if(!p) return '';
@@ -2279,7 +2439,7 @@ function renderHistory(){
       saveChats();
       closeViews();
       renderThread();
-      inputEl.placeholder = sub().placeholder;
+      inputEl.placeholder = phFor(sub());
     });
     box.appendChild(row);
   }
@@ -2296,9 +2456,22 @@ function prefersReduced(){
   try{ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
   catch(e){ return false; }
 }
+function visibleSubjects(){
+  const allow = branchSubjects();
+  return SUBJECTS.filter(x => {
+    if(x.bot) return SET.sciTab !== false && x.bot === SET.branch;
+    if(x.id === 'sci') return SET.sciTab !== false;
+    return allow.indexOf(x.id) >= 0;
+  });
+}
 function renderTabs(){
   tabsEl.innerHTML = '';
-  for(const s of SUBJECTS){
+  const list = visibleSubjects();
+  if(state.active !== 'plan' && !list.some(x => x.id === state.active)){
+    state.active = list[0].id;
+    try{ localStorage.setItem(LS_ACTIVE, state.active); }catch(e){}
+  }
+  for(const s of list){
     const b = document.createElement('button');
     b.className = 'tab';
     b.type = 'button';
@@ -2433,6 +2606,22 @@ function emptyState(){
   const s = sub();
   const wrap = document.createElement('div');
   wrap.className = 'empty';
+  if(!state.key){
+    /* no key yet: say it here, in the chat, instead of only on the setup screen */
+    wrap.innerHTML = '<span class="eyebrow">' + esc(s.label) + '</span>'
+      + '<h2 class="h-lg">Ask me anything from the syllabus.</h2>'
+      + '<p class="lead">Maths, physics, chemistry, biology, Arabic or English. Type the question or send a photo of it, and I answer on the Egyptian curriculum.</p>'
+      + '<div class="nokey"><b>One step first</b><span>Add your Gemini key in Settings. It is stored on this phone only.</span></div>';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'glass-btn';
+    b.style.marginTop = '12px';
+    b.textContent = 'Open Settings';
+    b.addEventListener('click', () => { openSettings(); setOpen('connection'); });
+    wrap.appendChild(b);
+    threadEl.appendChild(wrap);
+    return wrap;
+  }
   const review = state.mode === 'review';
   if(s.id === 'plan'){
     wrap.innerHTML =
@@ -2446,14 +2635,17 @@ function emptyState(){
     threadEl.appendChild(wrap);
     return wrap;
   }
+  const arUi = (typeof answerLang === 'function') && answerLang(s.id) === 'ar';
   wrap.innerHTML =
-    '<span class="eyebrow">' + esc(s.label) + ' · Thanaweya Amma</span>'
-    + '<h2 class="h-lg">' + (review ? 'Paste your working.' : 'Ask anything from the syllabus.') + '</h2>'
+    '<span class="eyebrow">' + esc(s.label) + (arUi ? ' · ثانوية عامة' : ' · Thanaweya Amma') + '</span>'
+    + '<h2 class="h-lg">' + (review
+        ? (arUi ? 'اكتب خطواتك.' : 'Paste your working.')
+        : (arUi ? 'اسأل في أي حاجة من المنهج.' : 'Ask anything from the syllabus.')) + '</h2>'
     + '<p class="lead">' + (review
-      ? 'Write your own steps. Menhagy marks each one and names the error instead of solving it for you.'
+      ? (arUi ? 'اكتب خطواتك بنفسك. من هجي يصحّح كل خطوة ويقولك الغلط، مش هيحلّهالك.' : 'Write your own steps. Menhagy marks each one and names the error instead of solving it for you.')
       : (s.id === 'sci'
-        ? 'It names the branch first, then answers with that branch own rules: every step, every unit, nothing skipped.'
-        : 'Answers follow the Egyptian syllabus and separate the law, the substitution and the result.'))
+        ? (arUi ? 'بيقولك الفرع الأول، وبعدين يجاوب بقواعد الفرع ده: كل خطوة، كل وحدة، من غير ما يختصر.' : 'It names the branch first, then answers with that branch own rules: every step, every unit, nothing skipped.')
+        : (arUi ? 'الإجابات على المنهج المصري، وبتفصل القانون والتعويض والنتيجة.' : 'Answers follow the Egyptian syllabus and separate the law, the substitution and the result.')))
     + '</p><div class="starters"></div>';
   const box = wrap.querySelector('.starters');
   for(const ex of s.starters){
@@ -2765,7 +2957,7 @@ function switchSubject(id){
   syncTabs(true);
   renderThread();
   bumpThread();
-  inputEl.placeholder = sub().placeholder;
+  inputEl.placeholder = phFor(sub());
   syncTranslate();
   const bar = document.querySelector('.toolbar');
   if(bar) bar.style.display = id === 'plan' ? 'none' : '';
@@ -3206,7 +3398,7 @@ async function send(forced){
     mode = 'ask';
     state.mode = 'ask';
     syncMode();
-    inputEl.placeholder = sub().placeholder;
+    inputEl.placeholder = phFor(sub());
     const note = {
       role: 'note',
       text: 'Review my work checks the steps you wrote. That was a problem, not working, so I explained it instead.',
@@ -3596,7 +3788,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
-  theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true,
+  sciTab: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true,
   depth: 'normal', defaultMode: 'ask', verifySci: false, given: true, strongModel: 'gemini-flash-latest', lang: 'auto', eq: 'typeset',
   sbUrl: '', sbKey: '',
   followSubject: true, langOverride: 'ar', langBy: { ar:'ar', en:'en', math:'ar', phy:'ar', chem:'ar' },
@@ -3644,6 +3836,7 @@ function setSet(k, v){
   setApply();
   maybeRefresh();
   if(k === 'defaultMode'){ state.mode = v; syncMode(); }
+  if(k === 'branch' || k === 'sciTab'){ renderTabs(); renderThread(); }
   if(k === 'initial') renderBrand();
   if(k === 'remind' || k === 'remindMin' || k === 'nudge' || k === 'nudgeAt' || k === 'quietOn' || k === 'quietFrom' || k === 'quietTo') armReminders();
   if(k === 'voiceURI' || k === 'rate' || k === 'autoPlay') loadVoices();
@@ -3808,7 +4001,6 @@ const SECTIONS = [
     { t:'acct' },
     { t:'text', k:'name', label:'Your name', ph:'Youssef', desc:'Stored on this phone and used in your profile.' },
     { t:'select', k:'grade', label:'Grade', opts:[['1','First secondary'],['2','Second secondary'],['3','Third secondary']] },
-    { t:'select', k:'track', label:'Track', opts:[['sci-math','Science · Maths'],['sci-bio','Science · Biology'],['lit','Literature']] },
     { t:'text', k:'gov', label:'Governorate', ph:'Cairo', desc:'Optional. Only used in the context sent with your question.' },
     { t:'text', k:'initial', label:'Avatar initial', max:2, desc:'The letter on the app badge.' },
     { t:'text', k:'call', label:'What should the app call you?', ph:'Youssef', desc:'Empty means it just says "you".' }
@@ -3823,6 +4015,8 @@ const SECTIONS = [
     { t:'toggle', k:'motion', label:'Motion', desc:'Sliding pill, screen transitions and the fade when the thread changes.' }
   ]},
   { id:'study', group:'App', label:'Study', icon:'book', controls:[
+    { t:'select', k:'branch', label:'Branch', opts:[['sci-math','علمي رياضة · Science Maths'],['sci-bio','علمي علوم · Science Biology'],['lit','أدبي · Literature']], desc:'Changes which subjects appear in the strip and the syllabus the answers follow.' },
+    { t:'scibot' },
     { t:'select', k:'depth', label:'Explanation depth', opts:[['short','Short — the marks only'],['normal','Normal'],['deep','Deep — why it works']] },
     { t:'select', k:'defaultMode', label:'Default mode', opts:[['ask','Explain'],['review','Review my work']] },
     { t:'toggle', k:'verifySci', label:'Verify every maths and science answer', desc:'Off by default. On doubles the number of requests Google sees for every maths, physics and chemistry question, which eats a free key twice as fast. Use the Check button on an answer instead.' },
@@ -4046,6 +4240,7 @@ function setControl(c){
   if(c.t === 'info') return setInfo(c);
   if(c.t === 'sb') return setSbControl();
   if(c.t === 'acct') return acctBlock();
+  if(c.t === 'scibot') return sciBotBlock();
   if(c.t === 'selftest') return setSelfTest();
   if(c.t === 'langmap') return setLangMap(c);
   if(c.t === 'voicemap') return setVoiceMap(c);
@@ -4243,7 +4438,10 @@ function sbValid(url, key){
   const u = String(url || '').trim();
   const k = String(key || '').trim();
   if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(u)) return 'The project URL looks wrong. It is https://something.supabase.co with nothing after it.';
-  if(k.length < 40) return 'The anon key looks too short. Copy the anon public key from Settings, API.';
+  const looksNew = k.indexOf('sb_publishable_') === 0;
+  const looksLegacy = k.indexOf('eyJ') === 0;
+  if(!looksNew && !looksLegacy) return 'That does not look like a Supabase key. Copy the publishable key (starts sb_publishable_) from Project Settings, API keys.';
+  if(k.length < 30) return 'That key looks too short. Copy the whole publishable key.';
   return '';
 }
 
@@ -4344,7 +4542,7 @@ function setSbControl(){
   wrap.className = 'set-block';
   const h = document.createElement('div');
   h.className = 'set-block-h';
-  h.innerHTML = '<b>Supabase account</b><span>Paste your project URL and anon key. Sign-in is not switched on yet, so this saves and tests the connection and nothing else.</span>';
+  h.innerHTML = '<b>Supabase account</b><span>Paste your project URL and its publishable key (starts sb_publishable_), or the older anon key if your project still uses one. This powers sign-in and keeps your data with your account.</span>';
   wrap.appendChild(h);
 
   const mk = (ph, val) => {
@@ -4360,7 +4558,7 @@ function setSbControl(){
     return i;
   };
   const uIn = mk('https://your-project.supabase.co', SET.sbUrl);
-  const kIn = mk('anon public key', SET.sbKey);
+  const kIn = mk('sb_publishable_… or legacy anon key', SET.sbKey);
   kIn.type = 'password';
   wrap.appendChild(uIn);
   wrap.appendChild(kIn);
@@ -4410,7 +4608,7 @@ function setSbControl(){
         st.textContent = 'Connected. The project answered. Sign-in itself is not built yet.';
       }else{
         st.className = 'status bad';
-        st.textContent = 'The project answered with ' + res.status + '. Check the URL and the anon key.';
+        st.textContent = 'The project answered with ' + res.status + '. Check the URL and the key.';
       }
     }catch(e){
       st.className = 'status bad';
@@ -4728,7 +4926,7 @@ $('#btnNewChat').addEventListener('click', () => {
   newConversation();
   closeViews();
   renderThread();
-  inputEl.placeholder = sub().placeholder;
+  inputEl.placeholder = phFor(sub());
 });
 $('#btnProgress').addEventListener('click', () => { renderProgress(); openView('view-progress'); });
 function openSettings(){
@@ -4752,7 +4950,7 @@ $('#btnClear').addEventListener('click', () => {
   if(!confirm('Start a new conversation? This one stays in History.')) return;
   newConversation();
   renderThread();
-  inputEl.placeholder = sub().placeholder;
+  inputEl.placeholder = phFor(sub());
 });
 
 $('#btnSetupSave').addEventListener('click', async () => {
@@ -4867,10 +5065,42 @@ function acctSignIn(email, pass, done){
     done(null);
   }).catch(e => done(e));
 }
-function acctBlock(){
+function acctError(j, status){
+  const msg = String((j && (j.error_description || j.msg || j.error || j.message)) || '').toLowerCase();
+  if(msg.indexOf('invalid') >= 0 && msg.indexOf('credential') >= 0) return 'That email and password do not match an account.';
+  if(msg.indexOf('email not confirmed') >= 0) return 'Check your email and confirm the address first.';
+  if(msg.indexOf('already') >= 0 || status === 422 && msg.indexOf('exists') >= 0) return 'That email already has an account. Sign in instead.';
+  if(msg.indexOf('weak') >= 0 || msg.indexOf('password') >= 0 && msg.indexOf('least') >= 0) return 'That password is too weak. Use at least 8 characters.';
+  if(msg.indexOf('rate') >= 0) return 'Too many attempts. Wait a minute and try again.';
+  return 'That did not work. Check the details and try again.';
+}
+function acctCall(path, body, method){
+  const base = String(SET.sbUrl || '').replace(/\/+$/, '');
+  if(!base || !SET.sbKey) return Promise.reject(new Error('Add your Supabase project URL and its publishable key in Connection first.'));
+  return fetch(base + path, {
+    method: method || 'POST',
+    headers: { apikey: SET.sbKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(async r => {
+    const t = await r.text();
+    let j = null; try{ j = JSON.parse(t); }catch(e){}
+    if(!r.ok) throw { code: 'AUTH', status: r.status, msg: acctError(j, r.status), raw: String((j && (j.msg || j.error_description || j.error || j.message)) || '') };
+    return j || {};
+  });
+}
+function acctStore(j, email, fallbackName){
+  const u = j.user || {};
+  acctSet({
+    mode: 'supabase', email: email,
+    name: (u.user_metadata && u.user_metadata.full_name) || fallbackName || email.split('@')[0],
+    userId: u.id || '', token: j.access_token || '', refresh: j.refresh_token || '', since: Date.now()
+  });
+  if(/yousefmashaly2008@gmail\.com/i.test(email)) state.role = 'admin';
+}
+function acctBlock(standalone){
   const wrap = document.createElement('div');
   wrap.className = 'acct';
-  const a = acctGet();
+  let mode = 'in';
 
   function paint(){
     const cur = acctGet();
@@ -4888,8 +5118,8 @@ function acctBlock(){
       nm.textContent = acctName() || 'This phone';
       sub.textContent = cur.mode === 'supabase' ? cur.email : 'This phone, not linked to an account';
     }else{
-      nm.textContent = 'Signed out';
-      sub.textContent = 'Not linked to an account.';
+      nm.textContent = mode === 'up' ? 'Create account' : 'Sign in';
+      sub.textContent = 'Menhagy account';
     }
     id.appendChild(nm); id.appendChild(sub);
     top.appendChild(av); top.appendChild(id);
@@ -4907,46 +5137,155 @@ function acctBlock(){
       return;
     }
 
+    /* wide Google button: always visible, honest when the provider is not switched on */
+    const g = document.createElement('button');
+    g.type = 'button';
+    g.className = 'glass-btn g-btn';
+    g.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">'
+      + '<path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.6z"/>'
+      + '<path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1a6.9 6.9 0 0 1-6.4-4.7H1.8v3A11.5 11.5 0 0 0 12 23.5z"/>'
+      + '<path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4l3.8-3z"/>'
+      + '<path fill="#EA4335" d="M12 4.9c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3A6.9 6.9 0 0 1 12 4.9z"/></svg>'
+      + '<span>Sign in with Google</span>';
+    g.addEventListener('click', () => {
+      const base = String(SET.sbUrl || '').replace(/\/+$/, '');
+      if(!base || !SET.sbKey){ note('Add your Supabase project URL and its publishable key in Connection first, then Google sign in works.'); return; }
+      const back = location.origin + location.pathname;
+      const url = base + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(back);
+      note('Opening Google. If the provider is not enabled in your Supabase project yet, Google will refuse and you will come back here.');
+      location.href = url;
+    });
+    wrap.appendChild(g);
+
+    const sep = document.createElement('div');
+    sep.className = 'acct-sep';
+    sep.textContent = 'or with email';
+    wrap.appendChild(sep);
+
+    const form = document.createElement('form');
+    form.className = 'acct-form';
+    const em = document.createElement('input');
+    em.type = 'text'; em.placeholder = 'Email or phone number'; em.autocomplete = 'username';
+    em.inputMode = 'email'; em.required = true;
+    const pw = document.createElement('input');
+    pw.type = 'password'; pw.placeholder = 'Password'; pw.autocomplete = mode === 'up' ? 'new-password' : 'current-password'; pw.required = true;
+    form.appendChild(em); form.appendChild(pw);
+    if(mode === 'up'){
+      const pw2 = document.createElement('input');
+      pw2.type = 'password'; pw2.placeholder = 'Password again'; pw2.autocomplete = 'new-password'; pw2.required = true;
+      form.appendChild(pw2);
+      form.dataset.confirm = '1';
+    }
+    const go = document.createElement('button');
+    go.className = 'glass-btn'; go.type = 'submit'; go.textContent = mode === 'up' ? 'Create account' : 'Sign in';
+    const msg = document.createElement('p');
+    msg.className = 'acct-fine';
+    form.appendChild(go); form.appendChild(msg);
+
+    /* one identifier field: email or phone, decided by what he types */
+    function kindOf(v){
+      const t = String(v || '').trim();
+      if(!t) return '';
+      if(t.indexOf('@') > 0) return 'email';
+      if(/^[+]?[\d\s()-]{7,}$/.test(t)) return 'phone';
+      return '';
+    }
+    function normPhone(v){
+      let t = String(v || '').replace(/[\s()-]/g, '');
+      if(t.indexOf('+') !== 0){ t = t.replace(/^0+/, ''); t = '+20' + t; }
+      return t;
+    }
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const idv = em.value.trim();
+      const kind = kindOf(idv);
+      if(!kind){ msg.textContent = 'Type your email address or your phone number.'; return; }
+      if(kind === 'phone'){
+        const phone = normPhone(idv);
+        go.disabled = true;
+        msg.textContent = 'Sending a code to ' + phone + '.';
+        acctCall('/auth/v1/otp', { phone: phone, create_user: true })
+          .then(() => { msg.textContent = 'Code sent. Check your messages, then type it below.'; askCode(phone); go.disabled = false; })
+          .catch(err => {
+            go.disabled = false;
+            const m = String((err && (err.raw || err.msg || err.message)) || '');
+            msg.textContent = /sms|phone|provider|not enabled|unsupported/i.test(m)
+              ? 'Phone sign-in is not switched on in this Supabase project yet. Sign in with your email for now.'
+              : (m || 'Could not send the code. Try your email instead.');
+          });
+        return;
+      }
+      const email = idv;
+      const pass = pw.value;
+      if(mode === 'up'){
+        const pw2 = form.querySelectorAll('input[type="password"]')[1];
+        if(pw2 && pw2.value !== pass){ msg.textContent = 'The two passwords do not match.'; return; }
+        if(pass.length < 8){ msg.textContent = 'Use at least 8 characters.'; return; }
+      }
+      go.disabled = true; msg.textContent = mode === 'up' ? 'Creating the account.' : 'Signing in.';
+      const req = mode === 'up'
+        ? acctCall('/auth/v1/signup', { email: email, password: pass })
+        : acctCall('/auth/v1/token?grant_type=password', { email: email, password: pass });
+      req.then(j => {
+        go.disabled = false;
+        if(mode === 'up' && !j.access_token){
+          msg.textContent = 'Account created. Check your email to confirm it, then sign in.';
+          return;
+        }
+        acctStore(j, email);
+        paint();
+      }).catch(err => {
+        go.disabled = false;
+        msg.textContent = (err && (err.msg || err.message)) || 'That did not work.';
+      });
+    });
+    wrap.appendChild(form);
+
+
+    function askCode(phone){
+      let row = wrap.querySelector('.acct-code');
+      if(!row){
+        row = document.createElement('div');
+        row.className = 'acct-form acct-code';
+        const code = document.createElement('input');
+        code.type = 'text'; code.placeholder = '6-digit code'; code.inputMode = 'numeric'; code.autocomplete = 'one-time-code';
+        const ok = document.createElement('button');
+        ok.type = 'button'; ok.className = 'glass-btn'; ok.textContent = 'Verify';
+        const say = document.createElement('p'); say.className = 'acct-fine';
+        ok.addEventListener('click', () => {
+          ok.disabled = true; say.textContent = 'Checking the code.';
+          acctCall('/auth/v1/verify', { phone: phone, token: code.value.trim(), type: 'sms' })
+            .then(j => { acctStore(j, phone); paint(); })
+            .catch(err => { ok.disabled = false; say.textContent = (err && (err.msg || err.message)) || 'That code did not work.'; });
+        });
+        row.appendChild(code); row.appendChild(ok); row.appendChild(say);
+        wrap.appendChild(row);
+      }
+      const c = row.querySelector('input'); if(c) c.focus();
+    }
+
+    const swap = document.createElement('button');
+    swap.type = 'button';
+    swap.className = 'acct-swap';
+    swap.textContent = mode === 'up' ? 'I already have an account' : 'Create an account';
+    swap.addEventListener('click', () => { mode = mode === 'up' ? 'in' : 'up'; paint(); });
+    wrap.appendChild(swap);
+
+    if(!standalone){
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'glass-btn';
+      open.textContent = 'Sign in or create an account';
+      open.addEventListener('click', openAuth);
+      wrap.appendChild(open);
+    }
     const fine = document.createElement('p');
     fine.className = 'acct-fine';
     fine.textContent = 'Your conversations are on this phone and stay here.';
-    if(acctBackendReady()){
-      const form = document.createElement('form');
-      form.className = 'acct-form';
-      const em = document.createElement('input');
-      em.type = 'email'; em.placeholder = 'Email'; em.autocomplete = 'username'; em.required = true;
-      const pw = document.createElement('input');
-      pw.type = 'password'; pw.placeholder = 'Password'; pw.autocomplete = 'current-password'; pw.required = true;
-      const go = document.createElement('button');
-      go.className = 'glass-btn'; go.type = 'submit'; go.textContent = 'Sign in';
-      const msg = document.createElement('p');
-      msg.className = 'acct-fine';
-      form.appendChild(em); form.appendChild(pw); form.appendChild(go); form.appendChild(msg);
-      form.addEventListener('submit', e => {
-        e.preventDefault();
-        go.disabled = true; msg.textContent = 'Signing in.';
-        acctSignIn(em.value.trim(), pw.value, err => {
-          go.disabled = false;
-          if(err){ msg.textContent = err.message || 'Sign in failed. Check the email and password.'; return; }
-          paint();
-        });
-      });
-      wrap.appendChild(form);
-      wrap.appendChild(fine);
-    }else{
-      const use = document.createElement('button');
-      use.type = 'button'; use.className = 'glass-btn'; use.textContent = 'Use this phone';
-      use.addEventListener('click', () => {
-        acctSet({ mode: 'device', email: '', name: acctName(), userId: '', since: Date.now() });
-        paint();
-      });
-      wrap.appendChild(use);
-      wrap.appendChild(fine);
-    }
+    wrap.appendChild(fine);
   }
 
   function askConfirm(){
-    const cur = acctGet();
     wrap.innerHTML = '';
     const q = document.createElement('p');
     q.className = 'acct-q';
@@ -4958,10 +5297,7 @@ function acctBlock(){
     no.addEventListener('click', paint);
     const yes = document.createElement('button');
     yes.type = 'button'; yes.className = 'glass-btn'; yes.textContent = 'Sign out';
-    yes.addEventListener('click', () => {
-      yes.disabled = true; yes.textContent = 'Signing out';
-      acctSignOut();
-    });
+    yes.addEventListener('click', () => { yes.disabled = true; yes.textContent = 'Signing out'; acctSignOut(); });
     row.appendChild(no); row.appendChild(yes);
     wrap.appendChild(q); wrap.appendChild(row);
     no.focus();
@@ -4970,7 +5306,6 @@ function acctBlock(){
   paint();
   return wrap;
 }
-
 
 /* ================= photo and PDF entry ================= */
 let pending = null;
@@ -5083,6 +5418,62 @@ function renderAttach(){
   });
 })();
 
+
+/* the Sciences bot: Settings is the door, enabling happens inside it */
+function sciBotBlock(){
+  const wrap = document.createElement('div');
+  wrap.className = 'scibot';
+  function paint(){
+    const on = SET.sciTab !== false;
+    wrap.innerHTML = '';
+    const h = document.createElement('div');
+    h.className = 'sb-h';
+    h.innerHTML = '<b>Sciences bot</b><span>One chat for every science and maths question, across all years, not only third secondary.</span>';
+    wrap.appendChild(h);
+    const st = document.createElement('div');
+    st.className = 'sb-state';
+    st.textContent = on ? 'On. Its tab is in the strip.' : 'Off. Its tab is hidden.';
+    wrap.appendChild(st);
+    const row = document.createElement('div');
+    row.className = 'sb-row';
+    const t = document.createElement('button');
+    t.type = 'button';
+    t.className = 'glass-btn';
+    t.textContent = on ? 'Turn off' : 'Turn on';
+    t.addEventListener('click', () => {
+      setSet('sciTab', !on);
+      renderTabs();
+      paint();
+    });
+    row.appendChild(t);
+    if(on){
+      const go = document.createElement('button');
+      go.type = 'button';
+      go.className = 'glass-btn';
+      go.textContent = 'Open the bot';
+      go.addEventListener('click', () => { closeViews(); switchSubject('sci'); });
+      row.appendChild(go);
+    }
+    wrap.appendChild(row);
+  }
+  paint();
+  return wrap;
+}
+
+
+/* the auth window: its own full screen, not a block inside Settings */
+function openAuth(){
+  const body = document.getElementById('authBody');
+  if(!body) return;
+  body.innerHTML = '';
+  body.appendChild(acctBlock(true));
+  openView('view-auth');
+}
+(function authBind(){
+  const close = document.getElementById('authClose');
+  if(close) close.addEventListener('click', () => { closeViews(); });
+})();
+
 /* settings boot + keyboard shortcuts */
 setInit();
 if(SET.defaultMode){ state.mode = SET.defaultMode; syncMode(); }
@@ -5114,8 +5505,8 @@ if(window.visualViewport){
 }
 
 
-/* ================= splash ================= */
-(function splashBoot(){
+/* ================= entry sequence ================= */
+(function entryBoot(){
   const el = document.getElementById('splash');
   if(!el) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -5123,51 +5514,84 @@ if(window.visualViewport){
   try{ seen = sessionStorage.getItem('menhagy.splash.v1') === '1'; }catch(e){}
   if(reduced || seen){ el.remove(); return; }
   try{ sessionStorage.setItem('menhagy.splash.v1', '1'); }catch(e){}
-  const mark = el.querySelector('.sp-mark');
-  /* the dot is the only colour on the screen: his accent, and the reference blue while the accent is still the neutral default */
-  try{
-    const acc = String((typeof SET !== 'undefined' && SET && SET.accent) || '').toLowerCase();
-    if(!acc || acc === '#8a93a5'){
-      const d = el.querySelector('.sp-dot');
-      if(d) d.style.background = '#4C8DFF';
-      if(d) d.style.boxShadow = '0 0 12px rgba(76,141,255,.55)';
-    }
-  }catch(e){}
-  const t0 = performance.now();
-  const MIN = 700;
-  let done = false;
-  function exit(){
-    if(done) return;
-    done = true;
-    const target = document.querySelector('.mk');
-    let dx = 0, dy = 0, sc = 0.24;
-    if(target){
-      const a = mark.getBoundingClientRect(), b = target.getBoundingClientRect();
-      if(a.width > 0 && b.width > 0){
-        sc = b.width / a.width;
-        dx = b.left - a.left;
-        dy = b.top - a.top;
-      }
-    }
-    const anim = mark.animate([
-      { transform: 'translate(0px,0px) scale(1)', opacity: 1 },
-      { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ')', opacity: 0 }
-    ], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
-    window.__splashAnim = anim;
-    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, delay: 60, easing: 'ease-out', fill: 'forwards' });
-    setTimeout(() => { try{ headerWave(); }catch(e){} }, 150);
-    anim.onfinish = () => { if(el.parentNode) el.remove(); };
-    setTimeout(() => { if(el.parentNode) el.remove(); }, 1600);
-  }
-  function ready(){
-    const wait = Math.max(0, MIN - (performance.now() - t0));
-    setTimeout(exit, wait);
-  }
-  if(document.readyState === 'complete') ready();
-  else window.addEventListener('load', ready, { once: true });
-  setTimeout(() => { if(!done) exit(); }, 2600);
-})();
 
+  const glow = el.querySelector('.sp-glow');
+  const mark = el.querySelector('.sp-mark');
+  const hdr = document.querySelector('.hdr');
+  const target = document.querySelector('.mk');
+  const anims = [];
+  let finished = false;
+
+  function run(node, frames, opts){
+    try{
+      const a = node.animate(frames, opts);
+      anims.push(a);
+      return a;
+    }catch(e){ return null; }
+  }
+  function after(a, ms, fn){
+    if(a && a.finished){ a.finished.then(() => { try{ fn(); }catch(e){} }).catch(() => {}); }
+    else setTimeout(() => { try{ fn(); }catch(e){} }, ms);
+  }
+
+  function travel(){
+    if(finished) return;
+    finished = true;
+    let dx = 0, dy = 0, sc = 0.24;
+    try{
+      const a = mark.getBoundingClientRect(), b = target ? target.getBoundingClientRect() : null;
+      if(b && a.width > 0 && b.width > 0){ sc = b.width / a.width; dx = b.left - a.left; dy = b.top - a.top; }
+    }catch(e){}
+
+    if(hdr){
+      hdr.classList.add('refracting');
+      setTimeout(() => { try{ hdr.classList.remove('refracting'); }catch(e){} }, 720);
+      try{ headerWave(); }catch(e){}
+    }
+    if(glow) run(glow, [{opacity:1, transform:'scale(1)'}, {opacity:0, transform:'scale(1.35)'}], {duration:620, easing:'ease-out', fill:'forwards'});
+
+    /* scale collapses early, translation stays near linear: the mark is already
+       header-sized while it is still travelling, so the eye follows one object. */
+    const mid = sc * 2.1, late = sc * 1.22;
+    const t = run(mark, [
+      { transform: 'translate(0px,0px) scale(1)', opacity: 1, textShadow: '0 12px 30px rgba(0,0,0,.38)', offset: 0 },
+      { transform: 'translate(' + (dx * 0.30) + 'px,' + (dy * 0.34) + 'px) scale(' + mid + ')', textShadow: '0 9px 22px rgba(0,0,0,.30)', offset: 0.34 },
+      { transform: 'translate(' + (dx * 0.66) + 'px,' + (dy * 0.70) + 'px) scale(' + late + ')', textShadow: '0 5px 12px rgba(0,0,0,.18)', offset: 0.70 },
+      { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ')', opacity: 0, textShadow: '0 2px 6px rgba(0,0,0,0)', offset: 1 }
+    ], { duration: 640, easing: 'cubic-bezier(.42,0,.58,1)', fill: 'forwards' });
+
+    /* the plate starts to go only past the halfway point of the travel and
+       finishes after the travel ends, so nothing is cut away mid-flight */
+    run(el, [{ opacity: 1 }, { opacity: 1, offset: 0.52 }, { opacity: 0 }], { duration: 900, delay: 0, easing: 'linear', fill: 'forwards' });
+    after(t, 700, () => { if(el.parentNode) el.remove(); });
+    setTimeout(() => { if(el.parentNode) el.remove(); }, 1800);
+  }
+
+  window.__entryTravel = travel;
+  function skip(){
+    anims.forEach(a => { try{ a.finish(); }catch(e){} });
+    travel();
+  }
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev =>
+    window.addEventListener(ev, skip, { once: true, passive: true }));
+
+  /* 1. light before form: the screen has depth before the mark exists */
+  if(glow) run(glow, [
+    { opacity: 0, transform: 'translate(-26px,30px) scale(.9)' },
+    { opacity: 1, transform: 'translate(0,0) scale(1)' }
+  ], { duration: 460, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'forwards' });
+
+  /* 2. the mark arrives with weight and settles, its shadow growing as it lands */
+  const land = run(mark, [
+    { opacity: 0, transform: 'translateY(16px) scale(.86)', filter: 'blur(7px)', textShadow: '0 22px 50px rgba(0,0,0,0)' },
+    { opacity: 1, transform: 'translateY(0px) scale(1.04)', filter: 'blur(0px)', textShadow: '0 26px 62px rgba(0,0,0,.6)', offset: .66 },
+    { transform: 'translateY(0px) scale(1)', textShadow: '0 12px 30px rgba(0,0,0,.38)' }
+  ], { duration: 560, delay: 90, easing: 'cubic-bezier(.2,.9,.28,1)', fill: 'forwards' });
+
+  /* 3. then it becomes the header mark, one object, no cross-fade */
+  after(land, 665, travel);
+  setTimeout(() => { if(!finished) travel(); }, 2400);
+})();
 /* ================= boot ================= */
 state.exhausted = Number(localStorage.getItem('menhagy.exhausted.v1') || 0) || 0;
 renderTabs();
@@ -5177,7 +5601,7 @@ setTimeout(headerWave, 60);
 syncTranslate();
 syncStrong();
 renderThread();
-inputEl.placeholder = sub().placeholder;
+inputEl.placeholder = phFor(sub());
 grow();
 if(!state.key){
   openView('view-setup');
