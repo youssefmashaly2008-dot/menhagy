@@ -5001,7 +5001,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '7deb71';
+const BUILD_ID = 'd1b903';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -10395,6 +10395,9 @@ function renderAttach(){
      the speed he gave it, the top corner radius eases from a flatter arc to the final
      one, and the dim rises in step. Transform, opacity, radius and one moving gradient
      only: nothing here is a filter. */
+  /* v81: one close at a time. While a close runs nothing may re-open the sheet, a drag
+     may not start on it, and the ghost tap that lands after it is gone is ignored. */
+  let closing = false;
   const motion = (function(wrap){
     const box = wrap.querySelector('.sheet');
     const scrim = wrap.querySelector('.sheet-scrim');
@@ -10471,11 +10474,11 @@ function renderAttach(){
       paint(true);
       run(0, 0, OPEN, () => { enter = 0; paint(false); });
     }
-    function close(fromY, v0){
+    function close(fromY, v0, done){
       enter = 0;
       const startY = (fromY == null) ? y : fromY;
       y = Math.max(0, startY);
-      run(H(), v0 || 0, CLOSE);
+      run(H(), v0 || 0, CLOSE, done);
     }
     function vel(){
       if(track.length < 2) return 0;
@@ -10484,7 +10487,7 @@ function renderAttach(){
       return dt > 0 ? (b.y - a.y) / dt : 0;
     }
     box.addEventListener('pointerdown', e => {
-      if(wrap.hidden) return;
+      if(wrap.hidden || closing) return;
       if(e.pointerType === 'mouse' && e.button !== 0) return;
       drag = e.clientY; moved = false; track = [{ t: performance.now(), y: e.clientY }];
       if(enter){ enter = 0; }
@@ -10529,8 +10532,21 @@ function renderAttach(){
   try{ localisePlus(); }catch(e){}
   const openSheet = (v) => {
     if(!sheet) return;
-    if(v){ sheet.hidden = false; motion.open(); }
-    else { if(sheet.hidden) return; motion.close(); }
+    if(v){
+      if(closing) return;
+      sheet.hidden = false;
+      /* the scrim goes quiet while it is closing; it has to take taps again on the way in */
+      sheet.querySelectorAll('[data-close]').forEach(n => { n.style.pointerEvents = ''; });
+      motion.open();
+    }else{
+      if(sheet.hidden || closing) return;
+      closing = true;
+      motion.close(undefined, 0, () => { closing = false; });
+      /* if the spring is ever cut short, the sheet still goes and the state clears */
+      setTimeout(() => {
+        if(closing){ closing = false; sheet.hidden = true; }
+      }, 950);
+    }
   };
   /* warm the glass once, off screen, so the first open is not the first time the blur,
      the shadow and the gradients are rastered */
@@ -10550,7 +10566,18 @@ function renderAttach(){
   });
   plus.addEventListener('click', () => { if(sheet) openSheet(sheet.hidden); else { fin.value = ''; fin.click(); } });
   if(sheet){
-    sheet.querySelectorAll('[data-close]').forEach(n => n.addEventListener('click', () => openSheet(false)));
+    sheet.querySelectorAll('[data-close]').forEach(n => {
+      /* v81: the tap that dismisses stops here. It cannot reach the composer or the +
+         control underneath, and once the close starts the scrim stops taking taps. */
+      ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup'].forEach(ev =>
+        n.addEventListener(ev, e => { e.stopPropagation(); }, { passive: true }));
+      n.addEventListener('click', e => {
+        e.stopPropagation();
+        e.preventDefault();
+        n.style.pointerEvents = 'none';
+        openSheet(false);
+      });
+    });
     sheet.querySelectorAll('.plus-row').forEach(b => {
       b.addEventListener('click', () => {
         const k = b.dataset.add;
@@ -10754,6 +10781,10 @@ if(window.visualViewport){
   const fix = () => {
     const app = document.getElementById('app');
     if(app && vv.height > 240) app.style.height = Math.round(vv.height) + 'px';
+    /* the sheet is fixed to the layout viewport, so it needs the keyboard's height
+       taken off its bottom or it ends up behind the keyboard */
+    const kb = Math.max(0, Math.round(window.innerHeight - vv.height - (vv.offsetTop || 0)));
+    document.documentElement.style.setProperty('--kb', kb + 'px');
     scrollDown();
   };
   vv.addEventListener('resize', fix);
