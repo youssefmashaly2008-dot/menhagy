@@ -319,6 +319,19 @@ html[dir="rtl"] .tabs{
 .sheet-wrap{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;justify-content:center}
 .sheet-wrap[hidden]{display:none}
 .sheet-scrim{position:absolute;inset:0;background:var(--surface);animation:fade .18s var(--ease) both}
+.sheet-plus{padding-top:4px}
+.plus-row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 10px;border:0;border-radius:14px;background:transparent;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+.plus-row:active{background:color-mix(in srgb, var(--accent) 14%, transparent)}
+.plus-row .pr-ico{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;
+  border:1px solid var(--line-2);background:color-mix(in srgb, var(--surface) 80%, var(--bg));color:var(--ink)}
+.plus-row .pr-ico svg{width:19px;height:19px}
+.plus-row .pr-t{font-size:15px;color:var(--ink)}
+.plus-row.on{background:color-mix(in srgb, var(--accent) 18%, transparent)}
+.plus-row.on .pr-ico{border-color:var(--accent);color:var(--accent)}
+.armed-chip{display:none;align-items:center;gap:6px;margin:0 10px 6px;padding:5px 10px;border-radius:999px;
+  border:1px solid var(--accent);color:var(--accent);font-size:12px;width:max-content}
+.armed-chip.on{display:inline-flex}
+.armed-chip i{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}
 .sheet{
   position:relative;width:100%;max-width:520px;
   background:var(--surface);border:1px solid var(--line);
@@ -1383,6 +1396,28 @@ html.locked .view-body{padding-top:8px}
     <span id="exhaustWhen"></span>
   </div>
 
+  <div class="sheet-wrap" id="plusSheet" hidden>
+    <div class="sheet-scrim" data-close="1"></div>
+    <div class="sheet sheet-plus" role="dialog" aria-modal="true" aria-label="Add">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <button class="plus-row" type="button" data-add="camera">
+        <span class="pr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h3l1.5-2h7L17 8.5h3v9H4z"/><circle cx="12" cy="13" r="3.2"/></svg></span>
+        <span class="pr-t">Camera</span>
+      </button>
+      <button class="plus-row" type="button" data-add="photos">
+        <span class="pr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17l5-5 3.5 3.5 2.5-2.5 4 4"/></svg></span>
+        <span class="pr-t">Photos</span>
+      </button>
+      <button class="plus-row" type="button" data-add="files">
+        <span class="pr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5h6l5 5v12h-11z"/><path d="M12.5 3.5v5h5"/></svg></span>
+        <span class="pr-t">Files</span>
+      </button>
+      <button class="plus-row" type="button" data-add="think">
+        <span class="pr-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a5 5 0 0 1 3 9v2h-6v-2a5 5 0 0 1 3-9z"/><path d="M10 18h4"/><path d="M10.5 21h3"/></svg></span>
+        <span class="pr-t">Think harder</span>
+      </button>
+    </div>
+  </div>
   <div class="sheet-wrap" id="modeSheet" hidden>
     <div class="sheet-scrim" data-close="1"></div>
     <div class="sheet" role="dialog" aria-modal="true" aria-label="Mode">
@@ -1401,6 +1436,7 @@ html.locked .view-body{padding-top:8px}
   <main class="thread" id="thread"></main>
 
   <div class="dock">
+    <div class="armed-chip" id="armedChip"><i></i><span></span></div>
     <div class="lang2bar" id="lang2Bar" hidden></div>
     <div class="attachbar" id="attachBar" hidden></div>
     <form class="composer" id="composer">
@@ -4612,7 +4648,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'a08d98';
+const BUILD_ID = 'c66d4f';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -5513,6 +5549,12 @@ const DICT_V46 = {
     'Nothing matches that.': 'مفيش حاجة مطابقة.',
     'The tier check is not live until sign-in works. Until then everything here is shown to anyone using this phone.': 'التحقق من الباقة مش شغال غير لما الدخول يشتغل. لحد ساعتها كل حاجة هنا ظاهرة لأي حد بيستخدم التليفون ده.',
     'Enter': 'دخول',
+    'Camera': 'الكاميرا',
+    'Photos': 'الصور',
+    'Files': 'الملفات',
+    'Think harder': 'فكّر أعمق',
+    'Add': 'إضافة',
+    'Think harder is on for your next message': 'فكّر أعمق مفعّل للسؤال الجاي',
     'Your name': 'اسمك',
     'Shown at the top of My account and in the greeting. Saved on your account, so it follows you to another phone.': 'بيظهر فوق في حسابي وفي التحية. بيتحفظ على حسابك، فبيروح معاك لأي تليفون تاني.',
     'Save': 'حفظ',
@@ -8374,10 +8416,37 @@ function modeSheet(open){
 }
 
 const btnStrong = document.getElementById('btnStrong');
+function localisePlus(){
+  const sheet = document.getElementById('plusSheet');
+  if(!sheet) return;
+  const map = { camera: 'Camera', photos: 'Photos', files: 'Files', think: 'Think harder' };
+  sheet.querySelectorAll('.plus-row').forEach(b => {
+    const t = map[b.dataset.add];
+    if(!t) return;
+    const lab = b.querySelector('.pr-t');
+    if(lab) lab.textContent = T(t);
+    b.setAttribute('aria-label', T(t));
+  });
+  const box = sheet.querySelector('.sheet');
+  if(box) box.setAttribute('aria-label', T('Add'));
+  const chip = document.getElementById('armedChip');
+  if(chip){
+    const sp = chip.querySelector('span');
+    if(sp) sp.textContent = T('Think harder is on for your next message');
+  }
+}
 function syncStrong(){
   if(!btnStrong) return;
   btnStrong.setAttribute('aria-pressed', state.strong ? 'true' : 'false');
   btnStrong.textContent = T('Strong');
+  const chip = document.getElementById('armedChip');
+  if(chip){
+    chip.classList.toggle('on', !!state.strong);
+    const sp = chip.querySelector('span');
+    if(sp) sp.textContent = T('Think harder is on for your next message');
+  }
+  const row = document.querySelector('#plusSheet [data-add="think"]');
+  if(row) row.classList.toggle('on', !!state.strong);
 }
 if(btnStrong){
   btnStrong.addEventListener('click', () => {
@@ -9833,7 +9902,38 @@ function renderAttach(){
   const plus = document.getElementById('plusBtn');
   const fin = document.getElementById('fileIn');
   if(!plus || !fin) return;
-  plus.addEventListener('click', () => { fin.value = ''; fin.click(); });
+  const sheet = document.getElementById('plusSheet');
+  const openSheet = (v) => {
+    if(!sheet) return;
+    sheet.hidden = !v;
+    if(v){ try{ localisePlus(); }catch(e){} }
+  };
+  plus.addEventListener('click', () => { if(sheet) openSheet(sheet.hidden); else { fin.value = ''; fin.click(); } });
+  if(sheet){
+    sheet.querySelectorAll('[data-close]').forEach(n => n.addEventListener('click', () => openSheet(false)));
+    sheet.querySelectorAll('.plus-row').forEach(b => {
+      b.addEventListener('click', () => {
+        const k = b.dataset.add;
+        if(k === 'think'){ openSheet(false); if(btnStrong) btnStrong.click(); else { state.strong = !state.strong; syncStrong(); } return; }
+        fin.value = '';
+        if(k === 'camera'){ fin.setAttribute('accept', 'image/*'); fin.setAttribute('capture', 'environment'); }
+        else if(k === 'photos'){ fin.setAttribute('accept', 'image/*'); fin.removeAttribute('capture'); }
+        else { fin.setAttribute('accept', 'image/*,application/pdf'); fin.removeAttribute('capture'); }
+        openSheet(false);
+        fin.click();
+      });
+    });
+    const camRow = sheet.querySelector('[data-add="camera"]');
+    /* Camera always shows: on a phone it opens the camera, and on anything else
+       the same input falls back to the normal picker, so the row is never dead */
+
+    const box = sheet.querySelector('.sheet');
+    if(box){
+      let y0 = null;
+      box.addEventListener('touchstart', e => { y0 = e.touches[0].clientY; }, { passive: true });
+      box.addEventListener('touchend', e => { if(y0 != null && e.changedTouches[0].clientY - y0 > 60) openSheet(false); y0 = null; }, { passive: true });
+    }
+  }
   fin.addEventListener('change', async () => {
     const f = fin.files && fin.files[0];
     if(!f) return;
