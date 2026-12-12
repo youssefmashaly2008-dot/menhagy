@@ -4426,7 +4426,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '23effd';
+const BUILD_ID = '75d03d';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -5339,6 +5339,18 @@ const DICT_V46 = {
   }
 };
 for(const l in DICT_V46) DICT[l] = Object.assign(DICT[l] || {}, DICT_V46[l]);
+
+/* v46: an admin has no limit, and the plan line says so */
+const DICT_V46B = {
+  ar: { 'Today: {u} questions': 'النهارده: {u} سؤال', '{p} photos': '{p} صورة', 'No limit': 'من غير حد' },
+  en: { 'Today: {u} questions': 'Today: {u} questions', '{p} photos': '{p} photos', 'No limit': 'No limit' },
+  fr: { 'Today: {u} questions': "Aujourd hui : {u} questions", '{p} photos': '{p} photos', 'No limit': 'Sans limite' },
+  de: { 'Today: {u} questions': 'Heute: {u} Fragen', '{p} photos': '{p} Fotos', 'No limit': 'Ohne Grenze' },
+  es: { 'Today: {u} questions': 'Hoy: {u} preguntas', '{p} photos': '{p} fotos', 'No limit': 'Sin límite' },
+  it: { 'Today: {u} questions': 'Oggi: {u} domande', '{p} photos': '{p} foto', 'No limit': 'Senza limite' }
+};
+for(const l in DICT_V46B) DICT[l] = Object.assign(DICT[l] || {}, DICT_V46B[l]);
+
 
 
 
@@ -6286,6 +6298,16 @@ function capsBlock(){
       const txt = await r.text();
       let j = null; try{ j = JSON.parse(txt); }catch(e){ return; }
       if(!j || j.ok !== true) return;
+      /* an admin is not on a plan: no cap, no trial, no "one step left" note */
+      const unlimited = j.unlimited === true || j.effective === 'admin' || j.tier === 'admin';
+      if(unlimited){
+        box.textContent = T('Plan: {t}', { t: T('Admin') })
+          + ' · ' + T('Today: {u} questions', { u: j.questions_used || 0 })
+          + ' · ' + T('{p} photos', { p: j.photos_used || 0 })
+          + ' · ' + T('No limit');
+        box.hidden = false;
+        return;
+      }
       const bits = [];
       const tier = j.effective === 'subscriber' ? T('Subscriber') : j.effective === 'admin' ? T('Admin') : T('User');
       bits.push(T('Plan: {t}', { t: tier }));
