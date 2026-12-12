@@ -2539,7 +2539,7 @@ function renderHistory(){
     t.textContent = c.title || 'Untitled';
     const meta = document.createElement('span');
     meta.className = 'cr-m';
-    meta.textContent = relDay(c.ts || Date.now()) + ' \u00b7 ' + n + (n === 1 ? ' question' : ' questions');
+    meta.textContent = relDay(c.ts || Date.now()) + ' \u00b7 ' + (n === 1 ? T('1 question') : T('{n} questions', { n: n }));
     main.appendChild(t);
     main.appendChild(meta);
     row.appendChild(main);
@@ -2896,14 +2896,14 @@ function planCard(){
   sum.className = 'plan-sum';
   const ahead = items.filter(i => i.date >= today);
   const done = ahead.filter(i => i.status === 'done').length;
-  sum.innerHTML = '<span>' + (ahead.length ? done + ' of ' + ahead.length + ' done' : 'Nothing ahead') + '</span>'
-    + '<span>Tap a session to mark it</span>';
+  sum.innerHTML = '<span>' + (ahead.length ? T('{d} of {n} done', { d: done, n: ahead.length }) : T('Nothing ahead')) + '</span>'
+    + '<span>' + T('Tap a session to mark it') + '</span>';
   wrap.appendChild(sum);
   for(const date of Object.keys(days).sort()){
     const d = new Date(date + 'T00:00');
     const head = document.createElement('div');
     head.className = 'plan-day';
-    const label = date === today ? 'Today' : (date === isoOf(new Date(Date.now() + 864e5)) ? 'Tomorrow' : WD[d.getDay()] + ' · ' + date.slice(5));
+    const label = date === today ? T('Today') : (date === isoOf(new Date(Date.now() + 864e5)) ? T('Tomorrow') : T(WD[d.getDay()]) + ' · ' + date.slice(5));
     head.textContent = label;
     wrap.appendChild(head);
     for(const it of days[date]){
@@ -2916,7 +2916,8 @@ function planCard(){
       t.textContent = it.start;
       const b = document.createElement('span');
       b.className = 'plan-b';
-      b.innerHTML = esc(it.title) + '<small>' + esc(SUBJ_NAME[it.sid] || it.sid) + ' · ' + it.min + ' min</small>';
+      const nm = ((typeof SUBJ_NAMES !== 'undefined' && SUBJ_NAMES[SET.lang]) || {})[it.sid] || SUBJ_NAME[it.sid] || it.sid;
+      b.innerHTML = esc(it.title) + '<small>' + esc(nm) + ' · ' + esc(T('{n} min', { n: it.min })) + '</small>';
       const s2 = document.createElement('span');
       s2.className = 'plan-s';
       s2.textContent = it.status === 'done' ? '\u2713' : it.status === 'partial' ? '\u00bd' : it.status === 'missed' ? '\u00d7' : '';
@@ -2968,7 +2969,7 @@ function messageNode(m){
       d.className = 'err-det';
       if(typeof SET !== 'undefined' && SET && SET.devDetails) d.open = true;
       const sum = document.createElement('summary');
-      sum.textContent = 'Details';
+      sum.textContent = T('Details');
       const pre = document.createElement('div');
       pre.className = 'err-raw';
       pre.textContent = m.detail;
@@ -3154,7 +3155,7 @@ function showExhaust(){
   const t = new Date(state.exhausted);
   const hh = String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
   document.getElementById('exhaustWhen').textContent =
-    'Google\u2019s free daily allowance for this model resets at ' + hh + ' your time. Until then nothing can be sent, and nothing was charged.';
+    T('Google\u2019s free daily allowance for this model resets at {t} your time. Until then nothing can be sent, and nothing was charged.', { t: hh });
   el.hidden = false;
 }
 
@@ -3176,30 +3177,30 @@ function errDetail(e){
 
 function errText(e){
   const c = e && e.code;
-  if(c === 'NET') return 'No connection. Check your network and send it again.';
-  if(c === 'STALL') return 'The answer stopped arriving partway through. I waited 25 seconds for the next piece and stopped. Send it again, or ask a shorter question.';
-  if(c === 'TIMEOUT') return 'The connection was closed before the answer arrived. Send it again.';
+  if(c === 'NET') return T('No connection. Check your network and send it again.');
+  if(c === 'STALL') return T('The answer stopped arriving partway through. I waited 25 seconds for the next piece and stopped. Send it again, or ask a shorter question.');
+  if(c === 'TIMEOUT') return T('The connection was closed before the answer arrived. Send it again.');
   if(c === 'HTTP'){
     const st = e.status;
     if(st === 400 || st === 401 || st === 403){
-      return 'Your key was rejected (error ' + st + '). Open Settings, paste the key again with no spaces, and press Test.'
-        + (e.detail ? ' Google said: ' + e.detail : '');
+      return T('Your key was rejected (error {st}). Open Settings, paste the key again with no spaces, and press Test.', { st: st })
+        + (e.detail ? ' ' + T('Google said: {d}', { d: e.detail }) : '');
     }
-    if(st === 404) return 'This model is not open to your key (error 404). Make a new key in Google AI Studio and paste it in Settings.';
-    if(st === 429) return 'You hit a Google free-tier ceiling (error 429). Measured limits: Flash about 5 requests a minute and 20 a day, Flash-Lite about 15 a minute and 500 a day, per project rather than per key. The daily pool resets at midnight Pacific, which is 10am Cairo. Your options now: switch to Flash-Lite in Settings for the rest of the day, wait for 10am, or press Strong to spend one of the few strong requests on a single question. Nothing was sent and nothing was charged.';
-    if(st >= 500) return 'Google is having trouble right now (error ' + st + '). Wait a moment and send it again.';
-    return 'Google returned error ' + st + '.' + (e.detail ? ' ' + e.detail : '') + ' Send it again.';
+    if(st === 404) return T('This model is not open to your key (error 404). Make a new key in Google AI Studio and paste it in Settings.');
+    if(st === 429) return T('You hit a Google free-tier ceiling (error 429). Measured limits: Flash about 5 requests a minute and 20 a day, Flash-Lite about 15 a minute and 500 a day, per project rather than per key. The daily pool resets at midnight Pacific, which is 10am Cairo. Your options now: switch to Flash-Lite in Settings for the rest of the day, wait for 10am, or press Strong to spend one of the few strong requests on a single question. Nothing was sent and nothing was charged.');
+    if(st >= 500) return T('Google is having trouble right now (error {st}). Wait a moment and send it again.', { st: st });
+    return T('Google returned error {st}. Send it again.', { st: st }) + (e.detail ? ' ' + T('Google said: {d}', { d: e.detail }) : '');
   }
   if(c === 'NOCAND'){
     return e.reason
-      ? 'Google refused that request (' + e.reason + '). Reword the question and send it again.'
-      : 'Google answered with no result at all. Send it again.';
+      ? T('Google refused that request ({r}). Reword the question and send it again.', { r: e.reason })
+      : T('Google answered with no result at all. Send it again.');
   }
-  if(c === 'ALLTHOUGHT') return 'The model spent every try thinking and sent back no answer. Send it again, or split it into a smaller question.';
-  if(c === 'NOTEXT') return 'Google answered, but the reply had no text in it. Send it again.';
-  if(c === 'BADJSON') return 'The reply from Google could not be read. Send it again.';
-  if(c === 'NOBLOCK') return 'Google answered, but not in a shape the app can show. Send it again, or press Clear and ask it once more.';
-  if(c === 'EMPTY') return 'The reply came back empty. Send it again.';
+  if(c === 'ALLTHOUGHT') return T('The model spent every try thinking and sent back no answer. Send it again, or split it into a smaller question.');
+  if(c === 'NOTEXT') return T('Google answered, but the reply had no text in it. Send it again.');
+  if(c === 'BADJSON') return T('The reply from Google could not be read. Send it again.');
+  if(c === 'NOBLOCK') return T('Google answered, but not in a shape the app can show. Send it again, or press Clear and ask it once more.');
+  if(c === 'EMPTY') return T('The reply came back empty. Send it again.');
   return T('Something went wrong') + (c ? ' (' + c + ')' : '') + '. ' + T('Send it again.');
 }
 
@@ -3775,9 +3776,9 @@ function relDay(ts){
   const d = new Date(ts), n = new Date();
   const day = x => Math.floor(new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime() / 864e5);
   const diff = day(n) - day(d);
-  if(diff <= 0) return 'Today';
-  if(diff === 1) return 'Yesterday';
-  if(diff < 7) return diff + ' days ago';
+  if(diff <= 0) return T('Today');
+  if(diff === 1) return T('Yesterday');
+  if(diff < 7) return T('{n} days ago', { n: diff });
   const mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
   return d.getDate() + ' ' + mo[d.getMonth()];
 }
@@ -3791,7 +3792,7 @@ function renderProgress(){
   const right = recs.filter(r => r.verdict === 'right').length;
   const week = recs.filter(r => Date.now() - r.ts < 7 * 864e5).length;
 
-  $('#progSubject').textContent = s.label + ' · ' + plural(recs.length, 'session', 'sessions');
+  $('#progSubject').textContent = subjLabel(s) + ' · ' + (recs.length === 1 ? T('1 session') : T('{n} sessions', { n: recs.length }));
 
   const stats = [
     [recs.length, 'Questions'],
@@ -3984,7 +3985,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'f5f132';
+const BUILD_ID = '80a9a8';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true,
@@ -4226,6 +4227,56 @@ const DICT_ADD = {
     'Return address for Supabase:': 'عنوان الرجوع في Supabase:',
     'The tier check is not live until sign-in works. Until then everything here is shown to anyone using this phone.': 'التحقق من الصلاحيات مش متشغّل غير لما تسجيل الدخول يشتغل. لحد ساعتها كل اللي هنا ظاهر لأي حد بيستخدم التليفون ده.',
     'If this number is not the one you were given, the browser is showing an old copy. Refresh the page.': 'لو الرقم ده مش اللي اتبعتلك، يبقى المتصفح بيوريك نسخة قديمة. اعمل تحديث للصفحة.',
+    'Today': 'النهارده',
+    'Yesterday': 'امبارح',
+    'Tomorrow': 'بكرة',
+    '{n} days ago': 'من {n} أيام',
+    '1 question': 'سؤال واحد',
+    '{n} questions': '{n} أسئلة',
+    '1 session': 'جلسة واحدة',
+    '{n} sessions': '{n} جلسات',
+    '{d} of {n} done': '{d} من {n} خلصوا',
+    'Nothing ahead': 'مفيش حاجة جاية',
+    'Tap a session to mark it': 'دوس على جلسة تعلّمها خلصت',
+    'Sunday': 'الأحد',
+    'Monday': 'الاتنين',
+    'Tuesday': 'الثلاثاء',
+    'Wednesday': 'الأربع',
+    'Thursday': 'الخميس',
+    'Friday': 'الجمعة',
+    'Saturday': 'السبت',
+    'The answer stopped arriving partway through. I waited 25 seconds for the next piece and stopped. Send it again, or ask a shorter question.': 'الإجابة وقفت في نصها. استنيت ٢٥ ثانية للجزء اللي بعده ووقفت. ابعتها تاني، أو اسأل سؤال أقصر.',
+    'The connection was closed before the answer arrived. Send it again.': 'الاتصال اتقفل قبل ما الإجابة توصل. ابعته تاني.',
+    'Your key was rejected (error {st}). Open Settings, paste the key again with no spaces, and press Test.': 'المفتاح مرفوض (خطأ {st}). افتح الإعدادات، الصق المفتاح تاني من غير مسافات، ودوس اختبار.',
+    'Google said: {d}': 'جوجل قال: {d}',
+    'This model is not open to your key (error 404). Make a new key in Google AI Studio and paste it in Settings.': 'الموديل ده مش متاح للمفتاح بتاعك (خطأ 404). اعمل مفتاح جديد من Google AI Studio والصقه في الإعدادات.',
+    'You hit a Google free-tier ceiling (error 429). Measured limits: Flash about 5 requests a minute and 20 a day, Flash-Lite about 15 a minute and 500 a day, per project rather than per key. The daily pool resets at midnight Pacific, which is 10am Cairo. Your options now: switch to Flash-Lite in Settings for the rest of the day, wait for 10am, or press Strong to spend one of the few strong requests on a single question. Nothing was sent and nothing was charged.': 'وصلت لحد جوجل المجاني (خطأ 429). الحدود اللي اتقاست: Flash حوالي ٥ طلبات في الدقيقة و٢٠ في اليوم، وFlash-Lite حوالي ١٥ في الدقيقة و٥٠٠ في اليوم، وده لكل مشروع مش لكل مفتاح. المجموع اليومي بيرجع الساعة ١٢ بالليل بتوقيت المحيط الهادي، يعني ١٠ الصبح بتوقيت القاهرة. اختياراتك دلوقتي: حوّل لـ Flash-Lite من الإعدادات لباقي اليوم، أو استنى لحد ١٠ الصبح، أو دوس أقوى عشان تصرف واحد من الطلبات القليلة القوية على سؤال واحد. مفيش حاجة اتبعتت ومفيش حاجة اتحسبت.',
+    'Google is having trouble right now (error {st}). Wait a moment and send it again.': 'جوجل عنده مشكلة دلوقتي (خطأ {st}). استنى شوية وابعته تاني.',
+    'Google returned error {st}. Send it again.': 'جوجل رجّع خطأ {st}. ابعته تاني.',
+    'Google refused that request ({r}). Reword the question and send it again.': 'جوجل رفض الطلب ده ({r}). صيغ السؤال بطريقة تانية وابعته تاني.',
+    'Google answered with no result at all. Send it again.': 'جوجل رد من غير أي نتيجة. ابعته تاني.',
+    'The model spent every try thinking and sent back no answer. Send it again, or split it into a smaller question.': 'الموديل صرف كل المحاولات في التفكير ورجع من غير إجابة. ابعته تاني، أو قسّمه لسؤال أصغر.',
+    'Google answered, but the reply had no text in it. Send it again.': 'جوجل رد، بس الرد مفيهوش نص. ابعته تاني.',
+    'The reply from Google could not be read. Send it again.': 'الرد من جوجل مش مقروء. ابعته تاني.',
+    'Google answered, but not in a shape the app can show. Send it again, or press Clear and ask it once more.': 'جوجل رد، بس مش بالشكل اللي التطبيق يعرضه. ابعته تاني، أو دوس مسح واسأل تاني.',
+    'The reply came back empty. Send it again.': 'الرد رجع فاضي. ابعته تاني.',
+    'Nothing matches that.': 'مفيش حاجة بالاسم ده.',
+    '{n} min': '{n} دقيقة',
+    'Google\u2019s free daily allowance for this model resets at {t} your time. Until then nothing can be sent, and nothing was charged.': 'أسئلة النهارده المجانية على الموديل ده بترجع الساعة {t} بتوقيتك. لحد ساعتها مفيش حاجة تتبعت، ومفيش حاجة اتحسبت.',
+    'Details': 'التفاصيل',
+    'Play': 'اسمع',
+    'Copy result': 'انسخ النتيجة',
+    'Continue': 'كمّل',
+    'Maths': 'رياضة',
+    'New chat': 'محادثة جديدة',
+    'No mistakes logged.': 'مفيش أخطاء مسجّلة.',
+    'Law': 'القانون',
+    'Substitution': 'التعويض',
+    'Result': 'النتيجة',
+    'Note': 'ملاحظة',
+    'Lesson': 'الدرس',
+    'Given': 'المعطيات',
+    'Checked': 'اتأكد',
     'no reason given': 'من غير سبب مكتوب',
     'Google sign-in is not switched on in your Supabase project yet. In Supabase open Authentication, then Providers, then Google, and turn it on with a Google client id and secret. Nothing was faked here: until that is on, this button cannot sign you in.': 'تسجيل الدخول بجوجل مش متشغّل في مشروع Supabase بتاعك لسه. في Supabase افتح Authentication، وبعدين Providers، وبعدين Google، وشغّله بحساب جوجل (client id و client secret). مفيش حاجة اتعملت على بعضها هنا: لحد ما ده يتشغّل، الزرار ده مش هيعرف يسجّلك دخول.',
     'Supabase refused the address it was told to come back to. Add this exact address under Authentication, URL configuration, Redirect URLs, exactly as it appears here: {u}': 'Supabase رفض العنوان اللي المفروض يرجعله. ضيف العنوان ده بالظبط في Authentication، ثم URL configuration، ثم Redirect URLs، زي ما هو مكتوب هنا بالحرف: {u}',
@@ -4868,10 +4919,12 @@ function setSelfTest(){
   const row = document.createElement('div');
   row.style.cssText = 'display:flex;gap:8px;margin-top:10px';
   const run = document.createElement('button');
-  run.className = 'btn'; run.type = 'button'; run.textContent = 'Run self test';
+  /* the primary action has to look like a button, not a line of text */
+  run.className = 'glass-btn'; run.type = 'button'; run.textContent = 'Run self test';
+  run.style.cssText = 'width:auto;flex:1';
   const stop = document.createElement('button');
-  stop.className = 'btn'; stop.type = 'button'; stop.textContent = 'Stop';
-  stop.style.cssText = 'background:transparent;border:1px solid var(--line-2);color:var(--ink)';
+  stop.className = 'glass-btn quiet'; stop.type = 'button'; stop.textContent = 'Stop';
+  stop.style.cssText = 'width:auto;flex:1';
   stop.disabled = true;
   row.appendChild(run); row.appendChild(stop);
   wrap.appendChild(row);
