@@ -4612,7 +4612,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.0';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'ac5d2c';
+const BUILD_ID = 'a08d98';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -5513,6 +5513,13 @@ const DICT_V46 = {
     'Nothing matches that.': 'مفيش حاجة مطابقة.',
     'The tier check is not live until sign-in works. Until then everything here is shown to anyone using this phone.': 'التحقق من الباقة مش شغال غير لما الدخول يشتغل. لحد ساعتها كل حاجة هنا ظاهرة لأي حد بيستخدم التليفون ده.',
     'Enter': 'دخول',
+    'Your name': 'اسمك',
+    'Shown at the top of My account and in the greeting. Saved on your account, so it follows you to another phone.': 'بيظهر فوق في حسابي وفي التحية. بيتحفظ على حسابك، فبيروح معاك لأي تليفون تاني.',
+    'Save': 'حفظ',
+    'Saved.': 'اتحفظ.',
+    'Saved on this phone. Sign in to keep it on your account.': 'اتحفظ على التليفون. سجّل دخول عشان يتحفظ على حسابك.',
+    'Saved on this phone. It will try the server again next time.': 'اتحفظ على التليفون، وهنحاول نحفظه على السيرفر تاني المرة الجاية.',
+    'The server has no place for the name yet. The site owner has to add the column once, then this saves.': 'السيرفر لسه مفيهوش خانة للاسم. صاحب الموقع لازم يضيف العمود مرة واحدة، وبعدها ده هيتحفظ.',
     'Password': 'كلمة السر',
     'Change it here. Your current password is asked first, and nothing changes if it is wrong.': 'غيّرها من هنا. بنسألك على كلمة السر الحالية الأول، ولو غلط مش هيتغير حاجة.',
     'Sign in first, then you can change the password here.': 'سجّل دخول الأول، وبعدها تقدر تغيّر كلمة السر من هنا.',
@@ -5856,7 +5863,7 @@ const SECTIONS = [
     { t:'username', quiet:true },
     { t:'birth' },
     { t:'password' },
-    { t:'text', k:'name', label:'Your name', ph:'Name', desc:'Stored on this phone and used in your profile.' },
+    { t:'name' },
     { t:'seg', k:'grade', label:'Grade', opts:[['1','First secondary'],['3','Third secondary (Thanaweya Amma)']], desc:'First secondary carries the 2026/2027 set. Third secondary follows the branch you pick: science-biology, science-maths or literature.' },
     { t:'info', act:'gradeState' },
     { t:'text', k:'gov', label:'Governorate', ph:'Cairo', desc:'Optional. Only used in the context sent with your question.' },
@@ -7586,6 +7593,7 @@ function setControl(c){
   if(c.t === 'buy') return buyBlock();
   if(c.t === 'birth') return birthBlock();
   if(c.t === 'password') return pwBlock();
+  if(c.t === 'name') return nameBlock();
   if(c.t === 'caps') return capsBlock();
   if(c.t === 'username') return setUsernameControl(c.quiet);
   if(c.t === 'plans') return setPlans();
@@ -8547,7 +8555,7 @@ function acctName(){
   return (a && a.name) || (SET.call || '').trim() || (SET.name || '').trim() || '';
 }
 function acctInitial(){
-  const n = acctName() || (SET.initial || '').trim() || 'M';
+  const n = acctDisplayName() || (SET.initial || '').trim() || 'M';
   return n.slice(0, 1).toUpperCase();
 }
 function acctWhen(ts){
@@ -9154,6 +9162,103 @@ function recoveryPanel(){
   });
   return box;
 }
+/* the display name: one value, saved on the server, shown at the top of My account */
+function acctDisplayName(){
+  const a = acctGet() || {};
+  const dn = String(a.displayName || SET.name || '').trim();
+  if(dn) return dn;
+  return String(a.email || '').split('@')[0] || '';
+}
+function nameBlock(){
+  const wrap = document.createElement('div');
+  wrap.className = 'uname';
+  const head = document.createElement('div');
+  head.className = 'pal-h';
+  head.innerHTML = '<b>' + esc(T('Your name')) + '</b><span>' + esc(T('Shown at the top of My account and in the greeting. Saved on your account, so it follows you to another phone.')) + '</span>';
+  wrap.appendChild(head);
+  const row = document.createElement('div');
+  row.className = 'uname-row';
+  const inp = document.createElement('input');
+  inp.type = 'text';
+  inp.className = 'set-input';
+  inp.maxLength = 40;
+  inp.value = String(SET.name || (acctGet() || {}).displayName || '');
+  inp.placeholder = T('Your name');
+  row.appendChild(inp);
+  const go = document.createElement('button');
+  go.type = 'button';
+  go.className = 'glass-btn';
+  go.textContent = T('Save');
+  row.appendChild(go);
+  wrap.appendChild(row);
+  const msg = document.createElement('p');
+  msg.className = 'acct-fine';
+  wrap.appendChild(msg);
+  const a = acctGet() || {};
+  if(a.token){
+    fetch(sbBase() + '/rest/v1/profiles?select=display_name&id=eq.' + encodeURIComponent(a.userId || jwtSub(a.token)), { headers: sbHeaders() })
+      .then(r => r.ok ? r.json() : null)
+      .then(rows => {
+        const v = (Array.isArray(rows) && rows[0] && rows[0].display_name) ? String(rows[0].display_name) : '';
+        if(v){ inp.value = v; SET.name = v; setSave(); }
+      }).catch(() => {});
+  }
+  const paintHeader = () => {
+    try{
+      const b = document.querySelector('#setBody .acct b');
+      if(b) b.textContent = acctDisplayName();
+      const av = document.querySelector('#setBody .acct .av');
+      if(av) av.textContent = acctInitial();
+    }catch(e){}
+  };
+  const save = () => {
+    const v = String(inp.value || '').trim();
+    setSet('name', v);
+    paintHeader();
+    const acc = acctGet() || {};
+    if(!acc.token){ msg.textContent = T('Saved on this phone. Sign in to keep it on your account.'); return; }
+    if(!acc.displayName) acc.displayName = v;
+    msg.textContent = T('Saving…');
+    go.disabled = true;
+    fetch(sbBase() + '/rest/v1/profiles?id=eq.' + encodeURIComponent(acc.userId || jwtSub(acc.token)), {
+      method: 'PATCH', headers: sbHeaders({ Prefer: 'return=representation' }),
+      body: JSON.stringify({ display_name: v })
+    }).then(async r => {
+      go.disabled = false;
+      if(r.ok){
+        acc.displayName = v; acctSet(acc);
+        msg.textContent = T('Saved.');
+        paintHeader();
+      } else {
+        let why = ''; try{ why = await r.text(); }catch(e){}
+        msg.textContent = /PGRST204|column|schema/i.test(why)
+          ? T('The server has no place for the name yet. The site owner has to add the column once, then this saves.')
+          : T('Saved on this phone. It will try the server again next time.');
+        pendingName(v);
+      }
+    }).catch(() => {
+      go.disabled = false;
+      msg.textContent = T('Saved on this phone. It will try the server again next time.');
+      pendingName(v);
+    });
+  };
+  go.addEventListener('click', save);
+  inp.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); save(); } });
+  return wrap;
+}
+function pendingName(v){
+  try{ localStorage.setItem('menhagy.pendingName.v1', String(v || '')); }catch(e){}
+}
+function flushPendingName(){
+  let v = '';
+  try{ v = localStorage.getItem('menhagy.pendingName.v1') || ''; }catch(e){}
+  if(!v) return;
+  const a = acctGet() || {};
+  if(!a.token) return;
+  fetch(sbBase() + '/rest/v1/profiles?id=eq.' + encodeURIComponent(a.userId || jwtSub(a.token)), {
+    method: 'PATCH', headers: sbHeaders(), body: JSON.stringify({ display_name: v })
+  }).then(r => { if(r.ok){ a.displayName = v; acctSet(a); try{ localStorage.removeItem('menhagy.pendingName.v1'); }catch(e){} } }).catch(() => {});
+}
 function pwBlock(){
   const wrap = document.createElement('div');
   wrap.className = 'uname';
@@ -9447,6 +9552,7 @@ function authPanel(onChange){
            already sees step two pending and cannot race past it */
         const uid2 = (acctGet() || {}).userId || jwtSub(j.access_token);
         const finish = function(hasName, nm){
+          try{ flushPendingName(); }catch(e){}
           try{ playIntro(); }catch(e){}
           acctStore(j, email);
           setProfilePending(!hasName);
@@ -9563,7 +9669,7 @@ function acctBlock(standalone){
     const nm = document.createElement('b');
     const sub = document.createElement('span');
     if(cur){
-      nm.textContent = acctName() || T('This phone');
+      nm.textContent = acctDisplayName() || T('This phone');
       sub.textContent = cur.mode === 'supabase' ? cur.email : T('This phone, not linked to an account');
     }else{
       nm.textContent = T('Your account');
@@ -9886,6 +9992,7 @@ function openAuth(){
 
 /* settings boot + keyboard shortcuts */
 setInit();
+try{ setTimeout(flushPendingName, 2500); }catch(e){}
 try{ localiseStatics(); }catch(e){}
 /* a provider sign-in lands here with the session in the URL */
 try{ authFromUrl(); }catch(e){ console.error('auth return: ' + (e && e.message)); }
