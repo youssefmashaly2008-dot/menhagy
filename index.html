@@ -2508,6 +2508,32 @@ html[data-pcard="tier"] .wordmark .wm small{color:color-mix(in srgb,var(--accent
 /* the version line: plain, readable, both directions */
 .set-rail-foot{display:flex;justify-content:center;padding:14px 8px 22px;font-size:12px;color:var(--faint)}
 .set-rail-foot b{font-weight:600;color:var(--muted);unicode-bidi:isolate}
+
+/* ---- the placement screen: every picture is placed before it is saved ----
+   Opens over the app, previews inside the real frame shape, drags and pinches with
+   one hand, and crops before anything is stored. */
+#crop{position:fixed;inset:0;z-index:120;display:none;flex-direction:column;
+  background:color-mix(in srgb, var(--bg) 92%, #000);color:var(--ink);
+  padding:max(10px, env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom))}
+#crop.on{display:flex}
+#crop .cp-bar{display:flex;align-items:center;justify-content:space-between;padding:6px 16px 10px}
+#crop .cp-title{font-size:16px;font-weight:600}
+#crop .cp-btn{min-height:38px;padding:0 14px;border-radius:12px;border:1px solid var(--line-2);
+  background:rgba(var(--tint),.06);color:var(--ink);font:inherit;font-size:14.5px}
+#crop .cp-btn.go{background:var(--accent);border-color:transparent;color:var(--seg-ink,#fff);font-weight:600}
+#crop .cp-stage{flex:1;display:grid;place-items:center;touch-action:none;overflow:hidden}
+#crop .cp-frame{position:relative;width:min(78vw, 320px);aspect-ratio:1;overflow:hidden;
+  border-radius:50%;background:#000;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 55%,transparent), 0 18px 40px -24px #000}
+#crop .cp-frame.square{border-radius:22px}
+#crop .cp-frame img{position:absolute;left:50%;top:50%;will-change:transform;user-select:none;-webkit-user-drag:none}
+#crop .cp-grid{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(rgba(255,255,255,.16) 1px, transparent 1px) 0 0/100% 33.33%,
+             linear-gradient(90deg, rgba(255,255,255,.16) 1px, transparent 1px) 0 0/33.33% 100%;
+  opacity:.5}
+#crop .cp-foot{padding:10px 18px 4px;display:flex;flex-direction:column;gap:10px}
+#crop .cp-zoom{display:flex;align-items:center;gap:12px}
+#crop .cp-zoom input[type=range]{flex:1;accent-color:var(--accent)}
+#crop .cp-hint{font-size:12.5px;color:var(--faint);text-align:center;padding:0 18px 6px}
 </style>
 <script>
 /* The first painted frame must already be the right theme, direction and accent.
@@ -4560,57 +4586,71 @@ function syncTabs(animate){
 /* Every formula, number-and-operator run and Latin string in an answer is isolated so
    the bidi algorithm cannot reorder it inside Arabic text, and kept on one line so a
    formula never breaks between a number and its sign. */
-const BIDI_RUN = /(?:[0-9A-Za-z\u221a\u03c0\u00bd]+(?:[ \t]*[+\-*/=^<>\u00d7\u00f7][ \t]*[0-9A-Za-z\u221a\u03c0\u00bd().,]+)+)|(?:[A-Za-z][A-Za-z0-9_.\-]{1,})/g;
+/* A formula is one run, never split at its operators: the isolation wraps the whole
+   expression, from the first character to the last, so the bidi algorithm cannot
+   reorder the pieces inside it. Anything that is not a formula is left alone. */
 function bidiIsolate(root){
   if(!root) return;
+  const FORMULA = /[0-9A-Za-z\u221a\u03c0\u00bd()\[\]{}^+\-*/=<>.,\s]{3,}/g;
+  const looksLikeFormula = t => /[=0-9]/.test(t) && /[+\-*/=^]/.test(t) && !/[\u0600-\u06FF]/.test(t);
   root.querySelectorAll('.prose').forEach(el => {
     if(el.dataset.bidi === '1') return;
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
     const targets = [];
     let n;
     while((n = walker.nextNode())){
-      const t = n.nodeValue || '';
-      if(!t.trim()) continue;
-      BIDI_RUN.lastIndex = 0;
-      if(BIDI_RUN.test(t)) targets.push(n);
+      if(!(n.nodeValue || '').trim()) continue;
+      const par = n.parentElement;
+      if(par && par.closest && par.closest('span[dir="ltr"]')) continue;
+      targets.push(n);
     }
     targets.forEach(node => {
       const t = node.nodeValue;
       const frag = document.createDocumentFragment();
-      let last = 0;
-      BIDI_RUN.lastIndex = 0;
-      let m;
-      while((m = BIDI_RUN.exec(t))){
-        if(m.index > last) frag.appendChild(document.createTextNode(t.slice(last, m.index)));
+      let last = 0, m;
+      FORMULA.lastIndex = 0;
+      while((m = FORMULA.exec(t))){
+        const raw = m[0];
+        if(!looksLikeFormula(raw)) continue;
+        /* trim surrounding whitespace so the span covers the expression exactly */
+        const lead = raw.length - raw.trimStart().length;
+        const body = raw.trim();
+        const from = m.index + lead;
+        if(from > last) frag.appendChild(document.createTextNode(t.slice(last, from)));
         const sp = document.createElement('span');
         sp.setAttribute('dir', 'ltr');
         sp.style.unicodeBidi = 'isolate';
         sp.style.whiteSpace = 'nowrap';
-        sp.textContent = m[0];
+        sp.textContent = body;
         frag.appendChild(sp);
-        last = m.index + m[0].length;
+        last = from + body.length;
       }
+      if(last === 0) return;
       if(last < t.length) frag.appendChild(document.createTextNode(t.slice(last)));
       node.parentNode.replaceChild(frag, node);
     });
     el.dataset.bidi = '1';
   });
 }
+/* re-run the isolation whenever the thread changes, including while an answer streams */
 function bidiWatch(){
   const th = document.getElementById('thread');
   if(!th || th.__bidiWatch) return;
   th.__bidiWatch = true;
-  let t = null;
+  let t = null, busy = false, lastText = '';
   const run = () => {
     t = null;
+    const now = th.textContent || '';
+    if(now === lastText) return;
+    lastText = now;
+    busy = true;
     th.querySelectorAll('.prose').forEach(el => { el.dataset.bidi = '0'; });
     try{ bidiIsolate(th); }catch(e){}
+    setTimeout(() => { busy = false; lastText = th.textContent || ''; }, 60);
   };
   try{
-    new MutationObserver(() => {
-      if(t) return;
-      t = setTimeout(run, 40);
-    }).observe(th, { childList: true, subtree: true, characterData: true });
+    new MutationObserver(() => { if(busy || t) return; t = setTimeout(run, 60); })
+      .observe(th, { childList: true, subtree: true, characterData: true });
   }catch(e){}
   run();
 }
@@ -6425,7 +6465,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.2';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'f2a8de';
+const BUILD_ID = 'f2a8e3';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -6673,7 +6713,114 @@ function frameAllowed(need, tier){
   if(need === 'admin') return tier === 'admin';
   return false;
 }
-function avatarPick(){
+
+/* ---- picture placement -------------------------------------------------------
+   Every image slot calls this before saving: it previews inside the frame's real
+   shape, lets him drag with one finger, pinch or use the slider to zoom, reset, then
+   crops and downscales to the size the slot needs. Resolves with a data URL or null. */
+function openCrop(src, opts){
+  opts = opts || {};
+  const size = opts.size || 320;
+  const square = opts.shape === 'square';
+  return new Promise(resolve => {
+    const wrap = document.createElement('div');
+    wrap.id = 'crop';
+    wrap.className = 'on';
+    wrap.innerHTML =
+      '<div class="cp-bar">' +
+        '<button class="cp-btn" type="button" data-x="cancel">' + esc(T('Cancel')) + '</button>' +
+        '<div class="cp-title">' + esc(T('Place the picture')) + '</div>' +
+        '<button class="cp-btn go" type="button" data-x="ok">' + esc(T('Use it')) + '</button>' +
+      '</div>' +
+      '<div class="cp-stage"><div class="cp-frame' + (square ? ' square' : '') + '"><img alt=""><div class="cp-grid"></div></div></div>' +
+      '<div class="cp-foot"><div class="cp-zoom">' +
+        '<button class="cp-btn" type="button" data-x="reset">' + esc(T('Reset')) + '</button>' +
+        '<input type="range" min="1" max="3" step="0.01" value="1" aria-label="' + esc(T('Zoom')) + '">' +
+      '</div></div>' +
+      '<div class="cp-hint">' + esc(T('Drag to move it, pinch or slide to zoom.')) + '</div>';
+    document.body.appendChild(wrap);
+    const frame = wrap.querySelector('.cp-frame');
+    const img = wrap.querySelector('img');
+    const range = wrap.querySelector('input[type=range]');
+    let scale = 1, tx = 0, ty = 0, baseW = 0, baseH = 0, pointers = new Map(), startDist = 0, startScale = 1, startMid = null;
+
+    const paint = () => { img.style.transform = 'translate(-50%,-50%) translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')'; };
+    const fit = () => {
+      const fw = frame.clientWidth, fh = frame.clientHeight;
+      const ratio = Math.max(fw / baseW, fh / baseH);   /* cover the frame */
+      img.style.width = Math.round(baseW * ratio) + 'px';
+      img.style.height = Math.round(baseH * ratio) + 'px';
+      scale = 1; tx = 0; ty = 0;
+      range.value = 1;
+      paint();
+    };
+
+    img.addEventListener('load', () => { baseW = img.naturalWidth; baseH = img.naturalHeight; fit(); });
+    img.src = src;
+
+    range.addEventListener('input', () => { scale = Number(range.value) || 1; paint(); });
+
+    const clampMove = () => {
+      const fw = frame.clientWidth, fh = frame.clientHeight;
+      const w = img.clientWidth * scale, h = img.clientHeight * scale;
+      const mx = Math.max(0, (w - fw) / 2), my = Math.max(0, (h - fh) / 2);
+      tx = Math.max(-mx, Math.min(mx, tx));
+      ty = Math.max(-my, Math.min(my, ty));
+    };
+
+    frame.addEventListener('pointerdown', e => {
+      frame.setPointerCapture && frame.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if(pointers.size === 2){
+        const [a, b] = [...pointers.values()];
+        startDist = Math.hypot(a.x - b.x, a.y - b.y);
+        startScale = scale;
+        startMid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      }
+    });
+    frame.addEventListener('pointermove', e => {
+      if(!pointers.has(e.pointerId)) return;
+      const prev = pointers.get(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if(pointers.size === 1){
+        tx += e.clientX - prev.x;
+        ty += e.clientY - prev.y;
+        clampMove(); paint();
+      }else if(pointers.size === 2){
+        const [a, b] = [...pointers.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if(startDist > 0){
+          scale = Math.max(1, Math.min(3, startScale * (d / startDist)));
+          range.value = scale;
+          clampMove(); paint();
+        }
+      }
+    });
+    const up = e => { pointers.delete(e.pointerId); if(pointers.size < 2) startDist = 0; };
+    frame.addEventListener('pointerup', up);
+    frame.addEventListener('pointercancel', up);
+
+    const close = val => { wrap.remove(); resolve(val); };
+    wrap.querySelector('[data-x="cancel"]').addEventListener('click', () => close(null));
+    wrap.querySelector('[data-x="reset"]').addEventListener('click', fit);
+    wrap.querySelector('[data-x="ok"]').addEventListener('click', () => {
+      /* crop the visible frame at the size the slot wants, then hand back a small JPEG */
+      const fw = frame.clientWidth, fh = frame.clientHeight;
+      const w = img.clientWidth * scale, h = img.clientHeight * scale;
+      const cv = document.createElement('canvas');
+      cv.width = size; cv.height = size;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, size, size);
+      const k = size / fw;
+      const drawW = w * k, drawH = h * k;
+      const cx = size / 2 + tx * k, cy = size / 2 + ty * k;
+      ctx.drawImage(img, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
+      close(cv.toDataURL('image/jpeg', 0.86));
+    });
+  });
+}
+async function avatarPick(){
   const inp = document.createElement('input');
   inp.type = 'file';
   inp.accept = 'image/*';
@@ -6682,8 +6829,9 @@ function avatarPick(){
     if(!f) return;
     try{
       const url = await readDataUrl(f);
-      const r = await shrinkImg(url, 320, 0.82, 320);
-      SET.avatar = 'data:image/jpeg;base64,' + r.data;
+      const placed = await openCrop(url, { shape: 'circle', size: 320 });
+      if(!placed) return;
+      SET.avatar = placed;
       setSave(); renderBrand(); setApply();
       const note = document.getElementById('avState');
       if(note) note.textContent = T('Saved on this phone.');
@@ -7725,6 +7873,12 @@ DICT.ar['Saved. Not tested yet.'] = 'اتحفظ. لسه مجرّبناهوش.';
 DICT.ar['Not connected.'] = 'مش متوصل.';
 DICT.ar['Ask, or send a photo'] = 'اسأل على أي حاجة';
 DICT.ar['Ask anything'] = 'اسأل على أي حاجة';
+DICT.ar['Place the picture'] = 'ظبّط الصورة';
+DICT.ar['Use it'] = 'استخدمها';
+DICT.ar['Cancel'] = 'إلغاء';
+DICT.ar['Reset'] = 'رجّعها زي ما كانت';
+DICT.ar['Zoom'] = 'تكبير';
+DICT.ar['Drag to move it, pinch or slide to zoom.'] = 'اسحبها بإيدك تحرّكها، وقرّب بصباعين أو بالشريط.';
 DICT.ar['Language: {l} · chosen in Settings: {c} · repair ran: {r}'] = 'اللغة: {l} · اتاختارت من الإعدادات: {c} · الإصلاح اشتغل: {r}';
 DICT.ar['Paste it, or send a photo'] = 'الصق السؤال، أو ابعت صورة';
 DICT.ar['Tell me your day'] = 'قولّي يومك فيه إيه';
@@ -13721,6 +13875,7 @@ setTimeout(headerWave, 60);
 syncTranslate();
 syncStrong();
 renderThread();
+try{ bidiWatch(); bidiIsolate(document.getElementById('thread')); }catch(e){}
 inputEl.placeholder = phFor(sub());
 grow();
 /* No auto-navigation on launch. With no key he lands on the thread, where the
