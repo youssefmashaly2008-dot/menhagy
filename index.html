@@ -2406,11 +2406,27 @@ html[data-pcard="tier"] .wordmark .wm small{color:color-mix(in srgb,var(--accent
 .st-seg{display:flex;gap:6px;padding:4px;border-radius:14px;background:rgba(var(--tint),.05);border:1px solid var(--line)}
 .st-seg-b{flex:1;min-height:40px;border-radius:11px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:14px}
 .st-seg-b.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.25)}
-.st-wall{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;
+.st-wall{position:relative;display:flex;gap:8px;overflow-x:auto;padding:6px 0 10px;
   -webkit-mask-image:linear-gradient(to left,transparent 0,#000 18px,#000 100%);
   mask-image:linear-gradient(to left,transparent 0,#000 18px,#000 100%)}
 .st-sw{width:52px;height:52px;flex:none;border-radius:14px;border:1px solid var(--line-2);background:#12151A;color:var(--muted);font-size:20px}
 .st-photo{display:grid;place-items:center;background:rgba(var(--tint),.06)}
+/* what he picked is marked by a frame that travels from tile to tile on the tab bar's
+   own timing. The ring is drawn in the primary ink with a dark halo outside it, so it
+   reads on a pale tile, on a deep one, and on a shape painted in the accent. */
+.st-ind{position:absolute;left:0;top:0;width:52px;height:52px;border-radius:15px;pointer-events:none;
+  opacity:0;z-index:3;
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04));
+  box-shadow:0 0 0 2.5px rgb(255 255 255),0 0 0 4.5px rgba(0,0,0,.55),0 6px 16px rgba(0,0,0,.35);
+  transition:transform var(--m-pillSlide-dur,340ms) var(--m-pillSlide-ease,ease),
+    width var(--m-pillSlide-dur,340ms) var(--m-pillSlide-ease,ease),
+    height var(--m-pillSlide-dur,340ms) var(--m-pillSlide-ease,ease),
+    opacity var(--m-toast-dur, 220ms) linear}
+.st-ind.on{opacity:1}
+.st-ind .tick{position:absolute;top:3px;inset-inline-end:3px;width:16px;height:16px;border-radius:50%;
+  background:rgb(255 255 255);color:rgb(17 18 20);font-size:11px;line-height:16px;text-align:center;
+  font-weight:700;box-shadow:0 0 0 1.5px rgba(0,0,0,.55)}
+.st-sw[aria-pressed="true"]{border-color:rgb(255 255 255)}
 .st-none{width:100%;min-height:42px;border-radius:12px;border:1px solid var(--line-2);background:rgba(var(--tint),.04);color:var(--muted);font:inherit;font-size:14px}
 .st-state{margin:8px 2px 0;font-size:12.5px;color:var(--faint);white-space:normal;overflow-wrap:anywhere;line-height:1.5;padding-inline-end:64px;padding-bottom:4px}
 .st-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
@@ -2612,7 +2628,6 @@ html[data-theme="light"] .tab[aria-selected="true"]{color:var(--ink)}
 .st-wall-actions .st-none{flex:1;min-height:44px}
 /* the accent wash steps aside for a tab that brings its own colour */
 html.tab-wall .deco{opacity:0 !important}
-.mo-reset{width:100%;min-height:44px;margin-top:var(--s4);color:var(--muted);border-color:var(--line-2)}
 /* the voice line: sits above the composer, never inside it, so the composer glass is
    untouched. It reads the toast motion entry like every other transient message. */
 .mic-line{
@@ -2924,7 +2939,7 @@ html[data-motion="0"] .mic-line{transition:none}
       <input id="setSearch" class="set-search" type="search" placeholder="Search settings" autocomplete="off" spellcheck="false" aria-label="Search settings" />
     </div>
     <div class="set-nav" id="setNav"></div>
-    <div class="set-rail-foot"><span>الإصدار <b id="buildTag" dir="ltr" style="unicode-bidi:isolate;letter-spacing:.02em"></b></span></div>
+    <div class="set-rail-foot"><span><span id="verLbl">الإصدار</span> <b id="buildTag" dir="ltr" style="unicode-bidi:isolate;letter-spacing:.02em"></b></span></div>
   </div>
   <div class="set-pane">
     <div class="set-pane-top">
@@ -6615,7 +6630,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.2';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'f2a8f4';
+const BUILD_ID = '4cd3b7';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -6802,6 +6817,14 @@ function setApply(){
   r.style.colorScheme = SET.theme === 'light' ? 'light' : 'dark';
   state.verify = !!SET.verifySci;
   if(typeof renderBrand === 'function') renderBrand();
+  /* a shape background is painted in the accent, so it follows an accent change live */
+  try{ if(typeof paintWall === 'function' && state && state.active) paintWall(state.active); }catch(e){}
+  try{
+    document.querySelectorAll('.st-wall .st-sw[data-type="pattern"]').forEach(b => {
+      b.style.backgroundColor = patternField();
+      b.style.backgroundImage = patternImage(b.dataset.value);
+    });
+  }catch(e){}
 }
 function headerWave(){
   const h = document.querySelector('.hdr');
@@ -8052,9 +8075,17 @@ DICT.ar['Custom colour'] = 'لون من عندك';
 DICT.en['Custom colour'] = 'Custom colour';
 DICT.ar['Clear this tab colour'] = 'شيل لون التاب ده';
 DICT.en['Clear this tab colour'] = 'Clear this tab colour';
+DICT.ar['Your own background'] = 'خلفية من عندك';
+DICT.en['Your own background'] = 'Your own background';
+DICT.ar['Pick a colour'] = 'اختار لون';
+DICT.en['Pick a colour'] = 'Pick a colour';
+DICT.ar['A photo from your phone'] = 'صورة من التليفون';
+DICT.en['A photo from your phone'] = 'A photo from your phone';
 DICT.en['All tabs'] = 'All tabs';
 
 DICT.ar['كل التابات'] = 'كل التابات';
+DICT.ar['Version'] = 'الإصدار';
+DICT.en['Version'] = 'Version';
 DICT.ar['Motion'] = 'الحركة';
 DICT.ar['Every animation in one place'] = 'كل الحركات في مكان واحد';
 DICT.ar['Speed'] = 'السرعة';
@@ -8133,6 +8164,9 @@ function localiseStatics(){
     if(back) back.setAttribute('aria-label', T('Back to the app'));
     const close = document.querySelector('#view-settings [data-close]');
     if(close) close.setAttribute('aria-label', T('Close settings'));
+    /* the version line at the foot of the list is a word, not a proper name */
+    const v = document.getElementById('verLbl');
+    if(v) v.textContent = T('Version');
   }catch(e){}
 }
 function relang(){
@@ -8234,9 +8268,6 @@ const SECTIONS = [
   ]},
   { id:'language', group:'App', label:'Language', icon:'globe', controls:[
     { t:'select', k:'lang', label:'Site language', opts:[['ar','العربية'],['en','English']], desc:'The language of the app and of the answers. On Science Maths and Science Biology it sets maths, physics and chemistry. Literature answers in Arabic whatever this says.' }
-  ]},
-  { id:'motion', group:'App', label:'Motion', icon:'spark', controls:[
-    { t:'motionList' }
   ]},
   { id:'appearance', group:'App', label:'Appearance', icon:'palette', controls:[
     { t:'studio' },
@@ -10460,15 +10491,57 @@ const LOOKS = {
   sand:     { label:'رمل',      theme:'light',    accent:'#C08A3E', radius:20, density:'roomy',    bgtreat:'soft',  bubble:'round',  cf:1.05, motion:true,  arch:'editorial' },
   mono:     { label:'رمادي',    theme:'light',    accent:'#3A3D44', radius:8,  density:'compact',  bgtreat:'flat',  bubble:'square', cf:0.95, motion:true, arch:'quiet' }
 };
-const WALL_PATTERNS = {
-  dots:  'radial-gradient(rgba(255,255,255,.14) 1px, transparent 1px)',
-  grid:  'linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px)',
-  waves: 'repeating-linear-gradient(135deg, rgba(255,255,255,.06) 0 12px, transparent 12px 26px)',
-  crosshatch: 'repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 1px, transparent 1px 14px), repeating-linear-gradient(-45deg, rgba(255,255,255,.05) 0 1px, transparent 1px 14px)',
-  glow: 'radial-gradient(120% 80% at 50% 0%, rgba(255,255,255,.10) 0%, transparent 60%)',
-  chevron: 'repeating-linear-gradient(60deg, rgba(255,255,255,.05) 0 10px, transparent 10px 20px), repeating-linear-gradient(-60deg, rgba(255,255,255,.05) 0 10px, transparent 10px 20px)',
-  grain: 'repeating-radial-gradient(circle at 30% 20%, rgba(255,255,255,.05) 0 1px, transparent 1px 6px)'
-};
+/* A shape background is painted in his accent, in two layers: the accent itself is the
+   field underneath, deepened just enough that white text reads on it, and the shape is
+   drawn over it in a lighter tint of the same accent. So the tile reads as his colour
+   and the shape still shows through it. Both layers follow the accent live. */
+function accentHsl(){
+  const hex = String(SET.accent || '#8A93A5').replace('#', '').trim();
+  const n = /^[0-9a-f]{6}$/i.test(hex) ? parseInt(hex, 16) : 0x8A93A5;
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  const l = (mx + mn) / 2;
+  let h = 0, sat = 0;
+  if(d){
+    sat = d / (1 - Math.abs(2 * l - 1));
+    h = mx === r ? ((g - b) / d) % 6 : (mx === g ? (b - r) / d + 2 : (r - g) / d + 4);
+    h *= 60; if(h < 0) h += 360;
+  }
+  return { h: Math.round(h), s: Math.round(sat * 100) };
+}
+/* how deep the accent field is. 13% keeps white text far past AA on every hue. */
+const PAT_DEPTH = 13;
+function patternField(){
+  const a = accentHsl();
+  return 'hsl(' + a.h + ' ' + Math.max(18, a.s) + '% ' + PAT_DEPTH + '%)';
+}
+function patternLine(alpha){
+  const a = accentHsl();
+  return 'hsl(' + a.h + ' ' + Math.max(28, a.s) + '% 70% / ' + alpha + ')';
+}
+function patternImage(name){
+  const L = patternLine;
+  const P = {
+    dots: 'radial-gradient(' + L(.46) + ' 1.2px, transparent 1.2px)',
+    grid: 'linear-gradient(' + L(.26) + ' 1px, transparent 1px), linear-gradient(90deg, ' + L(.26) + ' 1px, transparent 1px)',
+    waves: 'repeating-linear-gradient(135deg, ' + L(.22) + ' 0 12px, transparent 12px 26px)',
+    crosshatch: 'repeating-linear-gradient(45deg, ' + L(.20) + ' 0 1px, transparent 1px 14px), repeating-linear-gradient(-45deg, ' + L(.20) + ' 1px, transparent 1px 14px)',
+    glow: 'radial-gradient(120% 80% at 50% 0%, ' + L(.50) + ' 0%, transparent 62%)',
+    chevron: 'repeating-linear-gradient(60deg, ' + L(.20) + ' 0 10px, transparent 10px 20px), repeating-linear-gradient(-60deg, ' + L(.20) + ' 0 10px, transparent 10px 20px)',
+    grain: 'repeating-radial-gradient(circle at 30% 20%, ' + L(.18) + ' 0 1px, transparent 1px 6px)'
+  };
+  return P[name] || P.dots;
+}
+/* the luminance of the field, so the ink rule can choose black or white for it */
+function patternLum(){
+  const a = accentHsl();
+  const h = a.h, sat = Math.max(18, a.s) / 100, l = PAT_DEPTH / 100;
+  const k = n => (n + h / 30) % 12;
+  const am = sat * Math.min(l, 1 - l);
+  const f = n => l - am * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
+  const lin = v => v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4);
+  return .2126 * lin(f(0)) + .7152 * lin(f(8)) + .0722 * lin(f(4));
+}
 /* Coordinated families, not a rainbow: each family is one hue carried through a
    flat tint, a two-stop gradient and a soft radial, at the same depth, so the row
    reads as a set of related choices. */
@@ -10526,12 +10599,18 @@ function paintWall(sid){
   (function inkForWall(){
     const st = t.style;
     ['--ink','--muted','--faint','--line','--line-2'].forEach(k => st.removeProperty(k));
-    if(!w || w.type !== 'color') return;
-    const hex = String(w.value).replace('#','');
-    if(!/^[0-9a-f]{6}$/i.test(hex)) return;
-    const n = parseInt(hex, 16);
-    const lin = v => { v/=255; return v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4); };
-    const L = .2126*lin((n>>16)&255) + .7152*lin((n>>8)&255) + .0722*lin(n&255);
+    if(!w) return;
+    let L = null;
+    if(w.type === 'color'){
+      const hex = String(w.value).replace('#','');
+      if(!/^[0-9a-f]{6}$/i.test(hex)) return;
+      const n = parseInt(hex, 16);
+      const lin = v => { v/=255; return v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4); };
+      L = .2126*lin((n>>16)&255) + .7152*lin((n>>8)&255) + .0722*lin(n&255);
+    }else if(w.type === 'pattern'){
+      /* a shape is painted in his accent, so its ink is chosen from that accent */
+      L = patternLum();
+    }else return;
     const toWhite = 1.05 / (L + .05);
     const toBlack = (L + .05) / .05;
     const light = toWhite >= toBlack;          /* the better of the two, not a guess */
@@ -10568,11 +10647,11 @@ function paintWall(sid){
     }
     else if(w.type === 'gradient'){ t.style.backgroundImage = w.value; scrim = 'rgba(8,10,14,.18)'; }
     else if(w.type === 'pattern'){
-      const pat = WALL_PATTERNS[w.value] || WALL_PATTERNS.dots;
-      t.style.backgroundImage = pat;
+      t.style.backgroundColor = patternField();
+      t.style.backgroundImage = patternImage(w.value);
       t.style.backgroundSize = w.value === 'grid' ? '26px 26px' : (w.value === 'dots' ? '18px 18px' : 'auto');
       t.style.backgroundRepeat = 'repeat';
-      scrim = 'rgba(8,10,14,.35)';
+      scrim = 'transparent';
     }
     else if(w.type === 'photo'){
       t.style.backgroundImage = 'url("' + w.value + '")';
@@ -10648,22 +10727,31 @@ function studioBlock(){
   const wallH = mk('div', 'st-h', T('Background for this tab'));
   wrap.appendChild(wallH);
   const wallRow = mk('div', 'st-wall');
+  const wallInd = mk('div', 'st-ind');
+  wallInd.setAttribute('aria-hidden', 'true');
+  wallInd.appendChild(mk('b', 'tick', '✓'));
+  wallRow.appendChild(wallInd);
   WALL_SWATCHES.forEach(([type, value]) => {
     const b = mk('button', 'st-sw');
     b.type = 'button';
+    b.dataset.type = type;
+    b.dataset.value = value;
+    b.setAttribute('aria-pressed', 'false');
     if(type === 'color') b.style.background = value;
     else if(type === 'gradient') b.style.background = value;
     else {
-      const pat = WALL_PATTERNS[value];
-      b.style.backgroundImage = pat;
+      b.style.backgroundColor = patternField();
+      b.style.backgroundImage = patternImage(value);
       b.style.backgroundSize = value === 'grid' ? '13px 13px' : (value === 'dots' ? '9px 9px' : 'auto');
-      b.style.backgroundColor = '#12151A';
     }
-    b.addEventListener('click', () => wallSet({ type, value }, SET.wallScope !== 'tab'));
+    b.addEventListener('click', () => { wallSet({ type, value }, SET.wallScope !== 'tab'); syncWallSel(); });
     wallRow.appendChild(b);
   });
   const photo = mk('button', 'st-sw st-photo');
   photo.type = 'button';
+  photo.dataset.type = 'photo';
+  photo.dataset.value = 'photo';
+  photo.setAttribute('aria-pressed', 'false');
   photo.textContent = '+';
   photo.setAttribute('aria-label', T('Your own photo'));
   photo.addEventListener('click', () => {
@@ -10681,8 +10769,43 @@ function studioBlock(){
     });
     inp.click();
   });
+  /* the frame sits on what this tab is actually painted with, and it is placed without
+     travelling on the first paint so opening the pane never looks like a stray animation */
+  const syncWallSel = () => {
+    const cur = wallFor(state.active);
+    let hit = null;
+    wallRow.querySelectorAll('.st-sw[data-type]').forEach(t => {
+      const same = !!cur && (t.dataset.type === 'photo'
+        ? cur.type === 'photo'
+        : (cur.type === t.dataset.type && String(cur.value) === String(t.dataset.value)));
+      t.classList.toggle('sel', same);
+      t.setAttribute('aria-pressed', same ? 'true' : 'false');
+      if(same) hit = t;
+    });
+    if(!hit){ wallInd.classList.remove('on'); return; }
+    wallInd.style.width = hit.offsetWidth + 'px';
+    wallInd.style.height = hit.offsetHeight + 'px';
+    wallInd.style.transform = 'translate(' + hit.offsetLeft + 'px,' + hit.offsetTop + 'px)';
+    wallInd.classList.add('on');
+  };
+  /* the frame can only be placed once the row is in the document and laid out, so it is
+     placed on the next frames, and the very first placement never travels: opening the
+     pane must not look like a stray animation from the corner. */
+  let wallPlaced = false;
+  const placeWallSel = () => {
+    if(!wallRow.isConnected) return;
+    if(!wallPlaced){
+      wallPlaced = true;
+      wallInd.style.transition = 'none';
+      syncWallSel();
+      void wallInd.offsetWidth;
+      requestAnimationFrame(() => { wallInd.style.transition = ''; });
+    }else syncWallSel();
+  };
   /* the + swatch is gone from the row: the custom colour button below owns that job */
   wrap.appendChild(wallRow);
+  requestAnimationFrame(() => requestAnimationFrame(placeWallSel));
+  setTimeout(placeWallSel, 90);
   const scope = mk('div', 'st-seg');
   [['tab', T('This tab only')], ['all', T('All tabs')]].forEach(([v, lab]) => {
     const b4 = mk('button', 'st-seg-b' + ((SET.wallScope || 'all') === v ? ' on' : ''), T(lab));
@@ -10690,6 +10813,7 @@ function studioBlock(){
     b4.addEventListener('click', () => {
       SET.wallScope = v; setSave();
       scope.querySelectorAll('.st-seg-b').forEach(x => x.classList.toggle('on', x === b4));
+      try{ syncWallSel(); }catch(e){}
     });
     scope.appendChild(b4);
   });
@@ -10705,7 +10829,16 @@ function studioBlock(){
   wallPicker.style.opacity = '0';
   wallPicker.style.pointerEvents = 'none';
   wallPicker.addEventListener('input', () => wallSet({ type: 'color', value: wallPicker.value }, SET.wallScope !== 'tab'));
-  wallPickBtn.addEventListener('click', () => { try{ wallPicker.click(); }catch(e){} });
+  /* one door, two choices: his own colour, or a photo from his phone */
+  wallPickBtn.addEventListener('click', () => {
+    try{
+      pickSheet({
+        title: T('Your own background'),
+        opts: [['colour', T('Pick a colour')], ['photo', T('A photo from your phone')]],
+        cur: '', onPick: v => { if(v === 'colour'){ wallPicker.click(); } else { photo.click(); } }
+      });
+    }catch(e){ try{ wallPicker.click(); }catch(e2){} }
+  });
   customWrap.appendChild(wallPickBtn);
   customWrap.appendChild(wallPicker);
   const wallClear = mk('button', 'st-none st-clear', T('Clear this tab colour'));
@@ -10883,7 +11016,8 @@ function studioBlock(){
    Every animation in the app is one named entry here: its own duration, easing and
    switch. The app writes one CSS variable per entry and every animated element reads
    that variable, so no element can carry a duration of its own and nothing can drift
-   out of step. The Motion pane edits the entries; the suite checks every one of them. */
+   out of step. Every entry runs at the default in its table; the Motion switch on the
+   Appearance pane turns all of them off at once, and the suite checks every one. */
 const MOTION = {
   pillSlide:  { ar: 'شريط التابات',    dur: 340, ease: 'cubic-bezier(.34,1.56,.64,1)' },
   modePill:   { ar: 'شريط الشرح',      dur: 300, ease: 'cubic-bezier(.34,1.56,.64,1)' },
@@ -10914,84 +11048,10 @@ function applyMotionVars(){
     r.style.setProperty('--m-' + k + '-ease', (MOTION[k].ease || 'ease'));
   }
 }
-/* the pane lists the entries by name in the language the app is in, not always Arabic */
-const MOTION_EN = {
-  pillSlide: 'Tab strip pill', modePill: 'Mode chip', sheetOpen: 'Sheet opens',
-  sheetClose: 'Sheet closes', paneEnter: 'Settings pane', msgSend: 'Message sent',
-  answerIn: 'Answer appears', btnPress: 'Button press', rowPress: 'Row press',
-  pickerOpen: 'Picker opens', toast: 'Toast', tabContent: 'Tab content'
-};
-function motionName(k){
-  if(SET && SET.lang === 'ar') return (MOTION[k] && MOTION[k].ar) || k;
-  return MOTION_EN[k] || (MOTION[k] && MOTION[k].ar) || k;
-}
-function motionListBlock(){
-  const wrap = document.createElement('div');
-  wrap.className = 'studio';
-  const head = document.createElement('div');
-  head.className = 'st-h';
-  head.textContent = T('Every animation in one place');
-  wrap.appendChild(head);
-  for(const k in MOTION){
-    const e = motionEntry(k);
-    const row = document.createElement('div');
-    row.className = 'mo-row';
-    const name = document.createElement('span');
-    name.className = 'mo-name';
-    name.textContent = motionName(k);
-    row.appendChild(name);
-    const speed = document.createElement('input');
-    speed.type = 'range'; speed.min = '0.5'; speed.max = '2'; speed.step = '0.1';
-    speed.value = String(Number(e.speed) || 1);
-    speed.className = 'mo-speed';
-    speed.setAttribute('aria-label', T('Speed'));
-    speed.addEventListener('input', () => {
-      SET.motionCfg = SET.motionCfg || {};
-      SET.motionCfg[k] = Object.assign({}, SET.motionCfg[k], { speed: Number(speed.value) });
-      setSave(); applyMotionVars();
-    });
-    row.appendChild(speed);
-    const sw = document.createElement('button');
-    sw.type = 'button';
-    sw.className = 'switch';
-    sw.setAttribute('role', 'switch');
-    sw.setAttribute('aria-checked', e.on === false ? 'false' : 'true');
-    sw.innerHTML = '<span></span>';
-    sw.addEventListener('click', () => {
-      SET.motionCfg = SET.motionCfg || {};
-      const now = motionEntry(k).on === false ? true : false;
-      SET.motionCfg[k] = Object.assign({}, SET.motionCfg[k], { on: now });
-      sw.setAttribute('aria-checked', now ? 'true' : 'false');
-      setSave(); applyMotionVars();
-    });
-    row.appendChild(sw);
-    wrap.appendChild(row);
-  }
-  const note = document.createElement('div');
-  note.className = 'st-state';
-  note.textContent = T('The motion switch above still turns everything off at once.');
-  wrap.appendChild(note);
-
-  /* one tap puts every entry back to its default: all on, every speed at 1. It clears
-     the whole per-entry map, not just what is on screen. */
-  const reset = document.createElement('button');
-  reset.type = 'button';
-  reset.className = 'btn btn-ghost mo-reset';
-  reset.textContent = T('Reset all motion');
-  reset.addEventListener('click', () => {
-    SET.motionCfg = {};
-    try{ setSave(); }catch(e){}
-    applyMotionVars();
-    setOpen('motion');
-  });
-  wrap.appendChild(reset);
-  return wrap;
-}
 function setControl(c){
   if(c.when && !c.when()) return null;
   if(c.t === 'info') return setInfo(c);
   if(c.t === 'studio') return studioBlock();
-  if(c.t === 'motionList') return motionListBlock();
   if(c.t === 'palette') return setPaletteControl();
   if(c.t === 'adminpanel') return setAdminPanel();
   if(c.t === 'paycfg') return payCfgBlock();
