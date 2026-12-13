@@ -2199,7 +2199,7 @@ html[data-arch="editorial"] .solution{
 html[data-frame] .mk.has-photo{background-color:var(--surface-2)}
 html[data-frame="ring"] .mk{
   background:linear-gradient(150deg,#4B5262,#24282F 60%,#171A1F);
-  box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent);
+  box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--fr, var(--accent));
 }
 html[data-frame="foil"] .mk{
   background:linear-gradient(135deg,#F5F6F9 0%,#A8AEBB 32%,#FFFFFF 46%,#8E95A2 62%,#E9EBF0 82%,#B9BFCA 100%);
@@ -2212,24 +2212,24 @@ html[data-frame="gold"] .mk{
   box-shadow:0 2px 12px rgba(190,140,30,.45),inset 0 0 0 1px rgba(255,245,200,.7);
 }
 html[data-frame="glow"] .mk{
-  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--accent) 70%,#fff),var(--accent));
-  color:#fff;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 55%,transparent),0 0 18px 2px color-mix(in srgb,var(--accent) 60%,transparent);
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--fr, var(--accent)) 70%,#fff),var(--fr, var(--accent)));
+  color:#fff;box-shadow:0 0 0 2px color-mix(in srgb,var(--fr, var(--accent)) 55%,transparent),0 0 18px 2px color-mix(in srgb,var(--fr, var(--accent)) 60%,transparent);
 }
 html[data-frame="hex"] .mk{
   border-radius:0;
   clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);
-  background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 85%,#fff),var(--accent));
+  background:linear-gradient(160deg,color-mix(in srgb,var(--fr, var(--accent)) 85%,#fff),var(--fr, var(--accent)));
   color:#fff;
 }
 html[data-frame="squircle"] .mk{
   border-radius:34%;
   background:linear-gradient(160deg,var(--surface-2),var(--surface));
-  box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 80%,transparent),0 1px 3px rgba(0,0,0,.35);
-  color:var(--accent);
+  box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--fr, var(--accent)) 80%,transparent),0 1px 3px rgba(0,0,0,.35);
+  color:var(--fr, var(--accent));
 }
 html[data-frame="badge"] .mk{
   background:linear-gradient(160deg,var(--surface-2),var(--surface));
-  box-shadow:0 0 0 2px var(--accent);
+  box-shadow:0 0 0 2px var(--fr, var(--accent));
 }
 html[data-frame="badge"] .mk::after{
   width:11px;height:11px;right:-2px;bottom:-2px;border-radius:50%;
@@ -2241,7 +2241,7 @@ html[data-frame="spin"] .mk{
 }
 html[data-frame="spin"] .mk::before{
   inset:-3px;border-radius:inherit;z-index:-1;
-  background:conic-gradient(from 0deg,var(--accent),transparent 35%,var(--accent) 60%,transparent 85%,var(--accent));
+  background:conic-gradient(from 0deg,var(--fr, var(--accent)),transparent 35%,var(--fr, var(--accent)) 60%,transparent 85%,var(--fr, var(--accent)));
   animation:frameSpin 4.5s linear infinite;
 }
 html[data-motion="0"] .mk::before{animation:none}
@@ -2250,12 +2250,12 @@ html[data-frame="dots"] .mk{
   background:linear-gradient(160deg,var(--surface-2),var(--surface));color:var(--ink);
 }
 html[data-frame="dots"] .mk::before{
-  inset:-4px;border-radius:50%;border:2px dotted var(--accent);
+  inset:-4px;border-radius:50%;border:2px dotted var(--fr, var(--accent));
 }
 
 html[data-frame="sparkle"] .mk{
   background:linear-gradient(160deg,var(--surface-2),var(--surface));color:var(--ink);
-  box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 70%,transparent);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--fr, var(--accent)) 70%,transparent);
 }
 html[data-frame="sparkle"] .mk::before{
   inset:-6px;border-radius:50%;
@@ -2282,20 +2282,20 @@ html[data-frame="confetti"] .mk::before{
   opacity:.95;
 }
 html[data-frame="petals"] .mk{
-  background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 20%,var(--surface-2)),var(--surface));
-  color:var(--ink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--fr, var(--accent)) 20%,var(--surface-2)),var(--surface));
+  color:var(--ink);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--fr, var(--accent)) 45%,transparent);
 }
 html[data-frame="petals"] .mk::before{
   inset:-7px;border-radius:50%;
   background:
-    radial-gradient(60% 30% at 50% 0%,color-mix(in srgb,var(--accent) 75%,transparent),transparent 70%),
-    radial-gradient(60% 30% at 50% 100%,color-mix(in srgb,var(--accent) 75%,transparent),transparent 70%),
-    radial-gradient(30% 60% at 0% 50%,color-mix(in srgb,var(--accent) 55%,transparent),transparent 70%),
-    radial-gradient(30% 60% at 100% 50%,color-mix(in srgb,var(--accent) 55%,transparent),transparent 70%);
+    radial-gradient(60% 30% at 50% 0%,color-mix(in srgb,var(--fr, var(--accent)) 75%,transparent),transparent 70%),
+    radial-gradient(60% 30% at 50% 100%,color-mix(in srgb,var(--fr, var(--accent)) 75%,transparent),transparent 70%),
+    radial-gradient(30% 60% at 0% 50%,color-mix(in srgb,var(--fr, var(--accent)) 55%,transparent),transparent 70%),
+    radial-gradient(30% 60% at 100% 50%,color-mix(in srgb,var(--fr, var(--accent)) 55%,transparent),transparent 70%);
 }
 html[data-frame="crown"] .mk{
   background:linear-gradient(160deg,var(--surface-2),var(--surface));
-  box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 60%,transparent);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--fr, var(--accent)) 60%,transparent);
 }
 html[data-frame="crown"] .mk::after{
   width:12px;height:9px;top:-7px;left:50%;transform:translateX(-50%);
@@ -2419,6 +2419,27 @@ html[data-pcard="tier"] .wordmark .wm small{color:color-mix(in srgb,var(--accent
 .set-body .set-row2.dob-row .set-ctl input[type=date]{width:100%;max-width:none;box-sizing:border-box}
 .set-body .set-row2.dob-row .acct-fine{margin:0;width:100%}
 .link-mini,.acct-fine a,a.forgot,.auth-link{display:inline-flex;align-items:center;min-height:34px;padding-block:6px}
+
+/* ---- v99: one row geometry for every settings list ----
+   The icon and its label sit together at the leading edge as one unit, the value or
+   chevron sits at the trailing edge, and nothing floats in the middle. One height,
+   one gap, one chevron weight, everywhere. */
+.set-list .set-item{
+  display:flex;align-items:center;justify-content:flex-start;
+  gap:12px;min-height:52px;padding:12px 14px;font-size:16px;
+}
+.set-list .set-item .si,.set-list .set-item svg.si{flex:0 0 auto;width:20px;height:20px;opacity:.8}
+.set-list .set-item::after{
+  width:6px;height:6px;border-width:1.4px;opacity:.45;
+  margin-inline-start:auto;flex:0 0 auto;
+}
+.set-body .set-row2{
+  display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:56px;
+}
+.set-body .set-row2 > .t-ic{flex:0 0 auto;margin:0}
+.set-body .set-row2 > .set-lbl{flex:1 1 auto;min-width:0;text-align:start;margin:0}
+.set-body .set-row2 > .set-ctl{flex:0 0 auto;margin-inline-start:auto}
+.set-body .set-row2 > .t-ic + .set-lbl{margin-inline-start:2px}
 </style>
 <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%20%22Menhagy%22%2C%20%22short_name%22%3A%20%22Menhagy%22%2C%20%22start_url%22%3A%20%22./index.html%22%2C%20%22scope%22%3A%20%22./%22%2C%20%22display%22%3A%20%22standalone%22%2C%20%22orientation%22%3A%20%22portrait%22%2C%20%22background_color%22%3A%20%22%230a0b0d%22%2C%20%22theme_color%22%3A%20%22%230a0b0d%22%2C%20%22icons%22%3A%20%5B%7B%22src%22%3A%20%22data%3Aimage/svg%2Bxml%3Bcharset%3Dutf-8%2C%253Csvg%2520xmlns%253D%2522http%253A//www.w3.org/2000/svg%2522%2520viewBox%253D%25220%25200%2520512%2520512%2522%253E%253Crect%2520width%253D%2522512%2522%2520height%253D%2522512%2522%2520rx%253D%2522112%2522%2520fill%253D%2522%25230a0b0d%2522/%253E%253Crect%2520x%253D%252240%2522%2520y%253D%252240%2522%2520width%253D%2522432%2522%2520height%253D%2522432%2522%2520rx%253D%252296%2522%2520fill%253D%2522%252314171c%2522%2520stroke%253D%2522%25232a2f38%2522%2520stroke-width%253D%25224%2522/%253E%253Ctext%2520x%253D%2522256%2522%2520y%253D%2522330%2522%2520font-family%253D%2522system-ui%252Csans-serif%2522%2520font-size%253D%2522220%2522%2520font-weight%253D%2522700%2522%2520fill%253D%2522%2523e9edf3%2522%2520text-anchor%253D%2522middle%2522%253EM%253C/text%253E%253C/svg%253E%22%2C%20%22sizes%22%3A%20%22any%22%2C%20%22type%22%3A%20%22image/svg%2Bxml%22%2C%20%22purpose%22%3A%20%22any%20maskable%22%7D%5D%7D">
 <meta name="theme-color" content="#0a0b0d">
@@ -4592,7 +4613,7 @@ function solutionCard(p, color, m){
       + '<div class="sol-v' + (isF ? ' formula' : '') + '" dir="auto">' + (isF ? valHTML(v) : mathRich(v)) + '</div></div>');
   };
   const head = d.lesson
-    ? '<div class="sol-head"><span class="k">Lesson</span><span class="v" dir="auto">' + mathRich(d.lesson) + '</span></div>'
+    ? '<div class="sol-head"><span class="k">' + T('Lesson') + '</span><span class="v" dir="auto">' + mathRich(d.lesson) + '</span></div>'
     : '';
   row('Law', d.law);
   row('Substitution', d.sub);
@@ -4601,10 +4622,10 @@ function solutionCard(p, color, m){
     ? '<div class="sol-row sol-res"><div class="sol-k">Result</div><div class="sol-v" dir="auto">' + valHTML(d.res) + '</div></div>'
     : '';
   const given = d.given
-    ? '<div class="sol-given"><span class="k">Given</span><span class="v" dir="auto">' + mathRich(d.given) + '</span></div>'
+    ? '<div class="sol-given"><span class="k">' + T('Given') + '</span><span class="v" dir="auto">' + mathRich(d.given) + '</span></div>'
     : '';
   const chk = (m && m.fix)
-    ? '<div class="sol-check"><span class="k">Checked</span><span class="v">' + esc(m.fix) + '</span></div>'
+    ? '<div class="sol-check"><span class="k">' + T('Checked') + '</span><span class="v">' + esc(m.fix) + '</span></div>'
     : '';
   const card = document.createElement('div');
   card.className = 'solution';
@@ -4618,11 +4639,11 @@ function reviewCard(p, color){
   card.className = 'review';
   let html = '';
   if(p.data.lesson){
-    html += '<div class="sol-head"><span class="k">Lesson</span><span class="v" dir="auto">' + rich(p.data.lesson) + '</span></div>';
+    html += '<div class="sol-head"><span class="k">' + T('Lesson') + '</span><span class="v" dir="auto">' + rich(p.data.lesson) + '</span></div>';
   }
   for(const st of p.steps){
     const fix = (!st.ok && p.fixes[st.n])
-      ? '<div class="fix"><span class="k">Correct</span><span dir="auto">' + rich(p.fixes[st.n]) + '</span></div>'
+      ? '<div class="fix"><span class="k">' + T('Correct') + '</span><span dir="auto">' + rich(p.fixes[st.n]) + '</span></div>'
       : '';
     html += '<div class="step ' + (st.ok ? 'ok' : 'wrong') + '">'
       + (st.ok ? IC.check : IC.cross)
@@ -4631,7 +4652,7 @@ function reviewCard(p, color){
       + fix;
   }
   if(p.data.result){
-    html += '<div class="result"><span class="k">Result</span><span dir="auto">' + rich(p.data.result) + '</span></div>';
+    html += '<div class="result"><span class="k">' + T('Result') + '</span><span dir="auto">' + rich(p.data.result) + '</span></div>';
   }
   card.innerHTML = html;
   return card;
@@ -6297,14 +6318,14 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.2';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'f2a8d4';
+const BUILD_ID = 'f2a8d8';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
   admBall: null,
   depth: 'normal', defaultMode: 'ask', verifySci: false, given: true, strongModel: 'gemini-flash-latest', lang: 'ar',
   langChosen: false, langPicked2: false, eq: 'typeset',
-  bubble: 'round', themeAuto: false, wall: {}, look: '', frame: 'plain', pcard: 'plain', avatar: '', arch: 'base',
+  bubble: 'round', themeAuto: false, wall: {}, look: '', frame: 'plain', pcard: 'plain', avatar: '', arch: 'base', frameColor: '',
   sbUrl: 'https://qfyayotzvxpnyldbrsqw.supabase.co', sbKey: 'sb_publishable_KdAaI-C6z_SiY_DVsFDQqQ_p0mhWfrb',
   followSubject: true, langOverride: 'ar', langBy: { ar:'ar', en:'en', math:'ar', phy:'ar', chem:'ar' },
   voiceBy: { ar:'', en:'' },
@@ -6372,6 +6393,12 @@ function setLoad(){
   /* the product is Arabic first. A language only counts as chosen when it was
      picked in Settings; a value left over from an older default goes back to Arabic. */
   if(!s.langPicked2) s.lang = 'ar';
+  try{
+    if(!localStorage.getItem('menhagy.langFix.v2')){
+      s.lang = 'ar'; s.langPicked2 = false;
+      localStorage.setItem('menhagy.langFix.v2', '1');
+    }
+  }catch(e){}
   SET = s;
   return s;
 }
@@ -6379,7 +6406,13 @@ function setSave(){ try{ localStorage.setItem(SET_KEY, JSON.stringify(SET)); }ca
 function setSet(k, v){
   SET[k] = v;
   /* picking a language is a choice, and a choice is honoured on every later load */
-  if(k === 'lang'){ SET.langChosen = true; SET.langPicked2 = true; }
+  if(k === 'lang'){
+    SET.langChosen = true; SET.langPicked2 = true;
+    /* the language is a site-wide choice: every tab answers in it, so no tab is left
+       behind in another language after a change */
+    SET.followSubject = false;
+    SET.langBy = { ar: v, en: v, math: v, phy: v, chem: v, sci: v, plan: v };
+  }
   setSave();
   setApply();
   maybeRefresh();
@@ -6438,6 +6471,7 @@ function setApply(){
   r.setAttribute('data-bubble', SET.bubble || 'round');
   r.setAttribute('data-frame', SET.frame || 'plain');
   r.setAttribute('data-arch', SET.arch || 'base');
+  r.style.setProperty('--fr', SET.frameColor || 'var(--accent)');
   r.setAttribute('data-pcard', SET.pcard || 'plain');
   r.classList.toggle('no-glass', !SET.glass || SET.noTrans);
   r.classList.toggle('no-motion', !SET.motion);
@@ -7538,6 +7572,26 @@ const DICT_V96 = {
   }
 };
 for(const l in DICT_V96) DICT[l] = Object.assign(DICT[l] || {}, DICT_V96[l]);
+const DICT_V99 = {
+  ar: {
+    'Lesson': 'الدرس', 'Given': 'المعطيات', 'Checked': 'المراجعة', 'Correct': 'التصحيح',
+    'Result': 'النتيجة', 'Law': 'القانون', 'Note': 'ملاحظة', 'Substitution': 'التعويض',
+    'Step': 'خطوة', 'Answer': 'الإجابة', 'Working': 'الحل',
+    'Copy': 'انسخ', 'Copy result': 'انسخ النتيجة', 'Play': 'شغّل', 'Progress': 'التقدّم',
+    'Ask, or send a photo': 'اسأل على أي حاجة'
+  }
+};
+for(const l in DICT_V99) DICT[l] = Object.assign(DICT[l] || {}, DICT_V99[l]);
+DICT.en = DICT.en || {};
+Object.assign(DICT.en, {
+  'جرافيت':'Graphite','نيلي':'Indigo','محيط':'Ocean','حبر':'Ink','نص الليل':'Midnight',
+  'غابة':'Forest','نيون':'Neon','ورق':'Paper','رمل':'Sand','رمادي':'Mono',
+  'دائري':'Round','ناعم':'Soft','مربع':'Square','سادة':'Plain','إطار':'Outline','فئة':'Tier',
+  'بدون':'None','حلقة':'Ring','فضي':'Silver','ذهبي':'Gold','متوهج':'Glow','سداسي':'Hex',
+  'مربع ناعم':'Squircle','شارة':'Badge','دوّار':'Spin','منقّط':'Dotted','لمعة':'Sparkle',
+  'كونفيتي':'Confetti','ورد':'Petals','تاج':'Crown',
+  'Follow the skin':'Follow the skin','Colour':'Colour'
+});
 DICT.ar['Saved. Not tested yet.'] = 'اتحفظ. لسه مجرّبناهوش.';
 DICT.ar['Not connected.'] = 'مش متوصل.';
 DICT.ar['Ask, or send a photo'] = 'اسأل على أي حاجة';
@@ -9975,7 +10029,10 @@ function lookApply(name){
   });
   try{ toastMsg(T('Look: {l}', { l: T(L.label) })); }catch(e){}
 }
-function wallFor(sid){ return (SET.wall && SET.wall[sid]) || null; }
+function wallFor(sid){
+  if(!SET.wall) return null;
+  return SET.wall[sid] || SET.wall['*'] || null;
+}
 function paintWall(sid){
   const t = document.getElementById('thread');
   if(!t) return;
@@ -10005,8 +10062,8 @@ function paintWall(sid){
   }
   t.style.setProperty('--wall-scrim', scrim);
 }
-function wallSet(entry){
-  const sid = state.active;
+function wallSet(entry, allTabs){
+  const sid = allTabs === false ? state.active : '*';
   if(!SET.wall) SET.wall = {};
   if(!entry) delete SET.wall[sid]; else SET.wall[sid] = entry;
   setSave();
@@ -10174,6 +10231,35 @@ function studioBlock(){
     frames.appendChild(cell);
   });
   wrap.appendChild(frames);
+
+  /* the decoration's own colour, independent of the skin */
+  const FRAME_COLS = ['#E0A24A','#C0C6D2','#3FB68B','#4FB6C9','#A57BE0','#E06B9B','#D96B5C','#F2F3F5'];
+  const fcols = mk('div', 'st-wall');
+  const follow = mk('button', 'st-sw' + (!SET.frameColor ? ' on' : ''));
+  follow.type = 'button';
+  follow.textContent = '\u21ba';
+  follow.setAttribute('aria-label', T('Follow the skin'));
+  follow.addEventListener('click', () => { SET.frameColor = ''; setSave(); setApply(); try{ setOpen('appearance'); }catch(e){} });
+  fcols.appendChild(follow);
+  FRAME_COLS.forEach(c => {
+    const b3 = mk('button', 'st-sw' + (SET.frameColor === c ? ' on' : ''));
+    b3.type = 'button';
+    b3.style.background = c;
+    b3.setAttribute('aria-label', c);
+    b3.addEventListener('click', () => { SET.frameColor = c; setSave(); setApply(); try{ setOpen('appearance'); }catch(e){} });
+    fcols.appendChild(b3);
+  });
+  const custom = mk('button', 'st-sw st-photo', T('Colour'));
+  custom.type = 'button';
+  custom.addEventListener('click', () => {
+    const inp = document.createElement('input');
+    inp.type = 'color';
+    inp.value = SET.frameColor || '#E0A24A';
+    inp.addEventListener('input', () => { SET.frameColor = inp.value; setSave(); setApply(); });
+    inp.click();
+  });
+  fcols.appendChild(custom);
+  wrap.appendChild(fcols);
 
   wrap.appendChild(mk('div', 'st-h', T('The card around it')));
   const cards = mk('div', 'st-seg');
