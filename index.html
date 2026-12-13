@@ -562,6 +562,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   color:var(--faint);font-weight:600;
 }
 .ai-label .rule{flex:1;height:1px;background:var(--line)}
+.prose .ln{unicode-bidi:isolate;white-space:pre-wrap;min-height:1em}
+.prose .ln[dir="ltr"]{text-align:left}
+.prose .ln[dir="rtl"]{text-align:right}
+.prose[dir="ltr"]{text-align:left}
+.prose[dir="rtl"]{text-align:right}
 .prose{
   white-space:pre-wrap;word-break:break-word;
   color:var(--ink);
@@ -4586,6 +4591,42 @@ function syncTabs(animate){
 /* Every formula, number-and-operator run and Latin string in an answer is isolated so
    the bidi algorithm cannot reorder it inside Arabic text, and kept on one line so a
    formula never breaks between a number and its sign. */
+/* Direction is decided by each block's own content, not by the tab or the UI.
+   A line that starts in Latin reads left to right, a line that starts in Arabic reads
+   right to left, and a mixed answer splits at the line so neither pushes the other. */
+const AR_RANGE = /[\u0600-\u06FF]/;
+function firstStrongDir(t){
+  for(const ch of t){
+    if(/[A-Za-z]/.test(ch)) return 'ltr';
+    if(AR_RANGE.test(ch)) return 'rtl';
+  }
+  return '';
+}
+function shapeProse(root){
+  if(!root) return;
+  root.querySelectorAll('.prose').forEach(el => {
+    if(el.dataset.shape === '1') return;
+    const raw = el.textContent || '';
+    if(!raw.trim()) return;
+    /* only real block structure stops the split; inline spans from an earlier pass do not */
+    if(el.querySelector('div, ul, ol, li, table, pre, blockquote')){
+      el.setAttribute('dir', firstStrongDir(raw) || 'rtl');
+      el.dataset.shape = '1';
+      return;
+    }
+    const lines = raw.split('\n');
+    el.textContent = '';
+    lines.forEach(line => {
+      const d = document.createElement('div');
+      d.className = 'ln';
+      d.setAttribute('dir', firstStrongDir(line) || 'rtl');
+      d.textContent = line.length ? line : '\u00a0';
+      el.appendChild(d);
+    });
+    el.dataset.shape = '1';
+  });
+}
+
 /* A formula is one run, never split at its operators: the isolation wraps the whole
    expression, from the first character to the last, so the bidi algorithm cannot
    reorder the pieces inside it. Anything that is not a formula is left alone. */
@@ -4644,7 +4685,8 @@ function bidiWatch(){
     if(now === lastText) return;
     lastText = now;
     busy = true;
-    th.querySelectorAll('.prose').forEach(el => { el.dataset.bidi = '0'; });
+    th.querySelectorAll('.prose').forEach(el => { el.dataset.bidi = '0'; el.dataset.shape = '0'; });
+    try{ shapeProse(th); }catch(e){}
     try{ bidiIsolate(th); }catch(e){}
     setTimeout(() => { busy = false; lastText = th.textContent || ''; }, 60);
   };
@@ -6465,14 +6507,14 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.2';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'f2a8e3';
+const BUILD_ID = 'f2a8eb';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
   admBall: null,
   depth: 'normal', defaultMode: 'ask', verifySci: false, given: true, strongModel: 'gemini-flash-latest', lang: 'ar',
   langChosen: false, langPicked2: false, eq: 'typeset',
-  bubble: 'round', themeAuto: false, wall: {}, look: '', frame: 'plain', pcard: 'plain', avatar: '', arch: 'base', frameColor: '',
+  bubble: 'round', themeAuto: false, wall: {}, look: '', frame: 'plain', pcard: 'plain', avatar: '', arch: 'base', frameColor: '', wallScope: 'all',
   sbUrl: 'https://qfyayotzvxpnyldbrsqw.supabase.co', sbKey: 'sb_publishable_KdAaI-C6z_SiY_DVsFDQqQ_p0mhWfrb',
   followSubject: true, langOverride: 'ar', langBy: { ar:'ar', en:'en', math:'ar', phy:'ar', chem:'ar' },
   voiceBy: { ar:'', en:'' },
@@ -6549,19 +6591,10 @@ function setLoad(){
       localStorage.setItem('menhagy.langFix.v3', '1');
     }
   }catch(e){}
-  /* backgrounds saved per tab before the site-wide key existed made one tab look
-     different from the rest; this repair moves the site onto one background and only
-     a background set after this build can differ */
+  /* per-tab backgrounds are his requirement now, so nothing is collapsed or promoted:
+     a stored per-tab value is kept exactly as it is, and only the flag is recorded */
   try{
-    if(!localStorage.getItem('menhagy.wallFix.v1')){
-      const w = (s.wall && typeof s.wall === 'object') ? s.wall : {};
-      const own = Object.keys(w).filter(k => k !== '*');
-      if(own.length){
-        const keep = w['*'] || w[own[0]];
-        s.wall = keep ? { '*': keep } : {};
-      }
-      localStorage.setItem('menhagy.wallFix.v1', '1');
-    }
+    if(!localStorage.getItem('menhagy.wallFix.v2')) localStorage.setItem('menhagy.wallFix.v2', '1');
   }catch(e){}
   /* a stored language is his choice and nothing here may override it */
   if(raw && (raw.lang === 'en' || raw.lang === 'ar')){
@@ -7878,6 +7911,8 @@ DICT.ar['Use it'] = 'استخدمها';
 DICT.ar['Cancel'] = 'إلغاء';
 DICT.ar['Reset'] = 'رجّعها زي ما كانت';
 DICT.ar['Zoom'] = 'تكبير';
+DICT.ar['هذا التاب فقط'] = 'هذا التاب فقط';
+DICT.ar['كل التابات'] = 'كل التابات';
 DICT.ar['Drag to move it, pinch or slide to zoom.'] = 'اسحبها بإيدك تحرّكها، وقرّب بصباعين أو بالشريط.';
 DICT.ar['Language: {l} · chosen in Settings: {c} · repair ran: {r}'] = 'اللغة: {l} · اتاختارت من الإعدادات: {c} · الإصلاح اشتغل: {r}';
 DICT.ar['Paste it, or send a photo'] = 'الصق السؤال، أو ابعت صورة';
@@ -10269,12 +10304,12 @@ const LOOKS = {
   discord:  { label:'نيلي',  theme:'midnight', accent:'#5865F2', radius:18, density:'comfy',   bgtreat:'soft',  bubble:'square', cf:1.00, motion:true,  arch:'bold' },
   ocean:    { label:'محيط',     theme:'midnight', accent:'#4FB6C9', radius:20, density:'roomy',    bgtreat:'soft',  bubble:'round',  cf:1.05, motion:true,  arch:'editorial' },
   ink:      { label:'حبر',      theme:'dim',      accent:'#A57BE0', radius:12, density:'compact',  bgtreat:'noise', bubble:'soft',   cf:0.95, motion:true,  arch:'terminal' },
-  midnight: { label:'نص الليل', theme:'black',    accent:'#E0A24A', radius:10, density:'compact',  bgtreat:'flat',  bubble:'square', cf:0.95, motion:false, arch:'terminal' },
+  midnight: { label:'نص الليل', theme:'black',    accent:'#E0A24A', radius:10, density:'compact',  bgtreat:'flat',  bubble:'square', cf:0.95, motion:true, arch:'terminal' },
   forest:   { label:'غابة',     theme:'midnight', accent:'#3FB68B', radius:22, density:'roomy',    bgtreat:'soft',  bubble:'round',  cf:1.10, motion:true,  arch:'editorial' },
   neon:     { label:'نيون',     theme:'dim',      accent:'#E06B9B', radius:24, density:'comfy',    bgtreat:'noise', bubble:'round',  cf:1.05, motion:true,  arch:'terminal' },
   paper:    { label:'ورق',      theme:'light',    accent:'#3FB68B', radius:12, density:'comfy',   bgtreat:'flat',  bubble:'square', cf:1.00, motion:true,  arch:'quiet' },
   sand:     { label:'رمل',      theme:'light',    accent:'#C08A3E', radius:20, density:'roomy',    bgtreat:'soft',  bubble:'round',  cf:1.05, motion:true,  arch:'editorial' },
-  mono:     { label:'رمادي',    theme:'light',    accent:'#3A3D44', radius:8,  density:'compact',  bgtreat:'flat',  bubble:'square', cf:0.95, motion:false, arch:'quiet' }
+  mono:     { label:'رمادي',    theme:'light',    accent:'#3A3D44', radius:8,  density:'compact',  bgtreat:'flat',  bubble:'square', cf:0.95, motion:true, arch:'quiet' }
 };
 const WALL_PATTERNS = {
   dots:  'radial-gradient(rgba(255,255,255,.14) 1px, transparent 1px)',
@@ -10306,7 +10341,8 @@ function lookApply(name){
   SET.look = name;
   SET.theme = L.theme; SET.accent = L.accent; SET.radius = L.radius;
   SET.density = L.density; SET.bgtreat = L.bgtreat; SET.bubble = L.bubble;
-  SET.chatFont = L.cf; SET.motion = L.motion; SET.arch = L.arch || 'base';
+  SET.chatFont = L.cf; SET.arch = L.arch || 'base';
+  /* a skin never touches the motion switch: every archetype animates */
   setSave(); setApply(); paintWall(state.active);
   document.querySelectorAll('.st-seg-b').forEach(x => {
     const want = { 'دائري':'round', 'ناعم':'soft', 'مربع':'square' }[x.textContent.trim()] || null;
@@ -10316,7 +10352,10 @@ function lookApply(name){
 }
 function wallFor(sid){
   if(!SET.wall) return null;
-  return SET.wall[sid] || SET.wall['*'] || null;
+  /* an explicit per-tab value wins and is never recomputed; otherwise the site-wide one */
+  const own = SET.wall[sid];
+  if(own && own.type) return own;
+  return SET.wall['*'] || null;
 }
 function paintWall(sid){
   const t = document.getElementById('thread');
@@ -10329,7 +10368,11 @@ function paintWall(sid){
   t.style.backgroundPosition = '';
   let scrim = 'transparent';
   if(w){
-    if(w.type === 'color'){ t.style.backgroundColor = w.value; scrim = 'rgba(8,10,14,.18)'; }
+    if(w.type === 'color'){
+      /* a wash, not a flat fill: the colour keeps its own hue top to bottom */
+      t.style.backgroundImage = 'linear-gradient(180deg, color-mix(in srgb, ' + w.value + ' 86%, #ffffff) 0%, ' + w.value + ' 38%, color-mix(in srgb, ' + w.value + ' 70%, #000000) 100%)';
+      scrim = 'rgba(8,10,14,.10)';
+    }
     else if(w.type === 'gradient'){ t.style.backgroundImage = w.value; scrim = 'rgba(8,10,14,.18)'; }
     else if(w.type === 'pattern'){
       const pat = WALL_PATTERNS[w.value] || WALL_PATTERNS.dots;
@@ -10423,7 +10466,7 @@ function studioBlock(){
       b.style.backgroundSize = value === 'grid' ? '13px 13px' : (value === 'dots' ? '9px 9px' : 'auto');
       b.style.backgroundColor = '#12151A';
     }
-    b.addEventListener('click', () => wallSet({ type, value }));
+    b.addEventListener('click', () => wallSet({ type, value }, SET.wallScope !== 'tab'));
     wallRow.appendChild(b);
   });
   const photo = mk('button', 'st-sw st-photo');
@@ -10440,16 +10483,27 @@ function studioBlock(){
       try{
         const url = await readDataUrl(f);
         const r = await shrinkImg(url, 1200, 0.78, 200);
-        wallSet({ type: 'photo', value: 'data:image/jpeg;base64,' + r.data });
+        wallSet({ type: 'photo', value: 'data:image/jpeg;base64,' + r.data }, SET.wallScope !== 'tab');
       }catch(e){ try{ toastMsg(T('That photo could not be read.')); }catch(e2){} }
     });
     inp.click();
   });
   wallRow.appendChild(photo);
   wrap.appendChild(wallRow);
+  const scope = mk('div', 'st-seg');
+  [['tab', 'هذا التاب فقط'], ['all', 'كل التابات']].forEach(([v, lab]) => {
+    const b4 = mk('button', 'st-seg-b' + ((SET.wallScope || 'all') === v ? ' on' : ''), T(lab));
+    b4.type = 'button';
+    b4.addEventListener('click', () => {
+      SET.wallScope = v; setSave();
+      scope.querySelectorAll('.st-seg-b').forEach(x => x.classList.toggle('on', x === b4));
+    });
+    scope.appendChild(b4);
+  });
+  wrap.appendChild(scope);
   const none = mk('button', 'st-none', T('No wallpaper'));
   none.type = 'button';
-  none.addEventListener('click', () => wallSet(null));
+  none.addEventListener('click', () => wallSet(null, SET.wallScope !== 'tab'));
   wrap.appendChild(none);
   const state2 = mk('div', 'st-state', wallFor(state.active) ? T('Set for this tab') : '');
   state2.id = 'wallName';
