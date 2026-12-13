@@ -288,9 +288,15 @@ html[dir="rtl"] .tabs{
 .pill{
   position:absolute;left:0;top:5px;height:30px;width:0;box-sizing:border-box;
   border-radius:999px;pointer-events:none;z-index:0;
-  background:rgba(var(--tint),.085);
-  border:1px solid rgba(var(--tint),.1);
-  box-shadow:inset 0 1px 0 rgba(var(--tint),.16),0 8px 20px -14px rgba(0,0,0,.9);
+  /* the glass is the enhancement, not the only thing holding the shape: on a device
+     where backdrop-filter cannot composite inside a masked scroller the pill used to
+     fade to an 8.6% white film and read as gone. It now has a theme-tinted base under
+     the glass, so the indicator is visible even with no blur at all. */
+  background:
+    linear-gradient(180deg, rgba(var(--tint),.13), rgba(var(--tint),.06)),
+    color-mix(in srgb, var(--surface-2) 58%, transparent);
+  border:1px solid rgba(var(--tint),.14);
+  box-shadow:inset 0 1px 0 rgba(var(--tint),.18),0 8px 20px -14px rgba(0,0,0,.9);
   -webkit-backdrop-filter:blur(14px) saturate(150%);
   backdrop-filter:blur(14px) saturate(150%);
   /* one spring for the travel: a single settle with a slight overshoot, never a second bounce */
@@ -1463,7 +1469,13 @@ a{transition:color .16s var(--ease),opacity .16s var(--ease)}
 .set-row2.dob-row .set-ctl input[type=date]{width:100%;max-width:none;box-sizing:border-box}
 .auth-seg2{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:var(--r-card);border:1px solid var(--line);background:color-mix(in srgb, var(--surface) 62%, var(--bg))}
 .auth-seg2-b{height:44px;border-radius:var(--r-ctl);font-size:13.5px;font-weight:600;color:var(--muted);background:transparent;transition:color .16s var(--ease),background .16s var(--ease)}
-.auth-seg2-b.on{color:var(--seg-ink,#fff);background:var(--accent);font-weight:700}
+.auth-seg2-b.on{
+  /* the selected half was white ink on the accent fill, which washes out the moment the
+     accent is light: an accent tint with the theme ink reads in both themes */
+  color:var(--ink);font-weight:700;
+  background:color-mix(in srgb, var(--accent) 26%, transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
 .auth-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:48px;border-radius:var(--r-ctl);border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font-size:14.5px;font-weight:600}
 .auth-google:active{transform:scale(var(--press))}
 .auth-or{display:flex;align-items:center;gap:10px;margin:2px 0;color:var(--faint);font-size:11.5px}
@@ -2596,6 +2608,9 @@ html[data-theme="light"] .wm small{color:#4E515C}
 html[data-theme="light"] .tab{color:#4E515C}
 html[data-theme="light"] .tab[aria-selected="true"]{color:var(--ink)}
 .mode-chip{height:44px}
+/* the accent wash steps aside for a tab that brings its own colour */
+html.tab-wall .deco{opacity:0 !important}
+.mo-reset{width:100%;min-height:44px;margin-top:var(--s4);color:var(--muted);border-color:var(--line-2)}
 /* the voice line: sits above the composer, never inside it, so the composer glass is
    untouched. It reads the toast motion entry like every other transient message. */
 .mic-line{
@@ -6598,14 +6613,14 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.2';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'f2a8f2';
+const BUILD_ID = 'f2a8f3';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
   admBall: null,
   depth: 'normal', defaultMode: 'ask', verifySci: false, given: true, strongModel: 'gemini-flash-latest', lang: 'ar',
   langChosen: false, langPicked2: false, eq: 'typeset',
-  bubble: 'round', themeAuto: false, wall: {}, look: '', frame: 'plain', pcard: 'plain', avatar: '', arch: 'base', frameColor: '', wallScope: 'all',
+  bubble: 'round', themeAuto: true, swOnV2: false, wall: {}, look: '', frame: 'plain', pcard: 'plain', avatar: '', arch: 'base', frameColor: '', wallScope: 'all',
   sbUrl: 'https://qfyayotzvxpnyldbrsqw.supabase.co', sbKey: 'sb_publishable_KdAaI-C6z_SiY_DVsFDQqQ_p0mhWfrb',
   followSubject: true, langOverride: 'ar', langBy: { ar:'ar', en:'en', math:'ar', phy:'ar', chem:'ar' },
   voiceBy: { ar:'', en:'' },
@@ -8016,6 +8031,23 @@ DICT.ar['Cancel'] = 'إلغاء';
 DICT.ar['Reset'] = 'رجّعها زي ما كانت';
 DICT.ar['Zoom'] = 'تكبير';
 DICT.ar['هذا التاب فقط'] = 'هذا التاب فقط';
+DICT.ar['This tab only'] = 'هذا التاب فقط';
+DICT.ar['All tabs'] = 'كل التابات';
+DICT.en['This tab only'] = 'This tab only';
+DICT.ar['Sciences bot'] = 'بوت علوم';
+DICT.ar['Literature bot'] = 'بوت أدبي';
+DICT.en['Sciences bot'] = 'Sciences bot';
+DICT.en['Literature bot'] = 'Literature bot';
+DICT.ar['Science Maths'] = 'علمي رياضة · Science Maths';
+DICT.ar['Science Biology'] = 'علمي علوم · Science Biology';
+DICT.ar['Literature'] = 'أدبي · Literature';
+DICT.en['Science Maths'] = 'Science Maths';
+DICT.en['Science Biology'] = 'Science Biology';
+DICT.en['Literature'] = 'Literature';
+DICT.ar['Reset all motion'] = 'رجّع كل الحركة زي ما كانت';
+DICT.en['Reset all motion'] = 'Reset all motion';
+DICT.en['All tabs'] = 'All tabs';
+
 DICT.ar['كل التابات'] = 'كل التابات';
 DICT.ar['Motion'] = 'الحركة';
 DICT.ar['Every animation in one place'] = 'كل الحركات في مكان واحد';
@@ -8195,7 +8227,7 @@ const SECTIONS = [
     { t:'text', k:'call', label:'What should the app call you?', ph:'Youssef', desc:'Empty means it just says "you".' }
   ]},
   { id:'language', group:'App', label:'Language', icon:'globe', controls:[
-    { t:'select', k:'lang', label:'Site language', opts:[['ar','العربية'],['en','English']], desc:'The language of the app and of the answers. On علمي رياضة and علمي علوم it sets maths, physics and chemistry. أدبي answers in Arabic whatever this says.' }
+    { t:'select', k:'lang', label:'Site language', opts:[['ar','العربية'],['en','English']], desc:'The language of the app and of the answers. On Science Maths and Science Biology it sets maths, physics and chemistry. Literature answers in Arabic whatever this says.' }
   ]},
   { id:'motion', group:'App', label:'Motion', icon:'spark', controls:[
     { t:'motionList' }
@@ -8214,7 +8246,7 @@ const SECTIONS = [
     { t:'info', act:'branchState' },
     { t:'select', k:'lang2', label:'Second foreign language', opts:[['fr','Français'],['de','Deutsch'],['es','Español'],['it','Italiano']], desc:'Which second language he studies. The tab and its bot follow this choice, and it is remembered on this phone.' },
     { t:'select', k:'frAnswer', label:'Second foreign language answers', opts:[['ar','Arabic explanation, term named in that language'],['fr','Answered in that language']], desc:'What the second foreign language tab answers in. Arabic explanation is the default.' },
-    { t:'select', k:'branch', gradeOnly:'3', label:'Branch', opts:[['sci-math','علمي رياضة · Science Maths'],['sci-bio','علمي علوم · Science Biology'],['lit','أدبي · Literature']], desc:'Changes which subjects appear in the strip and the syllabus the answers follow.' },
+    { t:'select', k:'branch', gradeOnly:'3', label:'Branch', opts:[['sci-math','Science Maths'],['sci-bio','Science Biology'],['lit','Literature']], desc:'Changes which subjects appear in the strip and the syllabus the answers follow.' },
     { t:'info', html:'The site language now has its own item in Settings.' },
     { t:'scibot', bot:'sci' },
     { t:'scibot', bot:'bot-bio' },
@@ -10474,6 +10506,43 @@ function paintWall(sid){
   const t = document.getElementById('thread');
   if(!t) return;
   const w = wallFor(sid);
+  /* one colour on a tab. When the tab has its own background the accent wash is the
+     second colour stacked on top of it, so it is suppressed for as long as that tab is
+     showing. A tab with no background of its own keeps the wash. */
+  document.documentElement.classList.toggle('tab-wall', !!w);
+  /* the ink follows the background he picked, not the theme: whichever of black or white
+     reads better on his colour wins, and the muted inks and borders are derived from it
+     so body text clears AA on a tab of any colour. */
+  (function inkForWall(){
+    const st = t.style;
+    ['--ink','--muted','--faint','--line','--line-2'].forEach(k => st.removeProperty(k));
+    if(!w || w.type !== 'color') return;
+    const hex = String(w.value).replace('#','');
+    if(!/^[0-9a-f]{6}$/i.test(hex)) return;
+    const n = parseInt(hex, 16);
+    const lin = v => { v/=255; return v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4); };
+    const L = .2126*lin((n>>16)&255) + .7152*lin((n>>8)&255) + .0722*lin(n&255);
+    const toWhite = 1.05 / (L + .05);
+    const toBlack = (L + .05) / .05;
+    const light = toWhite >= toBlack;          /* the better of the two, not a guess */
+    const set = (k, v) => st.setProperty(k, v, 'important');
+    /* the thread's own colour, so text that simply inherits (headings) follows too:
+       an inherited colour keeps the value it resolved at the body, not the new var */
+    st.setProperty('color', light ? '#FFFFFF' : '#000000', 'important');
+    if(light){
+      set('--ink', '#FFFFFF');
+      set('--muted', 'rgba(255,255,255,.86)');
+      set('--faint', 'rgba(255,255,255,.74)');
+      set('--line', 'rgba(255,255,255,.22)');
+      set('--line-2', 'rgba(255,255,255,.34)');
+    }else{
+      set('--ink', '#000000');
+      set('--muted', 'rgba(0,0,0,.82)');
+      set('--faint', 'rgba(0,0,0,.68)');
+      set('--line', 'rgba(0,0,0,.18)');
+      set('--line-2', 'rgba(0,0,0,.30)');
+    }
+  })();
   t.style.backgroundImage = 'none';
   t.style.backgroundColor = '';
   t.style.backgroundSize = '';
@@ -10482,9 +10551,10 @@ function paintWall(sid){
   let scrim = 'transparent';
   if(w){
     if(w.type === 'color'){
-      /* a wash, not a flat fill: the colour keeps its own hue top to bottom */
-      t.style.backgroundImage = 'linear-gradient(180deg, color-mix(in srgb, ' + w.value + ' 86%, #ffffff) 0%, ' + w.value + ' 38%, color-mix(in srgb, ' + w.value + ' 70%, #000000) 100%)';
-      scrim = 'rgba(8,10,14,.10)';
+      /* his colour, once: one flat fill, no lighten/darken stops, and no scrim over it */
+      t.style.backgroundImage = 'none';
+      t.style.backgroundColor = w.value;
+      scrim = 'transparent';
     }
     else if(w.type === 'gradient'){ t.style.backgroundImage = w.value; scrim = 'rgba(8,10,14,.18)'; }
     else if(w.type === 'pattern'){
@@ -10604,7 +10674,7 @@ function studioBlock(){
   wallRow.appendChild(photo);
   wrap.appendChild(wallRow);
   const scope = mk('div', 'st-seg');
-  [['tab', 'هذا التاب فقط'], ['all', 'كل التابات']].forEach(([v, lab]) => {
+  [['tab', T('This tab only')], ['all', T('All tabs')]].forEach(([v, lab]) => {
     const b4 = mk('button', 'st-seg-b' + ((SET.wallScope || 'all') === v ? ' on' : ''), T(lab));
     b4.type = 'button';
     b4.addEventListener('click', () => {
@@ -10813,6 +10883,17 @@ function applyMotionVars(){
     r.style.setProperty('--m-' + k + '-ease', (MOTION[k].ease || 'ease'));
   }
 }
+/* the pane lists the entries by name in the language the app is in, not always Arabic */
+const MOTION_EN = {
+  pillSlide: 'Tab strip pill', modePill: 'Mode chip', sheetOpen: 'Sheet opens',
+  sheetClose: 'Sheet closes', paneEnter: 'Settings pane', msgSend: 'Message sent',
+  answerIn: 'Answer appears', btnPress: 'Button press', rowPress: 'Row press',
+  pickerOpen: 'Picker opens', toast: 'Toast', tabContent: 'Tab content'
+};
+function motionName(k){
+  if(SET && SET.lang === 'ar') return (MOTION[k] && MOTION[k].ar) || k;
+  return MOTION_EN[k] || (MOTION[k] && MOTION[k].ar) || k;
+}
 function motionListBlock(){
   const wrap = document.createElement('div');
   wrap.className = 'studio';
@@ -10826,7 +10907,7 @@ function motionListBlock(){
     row.className = 'mo-row';
     const name = document.createElement('span');
     name.className = 'mo-name';
-    name.textContent = T(MOTION[k].ar);
+    name.textContent = motionName(k);
     row.appendChild(name);
     const speed = document.createElement('input');
     speed.type = 'range'; speed.min = '0.5'; speed.max = '2'; speed.step = '0.1';
@@ -10859,6 +10940,20 @@ function motionListBlock(){
   note.className = 'st-state';
   note.textContent = T('The motion switch above still turns everything off at once.');
   wrap.appendChild(note);
+
+  /* one tap puts every entry back to its default: all on, every speed at 1. It clears
+     the whole per-entry map, not just what is on screen. */
+  const reset = document.createElement('button');
+  reset.type = 'button';
+  reset.className = 'btn btn-ghost mo-reset';
+  reset.textContent = T('Reset all motion');
+  reset.addEventListener('click', () => {
+    SET.motionCfg = {};
+    try{ setSave(); }catch(e){}
+    applyMotionVars();
+    setOpen('motion');
+  });
+  wrap.appendChild(reset);
   return wrap;
 }
 function setControl(c){
@@ -10968,7 +11063,9 @@ function setControl(c){
     for(const o of opts){
       const op = document.createElement('option');
       op.value = o[0];
-      op.textContent = o[1];
+      /* the branch name is bilingual by design: translated here, at render time, so the
+         English UI shows English and the Arabic UI shows the Arabic name with it */
+      op.textContent = (c.k === 'branch') ? T(o[1]) : o[1];
       if(o[0] === '') op.disabled = true;
       if(String(SET[c.k]) === String(o[0])) op.selected = true;
       if(c.k === 'lang') op.setAttribute('data-noi18n', '1');
@@ -10997,7 +11094,7 @@ function setControl(c){
     pick.type = 'button';
     pick.className = 'set-select set-pick';
     const curOp = pickList.filter(x => String(x[0]) === String(SET[c.k]))[0];
-    pick.textContent = curOp ? curOp[1] : (String(SET[c.k] || '') || '—');
+    pick.textContent = curOp ? ((c.k === 'branch') ? T(curOp[1]) : curOp[1]) : (String(SET[c.k] || '') || '—');
     pick.addEventListener('click', () => {
       pickSheet({
         title: c.label || '',
@@ -11555,6 +11652,15 @@ function setAction(act, btn){
 }
 function setInit(){
   setLoad();
+  /* an older build shipped with the light/dark switch off, and a stored value outlives
+     the code. Repair it once, silently, and record that the repair ran so a switch he
+     turns off from now on is his choice and stays off. */
+  if(!SET.swOnV2){
+    SET.themeAuto = true;
+    SET.motion = true;
+    SET.swOnV2 = true;
+    try{ setSave(); }catch(e){}
+  }
   setApply();
   renderBrand();
   if(SET.autoDelete > 0) pruneOldChats(SET.autoDelete);
@@ -13675,7 +13781,9 @@ function renderAttach(){
     function run(to, v0, tune, done, durKey){
       const base = 260;
       const want = (typeof motionDur === 'function') ? motionDur(durKey || 'sheetOpen') : base;
-      const scale = Math.max(0.25, Math.min(4, (Number(want) || base) / base));
+      /* a shorter registry duration means the spring must advance faster in real time,
+         so the scale is base over want, not want over base */
+      const scale = Math.max(0.25, Math.min(4, base / (Number(want) || base)));
       stop();
       if(calm()){ y = to; if(to !== 0){ wrap.hidden = true; settle(); } else { paint(); } done && done(); return; }
       let last = performance.now(), t0 = last, slow = 0;
@@ -13900,7 +14008,7 @@ function renderAttach(){
 /* the Sciences bot: Settings is the door, enabling happens inside it */
 function sciBotBlock(bot){
   const key = botKey(bot || 'sci');
-  const NAMES = { sci:'Sciences', 'bot-bio':'بوت علوم', 'bot-lit':'بوت أدبي' };
+  const NAMES = { sci:T('Sciences'), 'bot-bio':T('Sciences bot'), 'bot-lit':T('Literature bot') };
   const wrap = document.createElement('div');
   wrap.className = 'scibot';
   function paint(){
