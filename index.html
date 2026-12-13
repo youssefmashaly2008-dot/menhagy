@@ -2192,49 +2192,6 @@ html[data-arch="editorial"] .solution{
   border:1px solid var(--line);
 }
 
-/* bold: hard edges, a filled header band, heavy type, an answer panel that reads as a
-   printed card, and a short fade instead of a slide */
-html[data-arch="bold"] .msg{gap:10px}
-html[data-arch="bold"] .msg-user .bubble{
-  border-radius:6px;padding:11px 15px;border:0;
-  background:var(--accent);color:var(--seg-ink,#fff);
-  box-shadow:0 3px 0 color-mix(in srgb,var(--accent) 55%,#000);
-}
-html[data-arch="bold"] .msg-ai{gap:8px}
-html[data-arch="bold"] .ai-label{
-  font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:800;
-  color:var(--ink);
-  background:color-mix(in srgb,var(--accent) 16%,transparent);
-  border-radius:6px 6px 0 0;padding:7px 10px;margin:0;
-}
-html[data-arch="bold"] .ai-label .rule{display:none}
-html[data-arch="bold"] .prose{
-  font-size:calc(15.5px * var(--ts,1) * var(--cf,1));line-height:1.62;font-weight:450;
-  padding:12px 14px;border-radius:0 0 6px 6px;
-  border:2px solid color-mix(in srgb,var(--accent) 35%,transparent);
-  border-top:0;background:var(--surface);
-}
-html[data-arch="bold"] .solution{border-radius:6px;box-shadow:none;border:2px solid var(--line-2)}
-html[data-arch="bold"] .msg-tools .tool{border-radius:4px;font-weight:600}
-
-/* quiet: small type, hairline answers, no elevation, no motion, low contrast */
-html[data-arch="quiet"] .msg{gap:9px}
-html[data-arch="quiet"] .msg-user .bubble{
-  border-radius:12px;padding:9px 13px;border:1px solid var(--line-2);
-  background:color-mix(in srgb,var(--surface) 70%,var(--bg));box-shadow:none;
-}
-html[data-arch="quiet"] .msg-ai{gap:7px}
-html[data-arch="quiet"] .ai-label{
-  font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:500;color:var(--faint);
-}
-html[data-arch="quiet"] .ai-label .rule{background:var(--line)}
-html[data-arch="quiet"] .prose{
-  font-size:calc(13.8px * var(--ts,1) * var(--cf,1));line-height:1.5;color:var(--muted);
-  border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:transparent;
-}
-html[data-arch="quiet"] .solution{border-radius:12px;box-shadow:none;border:1px solid var(--line)}
-html[data-arch="quiet"] .msg-tools .tool{font-weight:400}
-
 /* ---- avatar frames: ten silhouettes and treatments, each visibly different ---- */
 .mk{position:relative}
 .mk::before,.mk::after{content:"";position:absolute;pointer-events:none}
@@ -2504,10 +2461,6 @@ html[data-pcard="tier"] .wordmark .wm small{color:color-mix(in srgb,var(--accent
   box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent);
 }
 .sw.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
-
-/* the version line: plain, readable, both directions */
-.set-rail-foot{display:flex;justify-content:center;padding:14px 8px 22px;font-size:12px;color:var(--faint)}
-.set-rail-foot b{font-weight:600;color:var(--muted);unicode-bidi:isolate}
 </style>
 <script>
 /* The first painted frame must already be the right theme, direction and accent.
@@ -2805,7 +2758,7 @@ html[data-pcard="tier"] .wordmark .wm small{color:color-mix(in srgb,var(--accent
       <input id="setSearch" class="set-search" type="search" placeholder="Search settings" autocomplete="off" spellcheck="false" aria-label="Search settings" />
     </div>
     <div class="set-nav" id="setNav"></div>
-    <div class="set-rail-foot"><span>الإصدار <b id="buildTag" dir="ltr" style="unicode-bidi:isolate;letter-spacing:.02em"></b></span></div>
+    <div class="set-rail-foot"><span>Menhagy <b id="buildTag"></b></span></div>
   </div>
   <div class="set-pane">
     <div class="set-pane-top">
@@ -6425,7 +6378,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.2';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'f2a8de';
+const BUILD_ID = 'f2a8dc';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -10111,16 +10064,16 @@ function pickSheet(o){
 const LOOKS = {
   /* archetype first, colour second: two skins of the same archetype differ in
      palette, two skins of different archetypes differ with the colour removed */
-  graphite: { label:'جرافيت',   theme:'midnight', accent:'#8A93A5', radius:16, density:'comfy',   bgtreat:'flat',  bubble:'square', cf:0.98, motion:true,  arch:'bold' },
-  discord:  { label:'نيلي',  theme:'midnight', accent:'#5865F2', radius:18, density:'comfy',   bgtreat:'soft',  bubble:'square', cf:1.00, motion:true,  arch:'bold' },
+  graphite: { label:'جرافيت',   theme:'midnight', accent:'#8A93A5', radius:16, density:'comfy',   bgtreat:'flat',  bubble:'round',  cf:1.00, motion:true,  arch:'base' },
+  discord:  { label:'نيلي',  theme:'midnight', accent:'#5865F2', radius:18, density:'comfy',   bgtreat:'soft',  bubble:'round',  cf:1.00, motion:true,  arch:'base' },
   ocean:    { label:'محيط',     theme:'midnight', accent:'#4FB6C9', radius:20, density:'roomy',    bgtreat:'soft',  bubble:'round',  cf:1.05, motion:true,  arch:'editorial' },
   ink:      { label:'حبر',      theme:'dim',      accent:'#A57BE0', radius:12, density:'compact',  bgtreat:'noise', bubble:'soft',   cf:0.95, motion:true,  arch:'terminal' },
   midnight: { label:'نص الليل', theme:'black',    accent:'#E0A24A', radius:10, density:'compact',  bgtreat:'flat',  bubble:'square', cf:0.95, motion:false, arch:'terminal' },
   forest:   { label:'غابة',     theme:'midnight', accent:'#3FB68B', radius:22, density:'roomy',    bgtreat:'soft',  bubble:'round',  cf:1.10, motion:true,  arch:'editorial' },
   neon:     { label:'نيون',     theme:'dim',      accent:'#E06B9B', radius:24, density:'comfy',    bgtreat:'noise', bubble:'round',  cf:1.05, motion:true,  arch:'terminal' },
-  paper:    { label:'ورق',      theme:'light',    accent:'#3FB68B', radius:12, density:'comfy',   bgtreat:'flat',  bubble:'square', cf:1.00, motion:true,  arch:'quiet' },
+  paper:    { label:'ورق',      theme:'light',    accent:'#3FB68B', radius:12, density:'comfy',   bgtreat:'flat',  bubble:'square', cf:1.00, motion:true,  arch:'editorial' },
   sand:     { label:'رمل',      theme:'light',    accent:'#C08A3E', radius:20, density:'roomy',    bgtreat:'soft',  bubble:'round',  cf:1.05, motion:true,  arch:'editorial' },
-  mono:     { label:'رمادي',    theme:'light',    accent:'#3A3D44', radius:8,  density:'compact',  bgtreat:'flat',  bubble:'square', cf:0.95, motion:false, arch:'quiet' }
+  mono:     { label:'رمادي',    theme:'light',    accent:'#3A3D44', radius:8,  density:'compact',  bgtreat:'flat',  bubble:'square', cf:0.95, motion:false, arch:'base' }
 };
 const WALL_PATTERNS = {
   dots:  'radial-gradient(rgba(255,255,255,.14) 1px, transparent 1px)',
