@@ -2440,7 +2440,67 @@ html[data-pcard="tier"] .wordmark .wm small{color:color-mix(in srgb,var(--accent
 .set-body .set-row2 > .set-lbl{flex:1 1 auto;min-width:0;text-align:start;margin:0}
 .set-body .set-row2 > .set-ctl{flex:0 0 auto;margin-inline-start:auto}
 .set-body .set-row2 > .t-ic + .set-lbl{margin-inline-start:2px}
+
+/* ---- v100: quiet selected states ----
+   A selected swatch shows a small check and a hairline light ring instead of a
+   coloured outline, so the tile still reads as the colour it is, and nothing moves
+   when the state changes. */
+.pal-sw{position:relative}
+.pal-sw.on{
+  outline:none !important;
+  box-shadow:0 0 0 1.5px rgba(255,255,255,.85), 0 0 0 3px rgba(0,0,0,.28) !important;
+}
+.pal-sw.on::after{
+  content:"";position:absolute;left:50%;top:50%;width:9px;height:5px;
+  border-left:1.7px solid #fff;border-bottom:1.7px solid #fff;
+  transform:translate(-50%,-60%) rotate(-45deg);
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.45));
+}
+.pal-card.on{
+  border-color:color-mix(in srgb, var(--ink) 28%, transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.sw.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
 </style>
+<script>
+/* The first painted frame must already be the right theme, direction and accent.
+   This runs in the head, before anything is rendered, and sets the same variables the
+   app sets later, so there is no frame in the fallback palette and no frame in the
+   wrong direction. */
+(function(){
+  try{
+    var raw = localStorage.getItem('menhagy.settings.v1');
+    var st = raw ? JSON.parse(raw) : {};
+    var t = st.theme || 'midnight';
+    var acc = st.accent || '#8A93A5';
+    var lang = st.lang || 'ar';
+    var T = {
+      midnight: ['#1E1F22', '#2B2D31', '#313338', '#DBDEE1', '#A3A9B3', '#7C838D'],
+      black:    ['#111214', '#1E1F22', '#2B2D31', '#F2F3F5', '#A9AFB8', '#7E848E'],
+      dim:      ['#0B0C0E', '#17181C', '#1F2126', '#E8EAED', '#A6ACB5', '#7B828C'],
+      light:    ['#F2F3F5', '#FFFFFF', '#EBEDF0', '#313338', '#5C5E66', '#797C84']
+    };
+    var v = T[t] || T.midnight;
+    var d = document.documentElement;
+    d.setAttribute('data-theme', t);
+    d.setAttribute('lang', lang);
+    d.setAttribute('dir', lang === 'en' ? 'ltr' : 'rtl');
+    if(st.bubble) d.setAttribute('data-bubble', st.bubble);
+    if(st.frame) d.setAttribute('data-frame', st.frame);
+    if(st.pcard) d.setAttribute('data-pcard', st.pcard);
+    if(st.arch) d.setAttribute('data-arch', st.arch);
+    d.style.setProperty('--bg', v[0]);
+    d.style.setProperty('--surface', v[1]);
+    d.style.setProperty('--surface-2', v[2]);
+    d.style.setProperty('--ink', v[3]);
+    d.style.setProperty('--muted', v[4]);
+    d.style.setProperty('--faint', v[5]);
+    d.style.setProperty('--accent', acc);
+    d.style.backgroundColor = v[0];
+    d.style.colorScheme = (t === 'light') ? 'light' : 'dark';
+  }catch(e){}
+})();
+</script>
 <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%20%22Menhagy%22%2C%20%22short_name%22%3A%20%22Menhagy%22%2C%20%22start_url%22%3A%20%22./index.html%22%2C%20%22scope%22%3A%20%22./%22%2C%20%22display%22%3A%20%22standalone%22%2C%20%22orientation%22%3A%20%22portrait%22%2C%20%22background_color%22%3A%20%22%230a0b0d%22%2C%20%22theme_color%22%3A%20%22%230a0b0d%22%2C%20%22icons%22%3A%20%5B%7B%22src%22%3A%20%22data%3Aimage/svg%2Bxml%3Bcharset%3Dutf-8%2C%253Csvg%2520xmlns%253D%2522http%253A//www.w3.org/2000/svg%2522%2520viewBox%253D%25220%25200%2520512%2520512%2522%253E%253Crect%2520width%253D%2522512%2522%2520height%253D%2522512%2522%2520rx%253D%2522112%2522%2520fill%253D%2522%25230a0b0d%2522/%253E%253Crect%2520x%253D%252240%2522%2520y%253D%252240%2522%2520width%253D%2522432%2522%2520height%253D%2522432%2522%2520rx%253D%252296%2522%2520fill%253D%2522%252314171c%2522%2520stroke%253D%2522%25232a2f38%2522%2520stroke-width%253D%25224%2522/%253E%253Ctext%2520x%253D%2522256%2522%2520y%253D%2522330%2522%2520font-family%253D%2522system-ui%252Csans-serif%2522%2520font-size%253D%2522220%2522%2520font-weight%253D%2522700%2522%2520fill%253D%2522%2523e9edf3%2522%2520text-anchor%253D%2522middle%2522%253EM%253C/text%253E%253C/svg%253E%22%2C%20%22sizes%22%3A%20%22any%22%2C%20%22type%22%3A%20%22image/svg%2Bxml%22%2C%20%22purpose%22%3A%20%22any%20maskable%22%7D%5D%7D">
 <meta name="theme-color" content="#0a0b0d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -6318,7 +6378,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.2';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'f2a8d8';
+const BUILD_ID = 'f2a8dc';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -6392,13 +6452,35 @@ function setLoad(){
   if(s.lang !== 'ar' && s.lang !== 'en') s.lang = 'ar';
   /* the product is Arabic first. A language only counts as chosen when it was
      picked in Settings; a value left over from an older default goes back to Arabic. */
-  if(!s.langPicked2) s.lang = 'ar';
+  /* a stored language is a choice: only a phone with no language at all opens in Arabic */
+  if(!s.langPicked2 && !(raw && raw.lang)) s.lang = 'ar';
+  /* one-time, and it never overrides a stored language: it only records that a stored
+     language is his own choice, so no later migration can reset it */
   try{
-    if(!localStorage.getItem('menhagy.langFix.v2')){
-      s.lang = 'ar'; s.langPicked2 = false;
-      localStorage.setItem('menhagy.langFix.v2', '1');
+    if(!localStorage.getItem('menhagy.langFix.v3')){
+      if(raw && raw.lang) s.langPicked2 = true;
+      localStorage.setItem('menhagy.langFix.v3', '1');
     }
   }catch(e){}
+  /* backgrounds saved per tab before the site-wide key existed made one tab look
+     different from the rest; this repair moves the site onto one background and only
+     a background set after this build can differ */
+  try{
+    if(!localStorage.getItem('menhagy.wallFix.v1')){
+      const w = (s.wall && typeof s.wall === 'object') ? s.wall : {};
+      const own = Object.keys(w).filter(k => k !== '*');
+      if(own.length){
+        const keep = w['*'] || w[own[0]];
+        s.wall = keep ? { '*': keep } : {};
+      }
+      localStorage.setItem('menhagy.wallFix.v1', '1');
+    }
+  }catch(e){}
+  /* a stored language is his choice and nothing here may override it */
+  if(raw && (raw.lang === 'en' || raw.lang === 'ar')){
+    s.lang = raw.lang;
+    if(raw.lang === 'en'){ s.langPicked2 = true; s.followSubject = false; }
+  }
   SET = s;
   return s;
 }
@@ -7596,6 +7678,7 @@ DICT.ar['Saved. Not tested yet.'] = 'اتحفظ. لسه مجرّبناهوش.';
 DICT.ar['Not connected.'] = 'مش متوصل.';
 DICT.ar['Ask, or send a photo'] = 'اسأل على أي حاجة';
 DICT.ar['Ask anything'] = 'اسأل على أي حاجة';
+DICT.ar['Language: {l} · chosen in Settings: {c} · repair ran: {r}'] = 'اللغة: {l} · اتاختارت من الإعدادات: {c} · الإصلاح اشتغل: {r}';
 DICT.ar['Paste it, or send a photo'] = 'الصق السؤال، أو ابعت صورة';
 DICT.ar['Tell me your day'] = 'قولّي يومك فيه إيه';
 
@@ -7755,6 +7838,7 @@ function thinkingCfg(){
 const SECTIONS = [
   { id:'account', group:'Account', label:'My account', icon:'user', controls:[
     { t:'acct' },
+    { t:'info', act:'langDiag' },
     { t:'info', act:'tierState' },
     { t:'username', quiet:true },
     { t:'birth' },
@@ -10864,6 +10948,16 @@ function setInfo(c){
     box.textContent = SET.grade === '1'
       ? T('First secondary, 2026/2027: Arabic, first foreign language, mathematics, history, philosophy and logic, and integrated science, plus the second foreign language, programming and AI, and religious education. Physics, chemistry and biology are one subject there, integrated science.')
       : T('Third secondary follows the branch you pick below, and each subject keeps its own syllabus.');
+    return box;
+  }
+  if(c.act === 'langDiag'){
+    const box = document.createElement('div');
+    box.className = 'set-info';
+    let repaired = '?';
+    try{ repaired = localStorage.getItem('menhagy.langFix.v2') ? 'yes' : 'no'; }catch(e){}
+    box.textContent = T('Language: {l} · chosen in Settings: {c} · repair ran: {r}', {
+      l: SET.lang, c: SET.langPicked2 ? 'yes' : 'no', r: repaired
+    });
     return box;
   }
   if(c.act === 'tierState'){
