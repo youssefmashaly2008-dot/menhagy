@@ -2608,6 +2608,8 @@ html[data-theme="light"] .wm small{color:#4E515C}
 html[data-theme="light"] .tab{color:#4E515C}
 html[data-theme="light"] .tab[aria-selected="true"]{color:var(--ink)}
 .mode-chip{height:44px}
+.st-wall-actions{display:flex;gap:var(--s2);margin:var(--s2) 0 var(--s3)}
+.st-wall-actions .st-none{flex:1;min-height:44px}
 /* the accent wash steps aside for a tab that brings its own colour */
 html.tab-wall .deco{opacity:0 !important}
 .mo-reset{width:100%;min-height:44px;margin-top:var(--s4);color:var(--muted);border-color:var(--line-2)}
@@ -6613,7 +6615,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.2';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'f2a8f3';
+const BUILD_ID = 'f2a8f4';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -8046,6 +8048,10 @@ DICT.en['Science Biology'] = 'Science Biology';
 DICT.en['Literature'] = 'Literature';
 DICT.ar['Reset all motion'] = 'رجّع كل الحركة زي ما كانت';
 DICT.en['Reset all motion'] = 'Reset all motion';
+DICT.ar['Custom colour'] = 'لون من عندك';
+DICT.en['Custom colour'] = 'Custom colour';
+DICT.ar['Clear this tab colour'] = 'شيل لون التاب ده';
+DICT.en['Clear this tab colour'] = 'Clear this tab colour';
 DICT.en['All tabs'] = 'All tabs';
 
 DICT.ar['كل التابات'] = 'كل التابات';
@@ -10457,7 +10463,11 @@ const LOOKS = {
 const WALL_PATTERNS = {
   dots:  'radial-gradient(rgba(255,255,255,.14) 1px, transparent 1px)',
   grid:  'linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px)',
-  waves: 'repeating-linear-gradient(135deg, rgba(255,255,255,.06) 0 12px, transparent 12px 26px)'
+  waves: 'repeating-linear-gradient(135deg, rgba(255,255,255,.06) 0 12px, transparent 12px 26px)',
+  crosshatch: 'repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 1px, transparent 1px 14px), repeating-linear-gradient(-45deg, rgba(255,255,255,.05) 0 1px, transparent 1px 14px)',
+  glow: 'radial-gradient(120% 80% at 50% 0%, rgba(255,255,255,.10) 0%, transparent 60%)',
+  chevron: 'repeating-linear-gradient(60deg, rgba(255,255,255,.05) 0 10px, transparent 10px 20px), repeating-linear-gradient(-60deg, rgba(255,255,255,.05) 0 10px, transparent 10px 20px)',
+  grain: 'repeating-radial-gradient(circle at 30% 20%, rgba(255,255,255,.05) 0 1px, transparent 1px 6px)'
 };
 /* Coordinated families, not a rainbow: each family is one hue carried through a
    flat tint, a two-stop gradient and a soft radial, at the same depth, so the row
@@ -10475,7 +10485,7 @@ const WALL_SWATCHES = (() => {
   WALL_FAMILIES.forEach(f => { out.push(['color', 'hsl(' + f.h + ' ' + f.s + '% 9%)']); });
   WALL_FAMILIES.forEach(f => { out.push(['gradient', 'linear-gradient(165deg,hsl(' + f.h + ' ' + f.s + '% 14%),hsl(' + f.h + ' ' + f.s + '% 8%) 60%,hsl(' + f.h + ' ' + Math.max(6, f.s - 12) + '% 6%))']); });
   WALL_FAMILIES.forEach(f => { out.push(['gradient', 'radial-gradient(120% 90% at 50% 0%,hsl(' + f.h + ' ' + f.s + '% 20%) 0%,hsl(' + f.h + ' ' + f.s + '% 7%) 72%)']); });
-  out.push(['pattern', 'dots'], ['pattern', 'grid'], ['pattern', 'waves']);
+  out.push(['pattern', 'dots'], ['pattern', 'grid'], ['pattern', 'waves'], ['pattern', 'crosshatch'], ['pattern', 'glow'], ['pattern', 'chevron'], ['pattern', 'grain']);
   return out;
 })();
 function lookApply(name){
@@ -10671,7 +10681,7 @@ function studioBlock(){
     });
     inp.click();
   });
-  wallRow.appendChild(photo);
+  /* the + swatch is gone from the row: the custom colour button below owns that job */
   wrap.appendChild(wallRow);
   const scope = mk('div', 'st-seg');
   [['tab', T('This tab only')], ['all', T('All tabs')]].forEach(([v, lab]) => {
@@ -10684,10 +10694,31 @@ function studioBlock(){
     scope.appendChild(b4);
   });
   wrap.appendChild(scope);
-  const none = mk('button', 'st-none', T('No wallpaper'));
-  none.type = 'button';
-  none.addEventListener('click', () => wallSet(null, SET.wallScope !== 'tab'));
-  wrap.appendChild(none);
+  /* his own colour, beside the row, and a way back out of it */
+  const customWrap = mk('div', 'st-wall-actions');
+  const wallPickBtn = mk('button', 'st-none', T('Custom colour'));
+  wallPickBtn.type = 'button';
+  const wallPicker = document.createElement('input');
+  wallPicker.type = 'color';
+  wallPicker.value = '#7a4bd0';
+  wallPicker.style.position = 'absolute';
+  wallPicker.style.opacity = '0';
+  wallPicker.style.pointerEvents = 'none';
+  wallPicker.addEventListener('input', () => wallSet({ type: 'color', value: wallPicker.value }, SET.wallScope !== 'tab'));
+  wallPickBtn.addEventListener('click', () => { try{ wallPicker.click(); }catch(e){} });
+  customWrap.appendChild(wallPickBtn);
+  customWrap.appendChild(wallPicker);
+  const wallClear = mk('button', 'st-none st-clear', T('Clear this tab colour'));
+  wallClear.type = 'button';
+  wallClear.addEventListener('click', () => {
+    const sid = SET.wallScope === 'tab' ? state.active : '*';
+    if(SET.wall) delete SET.wall[sid];
+    setSave();
+    paintWall(state.active);
+    setOpen('appearance');
+  });
+  customWrap.appendChild(wallClear);
+  wrap.appendChild(customWrap);
   const state2 = mk('div', 'st-state', wallFor(state.active) ? T('Set for this tab') : '');
   state2.id = 'wallName';
   wrap.appendChild(state2);
