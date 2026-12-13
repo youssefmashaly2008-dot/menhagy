@@ -1537,6 +1537,9 @@ html.locked .view-body{padding-top:8px}
 
 /* settings panes: rows live inside one card, blocks stand on their own */
 .set-body{padding:14px 16px calc(40px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+/* the same rule as .view-body: a card keeps its own height instead of being squeezed
+   by the column, which was clipping the date field out of the account screen */
+.set-body > *{flex:0 0 auto}
 .set-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
 .set-card > .set-row2,.set-card > .set-info{padding:13px 16px;border-bottom:1px solid var(--line);margin:0}
 .set-card > .set-row2:last-child,.set-card > .set-info:last-child{border-bottom:0}
@@ -5310,7 +5313,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.1';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '8f1c2d';
+const BUILD_ID = '9a4e71';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
