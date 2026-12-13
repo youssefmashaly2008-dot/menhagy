@@ -1878,6 +1878,130 @@ html[data-theme="light"]{
   .view.on{animation:none}
   .btn:active,.send:active,.plus:active,.set-body .set-row2:active{transform:none}
 }
+/* the science button reads as a glass lens, so it is noticed without shouting */
+#btnSci{
+  position:relative;width:42px;height:42px;border-radius:50%;
+  background:radial-gradient(120% 120% at 30% 20%, rgba(120,200,220,.30), rgba(95,168,160,.16) 55%, rgba(95,168,160,.06) 100%);
+  border:1px solid rgba(140,220,220,.35);
+  -webkit-backdrop-filter:blur(10px) saturate(1.5);backdrop-filter:blur(10px) saturate(1.5);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 6px 18px -10px rgba(95,168,160,.9);
+  color:#DFF6F4;
+  animation:sciGlow 3.6s var(--ease) infinite;
+}
+#btnSci svg{width:22px;height:22px}
+#btnSci:active{transform:scale(.94)}
+@keyframes sciGlow{
+  0%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 6px 18px -12px rgba(95,168,160,.7)}
+  50%{box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 8px 24px -10px rgba(140,220,220,.95)}
+}
+@media (prefers-reduced-motion:reduce){#btnSci{animation:none}}
+
+/* ============================================================================
+   v92 · the settings panes and their sheets, as the first proof of the look.
+   Visual only: no copy, no control and no behaviour changes. The subjects strip
+   and the liquid glass are not touched by any rule here.
+   ============================================================================ */
+:root{
+  --row-h:64px;
+  --sh-card:0 1px 0 rgba(255,255,255,.04) inset, 0 12px 28px -22px rgba(0,0,0,.95);
+  --sh-sheet:0 -30px 70px -30px rgba(0,0,0,.85);
+  --tile:38px;
+}
+html[data-theme="light"]{
+  --sh-card:0 1px 2px rgba(16,20,32,.06), 0 12px 28px -24px rgba(16,20,32,.5);
+  --sh-sheet:0 -30px 70px -34px rgba(16,20,32,.5);
+}
+
+/* ---------- the pane: a column of cards, each row a proper row ---------- */
+.set-pane{background:var(--bg)}
+.set-pane-top{padding:6px 6px 10px;border-bottom:1px solid var(--line)}
+.set-body{padding:12px 14px 34px}
+.set-body .set-row2{
+  position:relative;
+  display:flex;align-items:center;gap:14px;
+  min-height:var(--row-h);
+  padding:14px 16px;margin:0 0 10px;
+  border:1px solid var(--line);
+  border-radius:20px;
+  background:linear-gradient(180deg, rgba(var(--tint),.035), rgba(var(--tint),.012)), var(--surface);
+  box-shadow:var(--sh-card);
+  transition:transform var(--m-press) var(--ease), border-color var(--m-state) var(--ease), background var(--m-state) var(--ease);
+}
+.set-body .set-row2:active{transform:scale(.994);border-color:var(--line-2)}
+.set-body .set-row2:last-child{margin-bottom:0}
+.set-body .set-row2.stack{align-items:stretch;gap:12px}
+/* the leading icon becomes a tinted tile, which is what makes the list read as built */
+.set-body .set-row2 > .t-ic{
+  width:var(--tile);height:var(--tile);flex:none;border-radius:12px;
+  display:grid;place-items:center;
+  background:rgba(var(--tint),.06);
+  border:1px solid var(--line);
+  color:var(--muted);
+}
+.set-body .set-row2 > .t-ic svg,.set-body .set-row2 > .t-ic .si{width:20px;height:20px}
+.set-lbl{flex:1;min-width:0}
+.set-lbl b{font-size:15.5px;font-weight:600;letter-spacing:-.005em}
+.set-lbl span{font-size:12.5px;color:var(--faint);margin-top:5px;line-height:1.55}
+.set-ctl{flex:0 1 auto;min-width:0;max-width:56%}
+.set-body .set-row2.stack .set-ctl{max-width:100%}
+/* the value reads as a chip on the trailing edge, not as a form field */
+.set-body .set-select{
+  min-height:38px;padding:8px 30px 8px 12px;border-radius:999px;
+  border:1px solid var(--line-2);background:rgba(var(--tint),.06);
+  font-size:13.5px;color:var(--ink);
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.set-body .set-row2.stack .set-select{border-radius:14px;padding:11px 34px 11px 14px;font-size:14.5px}
+.set-body .set-input{border-radius:14px;border:1px solid var(--line-2);background:rgba(var(--tint),.05);min-height:44px}
+.set-body .switch{transform:none}
+.set-body .set-info{
+  padding:2px 8px 14px;margin:0;border:0;background:transparent;box-shadow:none;
+  color:var(--faint);font-size:12.5px;line-height:1.65;
+}
+.set-nav .set-item{border-radius:14px;padding:12px 14px}
+.set-nav .set-item.on{background:rgba(var(--tint),.08);border-color:var(--line-2)}
+
+/* ---------- the sheet: it arrives like a surface, not like a list ---------- */
+.pks-sheet{
+  padding:12px 16px calc(20px + env(safe-area-inset-bottom));
+  border-radius:30px 30px 0 0;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(var(--tint),.07), transparent 70%),
+    var(--bg);
+  box-shadow:var(--sh-sheet);
+  border-top:1px solid var(--line-2);
+}
+.pks-grab{width:44px;height:5px;margin:2px auto 16px;background:rgba(var(--tint),.26)}
+.pks-h{padding:0 4px 16px}
+.pks-h b{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.pks-h span{font-size:13px;color:var(--muted);margin-top:7px;line-height:1.6}
+.pks-x{width:38px;height:38px;background:rgba(var(--tint),.09)}
+.pks-list{gap:10px;padding:0 0 6px}
+.pks-o{
+  min-height:66px;padding:16px 18px;border-radius:20px;
+  background:linear-gradient(180deg, rgba(var(--tint),.05), rgba(var(--tint),.02));
+  border:1px solid var(--line);
+  transition:background var(--m-state) var(--ease), border-color var(--m-state) var(--ease), transform var(--m-press) var(--ease);
+}
+.pks-o:active{transform:scale(.992)}
+.pks-o .pk-t2 b{font-size:16.5px;font-weight:600;letter-spacing:-.005em}
+.pks-o .pk-t2 i{font-size:12.5px;margin-top:4px}
+.pks-o .pk-ck{
+  width:26px;height:26px;border-radius:50%;
+  border:1.5px solid var(--line-2);
+  color:transparent;
+  transition:background var(--m-state) var(--ease),border-color var(--m-state) var(--ease),color var(--m-state) var(--ease),transform var(--m-travel) cubic-bezier(.2,1.4,.4,1);
+}
+.pks-o.on{
+  background:linear-gradient(180deg, rgba(var(--tint),.10), rgba(var(--tint),.045));
+  border-color:var(--line-2);
+  box-shadow:inset 0 0 0 1px var(--line-2);
+}
+.pks-o.on .pk-ck{background:var(--ink);border-color:var(--ink);color:var(--bg);transform:scale(1.02)}
+
+/* the first-open card of the science bot */
+.sci-intro{border-radius:20px}
+.sci-intro .card-b b{display:block;font-size:15.5px;font-weight:600;margin-bottom:6px}
 </style>
 <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%20%22Menhagy%22%2C%20%22short_name%22%3A%20%22Menhagy%22%2C%20%22start_url%22%3A%20%22./index.html%22%2C%20%22scope%22%3A%20%22./%22%2C%20%22display%22%3A%20%22standalone%22%2C%20%22orientation%22%3A%20%22portrait%22%2C%20%22background_color%22%3A%20%22%230a0b0d%22%2C%20%22theme_color%22%3A%20%22%230a0b0d%22%2C%20%22icons%22%3A%20%5B%7B%22src%22%3A%20%22data%3Aimage/svg%2Bxml%3Bcharset%3Dutf-8%2C%253Csvg%2520xmlns%253D%2522http%253A//www.w3.org/2000/svg%2522%2520viewBox%253D%25220%25200%2520512%2520512%2522%253E%253Crect%2520width%253D%2522512%2522%2520height%253D%2522512%2522%2520rx%253D%2522112%2522%2520fill%253D%2522%25230a0b0d%2522/%253E%253Crect%2520x%253D%252240%2522%2520y%253D%252240%2522%2520width%253D%2522432%2522%2520height%253D%2522432%2522%2520rx%253D%252296%2522%2520fill%253D%2522%252314171c%2522%2520stroke%253D%2522%25232a2f38%2522%2520stroke-width%253D%25224%2522/%253E%253Ctext%2520x%253D%2522256%2522%2520y%253D%2522330%2522%2520font-family%253D%2522system-ui%252Csans-serif%2522%2520font-size%253D%2522220%2522%2520font-weight%253D%2522700%2522%2520fill%253D%2522%2523e9edf3%2522%2520text-anchor%253D%2522middle%2522%253EM%253C/text%253E%253C/svg%253E%22%2C%20%22sizes%22%3A%20%22any%22%2C%20%22type%22%3A%20%22image/svg%2Bxml%22%2C%20%22purpose%22%3A%20%22any%20maskable%22%7D%5D%7D">
 <meta name="theme-color" content="#0a0b0d">
@@ -2285,6 +2409,10 @@ const SELFTEST_Q = [
 /* ================= the science bot =================
    Its own assistant, not a subject tab: it answers science widely, inside the
    syllabus or well past it, and says which is which. */
+const SCI_INTRO = {
+  ar: 'أنا بوت العلم. بجاوب أي سؤال علمي — فيزياء وكيمياء وأحياء وأرض وفلك — سواء من المنهج أو برّه المنهج، وبقولك إمتى المعلومة برّه الكتاب. بشرح الميكانيزم مش الاسم بس، وبفصل اللي متأكد منه عن اللي لسه بيتناقش. وبفتكر اللي تقوله لي عن نفسك لو قلتلي إنه يفضل.',
+  en: 'I am the science bot. I answer any science question, physics, chemistry, biology, earth and space, from the syllabus or well outside it, and I say when something is beyond the book. I explain the mechanism, not just the name, and I separate what is settled from what is still argued. I also remember what you tell me about yourself when it is meant to last.'
+};
 const SCI_DEEP = [
 'SUBJECT: Science, widely: physics, chemistry, biology, earth and space. This assistant takes deep science questions, whether they come from the Egyptian secondary syllabus or from far outside it.',
 '',
@@ -4433,6 +4561,21 @@ function headerPulse(){
   headerWave();
 }
 
+function sciIntroCard(){
+  const lang = (SET.lang === 'en') ? 'en' : 'ar';
+  const card = document.createElement('div');
+  card.className = 'card sci-intro';
+  const b = document.createElement('div');
+  b.className = 'card-b';
+  const h = document.createElement('b');
+  h.textContent = lang === 'en' ? 'What this bot is for' : 'البوت ده ليه';
+  const p = document.createElement('p');
+  p.className = 'lead';
+  p.textContent = SCI_INTRO[lang];
+  b.appendChild(h); b.appendChild(p);
+  card.appendChild(b);
+  return card;
+}
 function switchSubject(id){
   state.active = id;
   try{
@@ -5682,7 +5825,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '3.2';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'e9a4c7';
+const BUILD_ID = 'f3c8b1';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -5752,12 +5895,17 @@ function setLoad(){
   /* only Arabic and English are finished; a saved French, German, Spanish or
      Italian choice falls back to Arabic instead of a half-translated screen */
   if(s.lang !== 'ar' && s.lang !== 'en') s.lang = 'ar';
+  /* the product is Arabic first. A language only counts as chosen when it was
+     picked in Settings; a value left over from an older default goes back to Arabic. */
+  if(!s.langChosen) s.lang = 'ar';
   SET = s;
   return s;
 }
 function setSave(){ try{ localStorage.setItem(SET_KEY, JSON.stringify(SET)); }catch(e){} }
 function setSet(k, v){
   SET[k] = v;
+  /* picking a language is a choice, and a choice is honoured on every later load */
+  if(k === 'lang') SET.langChosen = true;
   setSave();
   setApply();
   maybeRefresh();
@@ -10080,6 +10228,7 @@ function openSettings(){
 $('#btnSettings').addEventListener('click', openSettings);
 const sciBtn = document.getElementById('btnSci');
 if(sciBtn) sciBtn.addEventListener('click', () => { try{ switchSubject('scix'); }catch(e){} });
+try{ document.documentElement.classList.add('has-sci'); }catch(e){}
 $('#setSearch').addEventListener('input', e => {
   setNav(e.target.value);
   document.getElementById('view-settings').classList.remove('pane-open');
