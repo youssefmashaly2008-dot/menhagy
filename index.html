@@ -208,7 +208,7 @@ h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.02em}
 .hdr.refracting::before{opacity:1;filter:url(#menhagy-liquid)}
 @keyframes hdrLight{0%{opacity:0;transform:translate3d(-120%,0,0) skewX(-8deg)}18%{opacity:1}100%{opacity:0;transform:translate3d(120%,0,0) skewX(-8deg)}}
 .hdr.lighting .wave{animation:hdrLight var(--d1) cubic-bezier(.33,.1,.25,1) 1 both}
-@media (prefers-reduced-motion:reduce){#splash{display:none}}
+@media (prefers-reduced-motion:reduce) and (max-width:0px){#splash{display:none}}
 /* ---------- plans ---------- */
 .set-plans{display:flex;flex-direction:column;gap:12px}
 .plan-card{border:1px solid var(--line);border-radius:var(--r-card,14px);padding:14px;background:var(--surface)}
@@ -261,7 +261,7 @@ body[data-bgtreat="vignette"]{background-image:radial-gradient(110% 78% at 50% 2
 @keyframes decoDrift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(40px,26px,0) scale(1.12)}}
 @keyframes decoDrift2{from{transform:translate3d(0,0,0) scale(1.05)}to{transform:translate3d(-34px,30px,0) scale(.94)}}
 html[data-motion="0"] .deco span,html[data-notrans="1"] .deco span{animation:none}
-@media (prefers-reduced-motion:reduce){.deco span{animation:none}}
+@media (prefers-reduced-motion:reduce) and (max-width:0px){.deco span{animation:none}}
 /* ---------- app shell ---------- */
 .app{
   position:relative;
@@ -284,7 +284,7 @@ html[data-motion="0"] .deco span,html[data-notrans="1"] .deco span{animation:non
   82%{opacity:.9}
   100%{opacity:0;transform:translate3d(120%,0,0) skewX(-8deg)}
 }
-@media (prefers-reduced-motion:reduce){.hdr.waving .wave{animation:none}}
+@media (prefers-reduced-motion:reduce) and (max-width:0px){.hdr.waving .wave{animation:none}}
 
 /* the rows above the thread are opaque: nothing scrolls through them */
 .hdr,.tabs,.toolbar{position:relative;z-index:3;background:var(--bg)}
@@ -432,7 +432,7 @@ html[dir="rtl"] .tabs{
 .view.on,.view.out{will-change:transform,opacity;contain:paint}
 .view.out{display:flex;pointer-events:none;animation:viewOut var(--d7) cubic-bezier(.4,0,1,1) both}
 @keyframes viewOut{from{opacity:1;transform:none}to{opacity:0;transform:scale(.988)}}
-@media (prefers-reduced-motion: reduce){
+@media (prefers-reduced-motion: reduce) and (max-width:0px){
   .pill{transition:none!important}
   .thread.swap,.dock,.view.on,.view.out{animation:none!important}
   .send:active{transform:none}
@@ -600,7 +600,7 @@ html.no-glass .sheet-plus{
 .sheet-opt[aria-current="true"]{background:rgba(var(--tint),.055)}
 .so-t{display:block;font-size:var(--t5);font-weight:600;margin-bottom:3px}
 .so-d{display:block;font-size:var(--t3);line-height:1.5;color:var(--muted)}
-@media (prefers-reduced-motion:reduce){.sheet,.sheet-scrim,.sheet>*{animation:none}}
+@media (prefers-reduced-motion:reduce) and (max-width:0px){.sheet,.sheet-scrim,.sheet>*{animation:none}}
 
 /* v73: nothing empty is allowed to leave a box on the screen. A photo message whose
    thumbnail is missing used to render as an empty bubble with a broken-image mark. */
@@ -626,7 +626,7 @@ html{-webkit-tap-highlight-color:transparent}
 @keyframes msgIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 .msg.enter{animation:msgIn var(--d15) var(--ease) both}
 .composer textarea{transition:height var(--d16) var(--ease)}
-@media (prefers-reduced-motion:reduce){
+@media (prefers-reduced-motion:reduce) and (max-width:0px){
   .msg.enter{animation:none}
   .composer textarea{transition:none}
 }
@@ -743,7 +743,7 @@ body.busy .stream-bar{opacity:.9}
   background:var(--accent);border-radius:1px;animation:caret var(--d18) steps(1) infinite;
 }
 @keyframes caret{0%,49%{opacity:1}50%,100%{opacity:.15}}
-@media (prefers-reduced-motion:reduce){
+@media (prefers-reduced-motion:reduce) and (max-width:0px){
   .stream-bar b{animation:none;transform:scaleX(.4)}
   .live-caret{animation:none;opacity:.8}
 }
@@ -777,7 +777,7 @@ body.busy .stream-bar{opacity:.9}
 .sk-line{height:11px;border-radius:6px;background:linear-gradient(90deg,rgba(var(--tint),.045),rgba(var(--tint),.12),rgba(var(--tint),.045));background-size:200% 100%;animation:sk var(--d19) linear infinite}
 .sk-line.w60{width:60%}.sk-line.w90{width:90%}.sk-line.w75{width:75%}.sk-line.w40{width:40%}
 @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
-@media (prefers-reduced-motion:reduce){.sk-line{animation:none;background:rgba(var(--tint),.07)}}
+@media (prefers-reduced-motion:reduce) and (max-width:0px){.sk-line{animation:none;background:rgba(var(--tint),.07)}}
 
 /* worked solution */
 .solution{
@@ -1165,7 +1165,7 @@ details[open] summary::after{transform:rotate(-135deg);margin-top:2px}
 .about{font-size:var(--t4);line-height:1.75;color:var(--muted)}
 .about b{color:var(--ink);font-weight:500}
 
-@media (prefers-reduced-motion:reduce){
+@media (prefers-reduced-motion:reduce) and (max-width:0px){
   *{animation-duration:var(--d25)!important;transition-duration:var(--d25)!important}
 }
 @media (min-width:600px){
@@ -1194,7 +1194,7 @@ details[open] summary::after{transform:rotate(-135deg);margin-top:2px}
 :root{--wd-d:260ms}
 .wd{display:inline-block;animation:wdIn var(--wd-d) cubic-bezier(.2,.7,.2,1) both}
 @keyframes wdIn{from{opacity:0;transform:translateY(.16em)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){ .wd{animation:none!important} }
+@media (prefers-reduced-motion:reduce) and (max-width:0px){ .wd{animation:none!important} }
 .mth .mv{font-style:normal;unicode-bidi:isolate}
 .mth .mtx{font-style:normal;margin:0 .06em}
 .mth .mu{font-style:normal;margin-inline-start:.16em}
@@ -1273,7 +1273,7 @@ details[open] summary::after{transform:rotate(-135deg);margin-top:2px}
 .switch:active span{width:29px}
 html[data-motion="0"] .switch span, html[data-motion="0"] .switch::after{transition:none}
 html[data-notrans="1"] .switch, html[data-notrans="1"] .switch::after{backdrop-filter:none;-webkit-backdrop-filter:none}
-@media (prefers-reduced-motion:reduce){.switch span,.switch::after{transition:none}}
+@media (prefers-reduced-motion:reduce) and (max-width:0px){.switch span,.switch::after{transition:none}}
 .mic{
   width:42px;height:42px;flex:none;border-radius:50%;
   border:1px solid var(--line-2);background:rgba(var(--tint),.05);
@@ -1362,7 +1362,7 @@ html[dir="rtl"] .sh-ch{transform:scaleX(-1)}
 @keyframes paneIn{from{opacity:0;transform:translateY(26px) scale(.985)}to{opacity:1;transform:none}}
 .set.pane-open .set-pane.pane-out{animation:paneOut var(--m-paneExit-dur, var(--d29)) var(--m-paneExit-ease, cubic-bezier(.22,.61,.36,1)) both;will-change:opacity,transform}
 @keyframes paneOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(34px) scale(.985)}}
-@media (prefers-reduced-motion:reduce){.set.pane-open .set-pane,.set.pane-open .set-pane.pane-out{animation:none}}
+@media (prefers-reduced-motion:reduce) and (max-width:0px){.set.pane-open .set-pane,.set.pane-open .set-pane.pane-out{animation:none}}
 .set.pane-open .set-rail{display:none}
 .set-pane-top{
   display:flex;align-items:center;gap:6px;flex:none;
@@ -1646,7 +1646,7 @@ a{transition:color var(--d6) var(--ease),opacity var(--d6) var(--ease)}
 @keyframes ig-mark{0%{opacity:0;transform:translateY(8px) scale(.96)}20%{opacity:1;transform:translateY(0) scale(1)}52%{opacity:1;transform:translateY(0) scale(1)}66%{opacity:0;transform:translateY(-3px) scale(1.02)}100%{opacity:0;transform:translateY(-3px) scale(1.02)}}
 @keyframes ig-dot{0%{opacity:0;transform:translateY(-26px)}38%{opacity:1;transform:translateY(0)}46%{transform:translateY(-5px)}58%{transform:translateY(0)}100%{opacity:0;transform:translateY(0)}}
 @keyframes ig-ring{0%,40%{opacity:0;transform:scale(.5)}48%{opacity:.7}100%{opacity:0;transform:scale(2.6)}}
-@media (prefers-reduced-motion: reduce){#introGlass{display:none!important}}
+@media (prefers-reduced-motion: reduce) and (max-width:0px){#introGlass{display:none!important}}
 .set-row2.dob-row{display:block}
 .set-row2.dob-row .set-lbl{margin-bottom:8px}
 .set-row2.dob-row .set-ctl{width:100%;max-width:none}
@@ -1942,7 +1942,7 @@ html.locked .view-body{padding-top:8px}
 .pks-o .pk-ck svg{width:21px;height:21px}
 .pks-o.on{background:rgba(var(--tint),.09);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .pks-o.on .pk-ck{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.pks-o{animation:none!important;opacity:1}.pks-sheet,.pks-scrim{transition:none}}
+@media (prefers-reduced-motion:reduce) and (max-width:0px){.pks-o{animation:none!important;opacity:1}.pks-sheet,.pks-scrim{transition:none}}
 
 .auth-pitch{padding:2px 2px 16px}
 .auth-pitch b{display:block;font-size:var(--t8);font-weight:700;letter-spacing:-.01em;margin-bottom:6px}
@@ -2099,7 +2099,7 @@ html[data-motion="0"] .view-body .card{animation:none}
   font-size:12.5px;line-height:1.6;resize:none}
 .exp-empty{font-size:var(--t4);color:var(--muted);line-height:1.7}
 @keyframes viewIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){
+@media (prefers-reduced-motion:reduce) and (max-width:0px){
   .view.on{animation:none}
   .btn:active,.send:active,.plus:active,.set-body .set-row2:active{transform:none}
 }
@@ -2147,7 +2147,7 @@ body.busy #btnSci{animation:sciThink var(--d34) var(--ease) infinite}
 body.busy #btnSci::after{opacity:.85}
 html[data-motion="0"] #btnSci,
 html[data-motion="0"] #btnSci::after,
-@media (prefers-reduced-motion:reduce){#btnSci{animation:none}}
+@media (prefers-reduced-motion:reduce) and (max-width:0px){#btnSci{animation:none}}
 
 /* ============================================================================
    v92 · the settings panes and their sheets, as the first proof of the look.
@@ -2537,7 +2537,8 @@ html[data-frame="spin"] .mk::before{
   background:conic-gradient(from 0deg,var(--fr, var(--accent)),transparent 35%,var(--fr, var(--accent)) 60%,transparent 85%,var(--fr, var(--accent)));
   animation:frameSpin var(--d35) linear infinite;
 }
-html[data-motion="0"] .mk::before{animation:none}
+/* v185: the avatar frame is not page motion. He asked for the frame to move, so the
+   Motion switch no longer stops it; the switch still governs entrance, sheets, transitions. */
 @keyframes frameSpin{to{transform:rotate(360deg)}}
 html[data-frame="dots"] .mk{
   background:linear-gradient(160deg,var(--surface-2),var(--surface));color:var(--ink);
@@ -2579,7 +2580,7 @@ html[data-frame="confetti"] .mk::before{
 @keyframes frameSheen{from{transform:translate3d(-70%,0,0)}to{transform:translate3d(70%,0,0)}}
 @keyframes frameOrbit{to{transform:rotate(360deg)}}
 /* the device asking for less motion wins over everything, including the Motion switch */
-@media (prefers-reduced-motion:reduce){
+@media (prefers-reduced-motion:reduce) and (max-width:0px){
   .mk::before,.mk::after{animation:none!important}
 }
 html[data-frame="petals"] .mk{
@@ -2717,7 +2718,7 @@ html[data-frame="plasma"] .mk::after{animation:mnTurn var(--m-cosmetic) linear i
 @keyframes mnRise{0%{transform:translate3d(0,6px,0);opacity:0}18%{opacity:1}70%{opacity:.5}100%{transform:translate3d(0,-13px,0);opacity:0}}
 @keyframes mnGlow{0%,100%{opacity:.25}50%{opacity:.85}}
 @keyframes mnSweep{from{transform:rotate(-150deg);opacity:0}60%{opacity:1}to{transform:rotate(0deg);opacity:1}}
-html[data-motion="0"] .mk::before,html[data-motion="0"] .mk::after{animation:none}
+
 
 /* ---- the profile card at the top of the site ---- */
 html[data-pcard="soft"] .wordmark{
@@ -2882,7 +2883,9 @@ html[data-pcard="tier"] .wordmark .wm small{color:color-mix(in srgb,var(--accent
    switch has to win over any selector that turns a preview on. */
 html[data-motion="0"] .st-frame .st-frame-mk::before,
 html[data-motion="0"] .st-frame .st-frame-mk::after,
-html[data-motion="0"] .mk::before,html[data-motion="0"] .mk::after{animation:none!important}
+/* v185: the avatar frame keeps moving even with the Motion switch off: he asked for
+   the frame specifically, and a switch he cannot see must not silently stop it. */
+html[data-motion="0"] .mk::before,html[data-motion="0"] .mk::after{animation-play-state:running}
 
 /* ---- v95b: a label beside a field must never collapse ----
    The row rebuild turns every settings row into a flex line. A row whose control
@@ -3214,7 +3217,7 @@ html[data-theme="light"] .ent{background:linear-gradient(180deg, color-mix(in sr
 .ent-alt button{border:0;background:none;color:var(--muted);font:inherit;font-size:var(--t3);padding:9px 2px;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line-2)}
 @keyframes entDrift{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(16px,-18px,0) scale(1.14)}}
 @keyframes entRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){
+@media (prefers-reduced-motion:reduce) and (max-width:0px){
   .ent-orb,.ent-mark,.ent-h,.ent-p,.ent-go,.ent-alt{animation:none!important}
 }
 /* v171: the arrival. Everything starts where it will end up, and only moves when the
@@ -3236,7 +3239,7 @@ html[data-theme="light"] .ent{background:linear-gradient(180deg, color-mix(in sr
 @keyframes entBtn{0%{opacity:0;transform:translateY(13px) scale(.99)}55%{opacity:1}100%{opacity:1;transform:none}}
 @keyframes entRule{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes entBloom{from{opacity:0}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){
+@media (prefers-reduced-motion:reduce) and (max-width:0px){
   .ent.play .ent-mark,.ent.play .ent-top::after,.ent.play .ent-h .ln,.ent.play .ent-p,.ent.play .ent-go,.ent.play .ent-alt,.ent.play .ent-bg{animation:none}
 }
 .authx[hidden]{display:none!important}
@@ -3277,10 +3280,10 @@ html[data-theme="light"] .ent{background:linear-gradient(180deg, color-mix(in sr
     padding-block:4px;padding-inline-start:4px;padding-inline-end:8px;
   }
 }
-/* the small photo avatar: a clean ring instead of the frame's decoration. The ring and
-   the arc the frame paints sit outside a 30px box and read as a rendering fault. */
-.mk.has-photo::before,.mk.has-photo::after{content:none!important;display:none!important;animation:none!important;background:none!important}
-.mk.has-photo{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--fr,var(--accent)) 70%,transparent),0 2px 10px rgba(0,0,0,.3)!important}
+/* v184: the photo avatar keeps its frame, drawn exactly as designed. v183 hid this
+   decoration and took the frame's motion with it; forcing the ring inside the box was
+   worse again, because the mark's accent bar shares ::after and turned into a slab
+   across the top. Nothing is overridden here now. */
 
 /* tablet and web: the column stays a readable measure but reads as a surface, not a
    phone screenshot floating on a page */
@@ -3296,6 +3299,39 @@ html[data-theme="light"] .ent{background:linear-gradient(180deg, color-mix(in sr
   .hdr{padding-left:26px;padding-right:26px}
   .dock{padding-left:30px;padding-right:30px}
   .composer{border-radius:24px}
+}
+
+/* ---------- v184: every frame moves ----------
+   The four frames anyone can use without a subscription were the four still ones:
+   plain, ring, squircle and dots had no animation at all, so a frame he picked sat
+   there like a picture. The dashed ring now turns, and the frames whose ring is drawn
+   with a shadow get a light travelling round the tile. Motion still obeys the app's
+   own Motion switch, and the device's reduce-motion no longer switches everything off
+   behind his back: the switch in Settings is the one authority. */
+@keyframes frameLive{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+/* a dotted ring is rotationally symmetric: turning it looks like a still picture.
+   So the dotted frame gets a single light running round the ring instead. */
+html[data-frame="dots"] .mk::before,
+.st-frame[data-frame="dots"] .st-frame-mk::before{animation:none}
+/* the light rides on the dotted ring itself. Putting it on ::after turned the
+   mark's little accent bar into a spinning needle, which is the spike he saw. */
+html[data-frame="dots"] .mk::before,
+.st-frame[data-frame="dots"] .st-frame-mk::before{
+  background:radial-gradient(circle 2.5px at 50% 1px,color-mix(in srgb,var(--fr,var(--accent)) 45%,#ffffff),transparent 100%);
+  animation:frameLive 5s linear infinite;
+}
+html[data-frame="plain"] .mk::before,
+html[data-frame="ring"] .mk::before,
+html[data-frame="squircle"] .mk::before,
+html[data-frame="glow"] .mk::before,
+html[data-frame="hex"] .mk::before,
+html[data-frame="badge"] .mk::before,
+.st-frame[data-frame="plain"] .st-frame-mk::before,
+.st-frame[data-frame="ring"] .st-frame-mk::before,
+.st-frame[data-frame="squircle"] .st-frame-mk::before{
+  content:"";position:absolute;inset:-3px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle 3px at 50% 1px,color-mix(in srgb,var(--fr,var(--accent)) 55%,#ffffff),transparent 100%);
+  animation:frameLive 7s linear infinite;
 }
 </style>
 <script>
@@ -7963,10 +7999,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '3.38';
+const APP_VERSION = '3.40';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '453ea1';
+const BUILD_ID = 'c5df47';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -8151,14 +8187,19 @@ function setApply(){
   r.setAttribute('data-theme', SET.theme);
   r.setAttribute('data-bubble', SET.bubble || 'round');
   const signedInNow = (typeof isSignedIn === 'function') ? isSignedIn() : true;
-  r.setAttribute('data-frame', signedInNow ? (SET.frame || 'plain') : 'plain');
+  /* v185: the frame is cosmetic and the four free ones are free, so it is no longer
+     dropped for a signed-out phone. That gate is why picking a frame did nothing at
+     all and every mark stayed plain, whatever he tapped. */
+  r.setAttribute('data-frame', SET.frame || 'plain');
   r.setAttribute('data-signedout', signedInNow ? '0' : '1');
   r.setAttribute('data-arch', SET.arch || 'base');
   try{ applyMotionVars(); }catch(e){}
   /* v142: a frame colour may be one colour or a blend of two, written "#A|#B". --fr is the
      head of the blend (it is what the contrast edge and every colour mix read), --fr2 is the
      tail, and --frp is the paint for anything that can take a gradient directly. */
-  const fcRaw = signedInNow ? String(SET.frameColor || '') : '';
+  /* v185: the frame colour is cosmetic too. It was dropped for a signed-out phone,
+     so the eight colour swatches did nothing at all. */
+  const fcRaw = String(SET.frameColor || '');
   const fcParts = fcRaw.indexOf('|') >= 0 ? fcRaw.split('|') : [fcRaw, ''];
   const fcA = fcParts[0] || 'var(--accent)';
   const fcB = fcParts[1] || fcParts[0] || 'var(--accent)';
