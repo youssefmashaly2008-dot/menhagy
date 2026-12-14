@@ -172,6 +172,9 @@ h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.02em}
 
 /* ---------- entry sequence ---------- */
 #splash{position:fixed;inset:0;z-index:9999;background:var(--bg);overflow:hidden}
+/* v186: the app does not paint behind the opaque splash. A full-screen paint under a
+   covered plate is wasted work, and on a phone it is the stutter in the entrance. */
+html.ent-booting #app{visibility:hidden}
 #splash .sp-glow{
   position:absolute;left:50%;top:52%;width:520px;height:520px;margin:-260px 0 0 -260px;
   border-radius:50%;pointer-events:none;opacity:0;
@@ -3235,7 +3238,7 @@ html[data-theme="light"] .ent{background:linear-gradient(180deg, color-mix(in sr
 /* it lands with weight: a short overshoot, then settle. The delay covers the splash's
    flight, so the two never overlap and there is never a second mark on screen. */
 @keyframes entMarkIn{0%{opacity:0;transform:scale(.9)}55%{opacity:1;transform:scale(1.055)}100%{opacity:1;transform:scale(1)}}
-@keyframes entLine{from{opacity:0;transform:translateY(15px);filter:blur(5px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes entLine{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:none;filter:blur(0)}}
 @keyframes entBtn{0%{opacity:0;transform:translateY(13px) scale(.99)}55%{opacity:1}100%{opacity:1;transform:none}}
 @keyframes entRule{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes entBloom{from{opacity:0}to{opacity:1}}
@@ -3284,6 +3287,21 @@ html[data-theme="light"] .ent{background:linear-gradient(180deg, color-mix(in sr
    decoration and took the frame's motion with it; forcing the ring inside the box was
    worse again, because the mark's accent bar shares ::after and turned into a slab
    across the top. Nothing is overridden here now. */
+
+/* v185: the small accent bar under the letter in the header. The frame rules set
+   `inset:-5px` on the mark's ::after for their rings, and that took the bar with it:
+   it became a 38px wide 2px line floating above the avatar, which is the "decoration
+   at the top left" he reported. The bar gets its own geometry back on the frames that
+   do not draw their ring on ::after. */
+html[data-frame="plain"] .hdr .mk::after,
+html[data-frame="dots"] .hdr .mk::after,
+html[data-frame="glow"] .hdr .mk::after,
+html[data-frame="hex"] .hdr .mk::after,
+html[data-frame="spin"] .hdr .mk::after,
+html[data-frame="plain"] .ai-label .ai-av::after{
+  inset:auto;left:7px;right:7px;bottom:3px;top:auto;height:2px;border-radius:2px;
+  background:var(--accent);opacity:.9;box-shadow:0 0 8px color-mix(in srgb,var(--accent) 55%,transparent);
+}
 
 /* tablet and web: the column stays a readable measure but reads as a surface, not a
    phone screenshot floating on a page */
@@ -3388,6 +3406,9 @@ html[data-frame="badge"] .mk::before,
 <div class="deco" id="deco" aria-hidden="true"><span></span><span></span><span></span></div>
 <div id="splash" aria-hidden="true"><div class="sp-glow"></div><div class="sp-stage"><div class="sp-mark"><span class="sp-tile" id="splTile">M</span></div></div></div><svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="menhagy-liquid" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.008 0.02" numOctaves="2" seed="7" result="noise"><animate attributeName="seed" from="7" to="19" dur="0.42s" fill="freeze"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G"><animate attributeName="scale" from="0" to="18" dur="0.2s" fill="freeze" keyTimes="0;1" calcMode="spline" keySplines="0.3 0 0.6 1"/><animate attributeName="scale" from="18" to="0" begin="0.2s" dur="0.22s" fill="freeze"/></feDisplacementMap></filter></svg>
 
+<script>/* set before the app markup exists, so its first paint is skipped */
+(function(){try{document.documentElement.classList.add("ent-booting");
+setTimeout(function(){try{document.documentElement.classList.remove("ent-booting");}catch(e){}},2600);}catch(e){}})();</script>
 <div class="app" id="app">
   <div class="stream-bar"><b></b></div>
 <div id="introGlass" aria-hidden="true"><span class="ig-veil"></span><span class="ig-ring"></span><span class="ig-chip"><span class="ig-mark">M<span class="ig-dot"></span></span></span></div>
@@ -7999,10 +8020,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '3.40';
+const APP_VERSION = '3.42';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'c5df47';
+const BUILD_ID = '05f625';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -16867,11 +16888,19 @@ if(window.visualViewport){
 
 
 /* ================= entry sequence ================= */
-(function entryBoot(){
+function entryBoot(){
+  /* v186: the splash covers the app, so the app is not painted while it is up. Painting a
+     whole screen behind an opaque plate is what made the entrance stutter on a phone. */
+  try{
+    const st = document.createElement('style');
+    st.textContent = 'body.ent-booting #app{visibility:hidden}';
+    document.head.appendChild(st);
+    document.body.classList.add('ent-booting');
+  }catch(e){}
   const el = document.getElementById('splash');
   if(!el) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(reduced){ el.remove(); return; }
+  if(reduced){ el.remove(); try{ document.documentElement.classList.remove('ent-booting'); }catch(e){} return; }
 
   const glow = el.querySelector('.sp-glow');
   const mark = el.querySelector('.sp-mark');
@@ -16898,6 +16927,8 @@ if(window.visualViewport){
   function travel(){
     if(finished) return;
     finished = true;
+    try{ document.documentElement.classList.remove('ent-booting'); }catch(e){}
+    try{ document.body.classList.remove('ent-booting'); }catch(e){}
     try{ if(window.__entrancePlay) window.__entrancePlay(); }catch(e){}
     let dx = 0, dy = 0, sc = 0.24;
     try{
@@ -16917,11 +16948,11 @@ if(window.visualViewport){
        header-sized while it is still travelling, so the eye follows one object. */
     const mid = sc * 2.1, late = sc * 1.22;
     const t = run(mark, [
-      { transform: 'translate(0px,0px) scale(1)', opacity: 1, textShadow: '0 12px 30px rgba(0,0,0,.38)', offset: 0 },
-      { transform: 'translate(' + (dx * 0.30) + 'px,' + (dy * 0.34) + 'px) scale(' + mid + ')', textShadow: '0 9px 22px rgba(0,0,0,.30)', offset: 0.34 },
-      { transform: 'translate(' + (dx * 0.66) + 'px,' + (dy * 0.70) + 'px) scale(' + late + ')', textShadow: '0 5px 12px rgba(0,0,0,.18)', offset: 0.70 },
-      { transform: 'translate(' + (dx * 0.92) + 'px,' + (dy * 0.93) + 'px) scale(' + (sc * 1.04) + ')', opacity: 1, textShadow: '0 3px 9px rgba(0,0,0,.12)', offset: 0.86 },
-      { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ')', opacity: 0, textShadow: '0 2px 6px rgba(0,0,0,0)', offset: 1 }
+      { transform: 'translate(0px,0px) scale(1)', opacity: 1, offset: 0 },
+      { transform: 'translate(' + (dx * 0.30) + 'px,' + (dy * 0.34) + 'px) scale(' + mid + ')', offset: 0.34 },
+      { transform: 'translate(' + (dx * 0.66) + 'px,' + (dy * 0.70) + 'px) scale(' + late + ')', offset: 0.70 },
+      { transform: 'translate(' + (dx * 0.92) + 'px,' + (dy * 0.93) + 'px) scale(' + (sc * 1.04) + ')', opacity: 1, offset: 0.86 },
+      { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ')', opacity: 0, offset: 1 }
     ], { duration: 560, easing: 'cubic-bezier(.42,0,.58,1)', fill: 'forwards' });
 
     /* the plate starts to go only past the halfway point of the travel and
@@ -16947,9 +16978,9 @@ if(window.visualViewport){
 
   /* 2. the mark arrives with weight and settles, its shadow growing as it lands */
   const land = run(mark, [
-    { opacity: 0, transform: 'translateY(16px) scale(.86)', filter: 'blur(7px)', textShadow: '0 22px 50px rgba(0,0,0,0)' },
-    { opacity: 1, transform: 'translateY(0px) scale(1.04)', filter: 'blur(0px)', textShadow: '0 26px 62px rgba(0,0,0,.6)', offset: .66 },
-    { transform: 'translateY(0px) scale(1)', textShadow: '0 12px 30px rgba(0,0,0,.38)' }
+    { opacity: 0, transform: 'translateY(16px) scale(.86)' },
+    { opacity: 1, transform: 'translateY(0px) scale(1.04)', offset: .66 },
+    { transform: 'translateY(0px) scale(1)' }
   ], { duration: 480, delay: 60, easing: 'cubic-bezier(.2,.9,.28,1)', fill: 'forwards' });
 
   /* 3. then it becomes the header mark, one object, no cross-fade */
@@ -16957,6 +16988,16 @@ if(window.visualViewport){
   setTimeout(() => { if(!finished) travel(); }, 1400);
   /* whatever happens with timers or throttling, the plate is gone within 3s */
   setTimeout(() => { if(el.parentNode) el.remove(); }, 2200);
+}
+/* v186: the entrance starts after the document has loaded and the browser has finished
+   its first parse and layout. Started inline, a 300-400ms main-thread stall landed in
+   the middle of the animation on a slower phone, which is the lag he can see. */
+(function entryStart(){
+  let started = false;
+  const go = () => { if(started) return; started = true; requestAnimationFrame(() => requestAnimationFrame(entryBoot)); };
+  if(document.readyState === 'complete') go();
+  else window.addEventListener('load', go, {once:true});
+  setTimeout(go, 900);
 })();
 /* the entrance's own arrival runs from .play, which the splash sets as the mark
    starts its flight; with no splash (reduced motion) it plays at once */
