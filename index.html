@@ -8064,10 +8064,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '3.46';
+const APP_VERSION = '3.47';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'c41052';
+const BUILD_ID = '3533f4';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -17050,12 +17050,10 @@ function entryBoot(){
   }
 
   window.__entryTravel = travel;
-  function skip(){
-    anims.forEach(a => { try{ a.finish(); }catch(e){} });
-    travel();
-  }
-  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev =>
-    window.addEventListener(ev, skip, { once: true, passive: true }));
+  /* v199: the splash used to jump to the end on the first pointerdown, wheel or
+     touch, so an accidental tap cut the entrance short and the jump itself read as
+     a stutter. The sequence now runs on its own timing and no input shortens it;
+     the splash covers the screen, so there is nothing to press on it anyway. */
 
   /* 1. light before form: the screen has depth before the mark exists */
   if(glow) run(glow, [
