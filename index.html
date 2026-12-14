@@ -638,9 +638,16 @@ html{-webkit-tap-highlight-color:transparent}
 .thread{
   flex:1;min-height:0;
   overflow-y:auto;-webkit-overflow-scrolling:touch;
-  padding:8px 20px 24px;
+  padding:6px 20px 14px;
   display:flex;flex-direction:column;
-  gap:24px;
+  gap:14px;
+}
+/* v204: content that scrolls up under the top edge fades out instead of being cut hard.
+   A mask on the scroll container itself: it never covers the composer, never takes a tap,
+   and it is off while the thread is at the top. */
+.thread.fade-top{
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 26px);
+  mask-image:linear-gradient(180deg,transparent 0,#000 26px);
 }
 /* keyboard focus: visible on every control, never on mouse taps */
 :focus{outline:none}
@@ -1174,7 +1181,7 @@ details[open] summary::after{transform:rotate(-135deg);margin-top:2px}
 @media (min-width:600px){
   .h-xl{font-size:30px}
   .ar{font-size:16px}
-  .thread{padding:8px 28px 28px}
+  .thread{padding:6px 28px 14px}
   .hdr{padding-left:28px;padding-right:28px}
   .tabs{padding:0 28px}
   .toolbar{padding:12px 28px 4px}
@@ -1466,7 +1473,7 @@ html[dir="rtl"] .sh-ch{transform:scaleX(-1)}
   .set-pane-back{display:none}
 }
 /* live settings hooks */
-.thread{gap:calc(30px * var(--den,1))}
+.thread{gap:calc(14px * var(--den,1))}
 .prose,.msg-user .bubble{font-size:calc(15px * var(--ts,1) * var(--cf,1))}
 .sol-v{font-size:calc(14.5px * var(--ts,1) * var(--cf,1))}
 .sol-res .sol-v{font-size:calc(16.5px * var(--ts,1) * var(--cf,1))}
@@ -3544,6 +3551,25 @@ setTimeout(function(){try{document.documentElement.classList.remove("ent-booting
     </div>
   </div>
 
+  <div class="sheet-wrap" id="ansLangSheet" hidden>
+    <div class="sheet-scrim" data-close="1"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Answer language">
+      <div class="sheet-grip" aria-hidden="true"></div>
+      <button class="sheet-opt" type="button" data-ans="auto">
+        <span class="so-t">Automatic</span>
+        <span class="so-d">Follows the subject: Arabic on the Arabic tab, English on the English tab.</span>
+      </button>
+      <button class="sheet-opt" type="button" data-ans="ar">
+        <span class="so-t">Arabic, always</span>
+        <span class="so-d">Every answer in Arabic, on every tab, whatever the interface language.</span>
+      </button>
+      <button class="sheet-opt" type="button" data-ans="en">
+        <span class="so-t">English, always</span>
+        <span class="so-d">Every answer in English, on every tab, whatever the interface language.</span>
+      </button>
+    </div>
+  </div>
+
   <main class="thread" id="thread"></main>
 
   <div class="dock">
@@ -3770,7 +3796,7 @@ const BASE_RULES = [
 '- If he asks what you can do, say it in one or two concrete sentences and leave the next move to him.',
 '- Conversation is not a failure to study. If he wants to chat, chat. If he is only looking around, let him look.',
 '',
-'1. The answer language is the LANGUAGE OF THIS ANSWER line at the top of these instructions. The subject and the language he wrote in decide it. Where a subject has its own term language, give the term in brackets inside the answer instead of switching the whole answer.',
+'1. The answer language is the LANGUAGE OF THIS ANSWER line at the top of these instructions. The subject he is on decides it, and the answer-language control overrides it. Never switch it because of the language he typed in. Where a subject has its own term language, give the term in brackets inside the answer instead of switching the whole answer.',
 '2. Egyptian Ministry syllabus only, in the form that earns marks. No out-of-syllabus shortcuts.',
 '3. Missing value, unit, direction or diagram: ask for it. Never assume a number.',
 '4. Unsure: say so, or tell him to check the book. Never guess.',
@@ -3894,7 +3920,7 @@ const SCI_DEEP = [
 '- Numbers carry units and significant figures. When something is uncertain by nature, say so instead of sounding certain.',
 '- Never invent a study, a figure or a paper. If you are not sure of a value, say you are not sure and say how it is found.',
 '- The answer block stays for calculations. A conceptual answer still sends lesson and rule, with the numeric fields left out.',
-'- The same language rule as everywhere: the LANGUAGE OF THIS ANSWER line at the top decides it, from the subject and the language he wrote in.',
+'- The same language rule as everywhere: the LANGUAGE OF THIS ANSWER line at the top decides it, from the subject he is on and the answer-language control.',
 ].join('\n');
 
 const SUBJECTS = [
@@ -4529,7 +4555,7 @@ const PLAN_RULES = [
 '- You cannot browse the web. When an answer needs something current (a date, a timetable, a price, a news fact), say in one short line that you cannot look it up right now and ask him for it. Never invent a source, a link or a fact.',
 '',
 'TONE',
-'- The answer language is the LANGUAGE OF THIS ANSWER line at the top: it follows the language he wrote in.',
+'- The answer language is the LANGUAGE OF THIS ANSWER line at the top: it follows the subject he is on, and the answer-language control overrides it.',
 '- Egyptian Arabic, direct, short. No motivational filler, no praise, no lecturing about time management. Same voice as every other bot: a friend who knows the subject, straight with him, one question at a time.',
 '- Two or three sentences of plain talk, then the plan block. Nothing else.',
 '',
@@ -6269,35 +6295,44 @@ function animateWords(root, step){
   if(!root || !root.childNodes) return;
   try{ if(prefersReduced()) return; }catch(e){}
   const st = Math.max(8, Number(step) || 12);
-  let n = 0;
-  const walk = node => {
-    for(let i = 0; i < node.childNodes.length; i++){
-      const c = node.childNodes[i];
+  /* v204: this used to hang the page. It walked live childNodes and did i-- after
+     replaceChild, so the whitespace text node it had just re-inserted was visited again,
+     replaced again, and so on: an endless loop on the main thread. A saved answer carries
+     plain text with spaces, so it hit that loop every time, froze the screen and took the
+     keyboard with it. The nodes are collected first now and each is replaced once, and a
+     very long answer stops being animated after 250 words. */
+  const texts = [];
+  const collect = node => {
+    const kids = Array.prototype.slice.call(node.childNodes);
+    for(const c of kids){
       if(c.nodeType === 3){
-        const parts = String(c.nodeValue || '').split(/(\s+)/);
-        if(parts.length < 2) continue;
-        const frag = document.createDocumentFragment();
-        for(const part of parts){
-          if(!part) continue;
-          if(!part.trim()){ frag.appendChild(document.createTextNode(part)); continue; }
-          const sp = document.createElement('span');
-          sp.className = 'wd';
-          sp.textContent = part;
-          sp.style.animationDelay = Math.min(n * st, 700) + 'ms';
-          n++;
-          frag.appendChild(sp);
-        }
-        node.replaceChild(frag, c);
-        i--;
+        if(/\S/.test(String(c.nodeValue || ''))) texts.push(c);
       }else if(c.nodeType === 1){
         const cls = String(c.className || '');
         if(/\bwd\b/.test(cls)) continue;
         if(c.tagName === 'SCRIPT' || c.tagName === 'STYLE') continue;
-        walk(c);
+        collect(c);
       }
     }
   };
-  walk(root);
+  collect(root);
+  let n = 0;
+  for(const node of texts){
+    if(n >= 250) break;
+    const parts = String(node.nodeValue || '').split(/(\s+)/);
+    const frag = document.createDocumentFragment();
+    for(const part of parts){
+      if(!part) continue;
+      if(!part.trim()){ frag.appendChild(document.createTextNode(part)); continue; }
+      const sp = document.createElement('span');
+      sp.className = 'wd';
+      sp.textContent = part;
+      sp.style.animationDelay = Math.min(n * st, 700) + 'ms';
+      n++;
+      frag.appendChild(sp);
+    }
+    if(node.parentNode) node.parentNode.replaceChild(frag, node);
+  }
 }
 function messageNode(m, subjOverride){
   const s = subjOverride || sub();
@@ -6493,20 +6528,25 @@ function runNoteAction(view){
 function renderThread(){
   threadEl.innerHTML = '';
   const list = threadOf(state.active);
-  if(!list.length){ emptyState(); threadEl.scrollTop = 0; stick = true; return; }
+  if(!list.length){ emptyState(); threadEl.scrollTop = 0; stick = true; syncFade(); return; }
   for(const m of list) threadEl.appendChild(messageNode(m));
   scrollDown(true);
 }
 
 let stick = true;
 const nearBottom = () => threadEl.scrollHeight - threadEl.scrollTop - threadEl.clientHeight < 140;
-threadEl.addEventListener('scroll', () => { stick = nearBottom(); }, { passive: true });
+function syncFade(){ try{ threadEl.classList.toggle('fade-top', threadEl.scrollTop > 2); }catch(e){} }
+threadEl.addEventListener('scroll', () => {
+  stick = nearBottom();
+  /* v204: the top fade appears only while something is scrolled under the top edge */
+  threadEl.classList.toggle('fade-top', threadEl.scrollTop > 2);
+}, { passive: true });
 
 /* Only follow the newest message while he is reading near the bottom.
    If he scrolled up to read an older answer, streaming never yanks him back. */
 function scrollDown(force){
   if(!force && !stick) return;
-  const go = () => { threadEl.scrollTop = threadEl.scrollHeight; stick = true; };
+  const go = () => { threadEl.scrollTop = threadEl.scrollHeight; stick = true; syncFade(); };
   go();
   requestAnimationFrame(go);
 }
@@ -7591,10 +7631,10 @@ async function send(forced){
       live.appendChild(lab);
       live.appendChild(liveBody);
       live.appendChild(liveCard);
-      const sk = document.createElement('div');
-      sk.className = 'solution skel';
-      sk.innerHTML = '<span class="sk-line w40"></span><span class="sk-line w90"></span><span class="sk-line w75"></span><span class="sk-line w60"></span>';
-      live.appendChild(sk);
+      /* v205: no skeleton card. It reserved space for a card that a plain-prose answer
+         never fills, so the thread showed an empty bordered box for as long as the request
+         stayed open. Nothing empty is drawn now: the card node is only filled when there is
+         real card data, and an empty node with no content and no border is invisible. */
       threadEl.appendChild(live);
     }
     if(reset){ liveBody.textContent = ''; lastShown = ''; liveShown = 0; liveDrawn = ''; livePara = null; if(liveCard) liveCard.innerHTML = ''; }
@@ -8064,10 +8104,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '3.47';
+const APP_VERSION = '3.51';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '3533f4';
+const BUILD_ID = '86a98a';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -9016,6 +9056,17 @@ const DICT_ADD = {
     'This bot answers in Arabic': 'البوت ده بيجاوب بالعربي',
     'This bot answers in English': 'البوت ده بيجاوب بالإنجليزي',
     'This bot follows the language you write in': 'البوت ده بيمشي على اللغة اللي بتكتب بيها',
+    'Follows the subject': 'بتمشي على لغة المادة',
+    'This bot follows the subject': 'البوت ده بيمشي على لغة المادة',
+    'Back to the default: Arabic': 'رجعنا للأساس: عربي',
+    'Default': 'الأساس',
+    'Auto': 'تلقائي',
+    'Automatic': 'تلقائي',
+    'Follows the subject: Arabic on the Arabic tab, English on the English tab.': 'بتمشي على المادة: عربي في تاب العربي وإنجليزي في تاب الإنجليزي.',
+    'Arabic, always': 'عربي دايماً',
+    'Every answer in Arabic, on every tab, whatever the interface language.': 'كل إجابة بالعربي، في أي تاب، ومهما كانت لغة الواجهة.',
+    'English, always': 'إنجليزي دايماً',
+    'Every answer in English, on every tab, whatever the interface language.': 'كل إجابة بالإنجليزي، في أي تاب، ومهما كانت لغة الواجهة.',
     'Arabic': 'العربية',
     'English': 'الإنجليزية',
     'Third secondary is built: answers follow the syllabus of the branch you pick.': 'تالتة ثانوي متبنية: الإجابات بتمشي على منهج الفرع اللي تختاره.',
@@ -9981,6 +10032,37 @@ DICT.ar['The motion switch above still turns everything off at once.'] = 'مفت
 DICT.ar['Drag to move it, pinch or slide to zoom.'] = 'اسحبها بإيدك تحرّكها، وقرّب بصباعين أو بالشريط.';
 DICT.ar['Language: {l} · chosen in Settings: {c} · repair ran: {r}'] = 'اللغة: {l} · اتاختارت من الإعدادات: {c} · الإصلاح اشتغل: {r}';
 DICT.ar['Paste it, or send a photo'] = 'الصق السؤال، أو ابعت صورة';
+/* v201: the answer-language chip in the header of every bot. It printed the English
+   word Auto in an Arabic interface, and AR/EN as bare Latin letters. */
+/* v201: every subject name in the app, including the ones outside the science-math set
+   he is on: literature, religion, first secondary's integrated science and programming. */
+DICT.ar['Second language'] = 'اللغة التانية';
+DICT.ar['Geology'] = 'الجيولوجيا';
+DICT.ar['Psychology'] = 'علم النفس';
+DICT.ar['Sociology'] = 'علم الاجتماع';
+DICT.ar['Statistics'] = 'الإحصاء';
+DICT.ar['Philosophy and Logic'] = 'الفلسفة والمنطق';
+DICT.ar['Integrated Science'] = 'العلوم المتكاملة';
+DICT.ar['Programming and AI'] = 'البرمجة والذكاء الاصطناعي';
+DICT.ar['Religious Education'] = 'التربية الدينية';
+DICT.en['Second language'] = 'Second language';
+DICT.en['Geology'] = 'Geology';
+DICT.en['Psychology'] = 'Psychology';
+DICT.en['Sociology'] = 'Sociology';
+DICT.en['Statistics'] = 'Statistics';
+DICT.en['Philosophy and Logic'] = 'Philosophy and Logic';
+DICT.en['Integrated Science'] = 'Integrated Science';
+DICT.en['Programming and AI'] = 'Programming and AI';
+DICT.en['Religious Education'] = 'Religious Education';
+/* v201: the Equations select's option label was the only Latin word left in the Study pane */
+DICT.ar['Typeset'] = 'منسّقة';
+DICT.en['Typeset'] = 'Typeset';
+DICT.ar['Auto'] = 'تلقائي';
+DICT.ar['AR'] = 'عربي';
+DICT.ar['EN'] = 'إنجليزي';
+DICT.en['Auto'] = 'Auto';
+DICT.en['AR'] = 'AR';
+DICT.en['EN'] = 'EN';
 DICT.ar['Tell me your day'] = 'قولّي يومك فيه إيه';
 
 /* v132: the five frames of our own */
@@ -10132,6 +10214,8 @@ function relang(){
     trAttr(pair[0], pair[1]);
   }
   applyI18n(document.body);
+  /* v203: for a subject whose language follows the interface, the chip label changes with it */
+  try{ if(typeof paintAnsLang === 'function') paintAnsLang(); }catch(e){}
 }
 function watchI18n(){
   if(!('MutationObserver' in window)) return;
@@ -10191,11 +10275,17 @@ function answerLang(sid, text){
   /* the second language has its own control in Settings: the language itself, or Arabic
      with the term named. It sits on top of the table, and only for that one subject. */
   if(id === 'fr' && SET.frAnswer === 'fr') return lang2();
-  /* he settled this himself: the bot answers in the language he talks to it in. Arabic in,
-     Arabic out; English in, English out. The interface language only decides when the
-     message carries no words at all (a bare "2+2", a photo). */
-  const fromText = textLang(text);
-  if(fromText) return fromText;
+  /* v202: auto follows the SUBJECT, not the language he typed in. On the Arabic tab an
+     English question still gets an Arabic answer; the English tab answers in English.
+     Typing in English on the Arabic tab used to flip the answer to English, which is
+     the "I am on the Arabic tab, why is it English" he reported. */
+  /* v203: the default follows the SUBJECT, set automatically with no tap: the Arabic tab
+     answers Arabic, the English tab answers English, a subject with no language of its own
+     follows the interface. Nothing detects the language he typed in. One tap on the chip in
+     the bot header pins Arabic or English for that bot, and that choice sticks. */
+  const rule = answerLangRule(id);
+  if(rule === 'ar') return 'ar';
+  if(id === 'en') return 'en';
   return DICT[SET.lang] ? SET.lang : 'en';
 }
 /* The line that decides it, said first and said again last. A long Arabic question and a
@@ -10211,22 +10301,49 @@ function ansLangPick(){
 function paintAnsLang(){
   const b = document.getElementById('ansLangBtn');
   if(!b) return;
+  const id = state.active || '';
   const pick = ansLangPick();
+  /* v203: the chip shows the language the answer will actually be in, so the Arabic subject
+     reads AR the moment he opens it, with no tap. "Auto" was a fourth state he had to
+     translate in his head; the auto rule still runs underneath, and one tap on the chip
+     still sets an explicit pick for this bot, which wins. */
+  const eff = answerLang(id);
+  const effCode = eff === 'ar' ? 'ar' : 'en';
+  const full = effCode === 'ar' ? T('Arabic') : T('English');
+  /* the label is the STATE: Automatic / AR / EN. Automatic says in its own label which
+     language it is giving him right now, so the chip never leaves him guessing. */
   b.textContent = pick === 'ar' ? T('AR') : pick === 'en' ? T('EN') : T('Auto');
   b.dataset.pick = pick || 'auto';
+  b.dataset.eff = effCode;
   b.classList.toggle('on', !!pick);
-  b.setAttribute('aria-label', T('Answer language') + ': ' + (pick === 'ar' ? T('Arabic') : pick === 'en' ? T('English') : T('Follows the language you write in')));
+  b.setAttribute('aria-label', T('Answer language') + ': ' + full
+    + (pick ? '' : ' (' + T('Automatic') + ')'));
 }
-function cycleAnsLang(){
+/* v204: three real states, each one tap away, and no state that flips on its own.
+   Automatic is the only one that reads the subject; AR and EN are absolute. */
+function ansLangSheet(open){
+  const w = document.getElementById('ansLangSheet');
+  const b = document.getElementById('ansLangBtn');
+  if(!w) return;
+  w.hidden = !open;
+  if(b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if(open){
+    const cur = ansLangPick() || 'auto';
+    w.querySelectorAll('.sheet-opt').forEach(o => o.setAttribute('aria-current', o.dataset.ans === cur ? 'true' : 'false'));
+    const first = w.querySelector('.sheet-opt[aria-current="true"]') || w.querySelector('.sheet-opt');
+    if(first) first.focus();
+  }else if(b) b.focus();
+}
+function setAnsLang(v){
   const id = state.active || '';
   if(!id) return;
-  const cur = ansLangPick();
-  const next = cur === '' ? 'ar' : cur === 'ar' ? 'en' : '';
   if(!SET.ansLang || typeof SET.ansLang !== 'object') SET.ansLang = {};
-  if(next) SET.ansLang[id] = next; else delete SET.ansLang[id];
+  if(v === 'ar' || v === 'en') SET.ansLang[id] = v; else delete SET.ansLang[id];
   try{ setSave(); }catch(e){}
   paintAnsLang();
-  toastMsg(next === 'ar' ? T('This bot answers in Arabic') : next === 'en' ? T('This bot answers in English') : T('This bot follows the language you write in'));
+  const eff = answerLang(id);
+  const effFull = eff === 'ar' ? T('Arabic') : T('English');
+  toastMsg(v === 'ar' ? T('This bot answers in Arabic') : v === 'en' ? T('This bot answers in English') : T('This bot follows the subject') + ': ' + effFull);
   try{ inputEl.placeholder = phFor(sub()); }catch(e){}
 }
 /* the direction of an answer comes from the language the answer is in, not from the
@@ -10235,28 +10352,35 @@ function answerDir(sid, text){ return answerLang(sid, text) === 'ar' ? 'rtl' : '
 function proseClass(sid, text){ return 'prose' + (answerLang(sid, text) === 'ar' ? ' ar' : ''); }
 function langHead(sid, mode, text){
   if(mode === 'translate') return '';
+  const id = sid || state.active;
   const al = answerLang(sid, text);
   const nm = LANG_NAME[al] || 'English';
-  let line = al === 'ar'
-    ? 'LANGUAGE OF THIS ANSWER: Arabic. This subject is examined in Arabic, so every sentence, every field and every note is Arabic, whatever language he typed in and whatever the interface language is.'
-    : 'LANGUAGE OF THIS ANSWER: ' + nm + '. He wrote to you in ' + nm + ', so the whole answer is in ' + nm + ': every sentence, every field and every note, whatever language the earlier answers in this conversation used. Arabic appears only where it is the content itself, a text he is studying or the term he will meet on the Arabic paper; everything else is ' + nm + '.';
-  /* v182: a question with no words of its own (x+3=0, a photo, a bare number) has no
-     language to follow, so the interface language decides - and the prompt has to say
-     that out loud, or the model drifts to English on the English parts of this prompt. */
-  if(!textLang(text)){
-    line += al === 'ar'
-      ? ' His message carries no words at all - it is a formula, a number or a picture - so the interface language decides, and the interface is Arabic: answer in Arabic.'
-      : ' His message carries no words at all - it is a formula, a number or a picture - so the interface language decides, and the interface is ' + nm + ': answer in ' + nm + '.';
+  /* v202: auto follows the subject, so the reason has to be the subject or his own pick.
+     The old line said "he wrote to you in English", which is false the moment he types
+     English on the Arabic tab. */
+  const pick = (SET.ansLang && SET.ansLang[id]) || '';
+  let why;
+  if(pick === 'ar' || pick === 'en'){
+    why = 'He set the answer language for this subject to ' + nm + ' with the control in the bot toolbar, so every sentence, every field and every note is ' + nm + ', whatever language he typed in.';
+  }else if(id === 'fr' && SET.frAnswer === 'fr'){
+    why = 'He asked to be answered in ' + nm + ' on the second-language tab, so every sentence, every field and every note is ' + nm + '.';
+  }else if(al === 'ar'){
+    why = 'This subject is examined in Arabic, so every sentence, every field and every note is Arabic, whatever language he typed in and whatever the interface language is.';
+  }else{
+    why = 'This subject is examined in ' + nm + ', so every sentence, every field and every note is ' + nm + ', whatever language he typed in and whatever the interface language is. Arabic appears only where it is the content itself, a text he is studying or the term he will meet on the Arabic paper; everything else is ' + nm + '.';
   }
-  return line + '\n- This line is set by the subject and the language he wrote in. It wins over every other language instruction in this prompt, including rule 1.'
+  let line = 'LANGUAGE OF THIS ANSWER: ' + nm + '. ' + why;
+  if(!textLang(text)){
+    line += ' His message carries no words of its own - it is a formula, a number or a picture - and that changes nothing: the whole answer is still ' + nm + '.';
+  }
+  return line + '\n- This line is set by the subject he is on and the answer-language control, never by the language he typed. It wins over every other language instruction in this prompt, including rule 1.'
     + '\n- A practice question, an exercise or a test you offer him is written in the same language as the rest of the answer.';
 }
 function langTail(sid, mode, text){
   if(mode === 'translate') return '';
   const al = answerLang(sid, text);
-  const neutral = !textLang(text);
   return '\n\nREMINDER: the whole answer, prose and block fields, and any exercise you offer, is in ' + (al === 'ar' ? 'Arabic' : (LANG_NAME[al] || 'English'))
-    + (neutral ? ', the interface language, because his message has no words of its own.' : ', the language he wrote in.');
+    + ', whatever language his message was written in.';
 }
 
 function promptExtras(sid, mode, text){
@@ -14346,7 +14470,12 @@ if(btnStrong){
 document.getElementById('modeChip').addEventListener('click', () => modeSheet(true));
 (function ansLangBind(){
   const b = document.getElementById('ansLangBtn');
-  if(b) b.addEventListener('click', cycleAnsLang);
+  if(b) b.addEventListener('click', () => ansLangSheet(true));
+  const sh = document.getElementById('ansLangSheet');
+  if(sh){
+    sh.querySelectorAll('[data-close]').forEach(n => n.addEventListener('click', () => ansLangSheet(false)));
+    sh.querySelectorAll('.sheet-opt').forEach(o => o.addEventListener('click', () => { setAnsLang(o.dataset.ans === 'auto' ? '' : o.dataset.ans); ansLangSheet(false); }));
+  }
   try{ paintAnsLang(); }catch(e){}
 })();
 document.querySelectorAll('#modeSheet [data-close]').forEach(n => n.addEventListener('click', () => modeSheet(false)));
