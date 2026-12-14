@@ -1943,7 +1943,35 @@ html.locked .view-body{padding-top:8px}
 .pks-o .pk-ck{width:22px;height:22px;flex:none;display:grid;place-items:center;color:var(--accent);
   opacity:0;transform:scale(.55);transition:opacity var(--d7) var(--ease),transform var(--d22) cubic-bezier(.2,1.5,.4,1)}
 .pks-o .pk-ck svg{width:21px;height:21px}
-.pks-o.on{background:rgba(var(--tint),.09);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.pks-o.on{background:rgba(var(--tint),.13);box-shadow:none}
+/* v196: the top edge of the sheet is glass, and the light on it drifts like water: one
+   slow pass every 7s, the same cosmetic timing the frame rings use. Motion off, it stops. */
+.pks-sheet::before{
+  content:"";position:absolute;left:0;right:0;top:0;height:1.5px;pointer-events:none;
+  border-radius:34px 34px 0 0;
+  background-image:linear-gradient(90deg, transparent, color-mix(in srgb, var(--tint) 30%, transparent) 45%, transparent);
+  background-size:55% 100%;background-repeat:no-repeat;background-position:-55% 0;
+  animation:glassDrift var(--m-cosmetic) linear infinite;
+}
+@keyframes glassDrift{from{background-position:-55% 0}to{background-position:155% 0}}
+html[data-motion="0"] .pks-sheet::before{animation:none;background-position:50% 0}
+@media (prefers-reduced-motion:reduce){.pks-sheet::before{animation:none;background-position:50% 0}}
+
+/* the switch fade */
+/* v198: fading the views themselves made everything behind them show through for a
+   frame - that is what he saw when the sheet closed. The switch now dips the app
+   under its own background colour, so nothing behind it can be seen. */
+.app::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:60;
+  background:var(--bg);opacity:0;
+  transition:opacity var(--d31) var(--ease);
+}
+html.lang-fade .app::after{opacity:.55}
+html[data-motion="0"] .app::after{transition:none;opacity:0}
+
+/* v196: the tick marks the choice. An accent ring here is red on his theme and read as
+   an error line under the row he had just picked. */
+.pks-o.on .pk-ck{color:var(--ink)}
 .pks-o.on .pk-ck{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce) and (max-width:0px){.pks-o{animation:none!important;opacity:1}.pks-sheet,.pks-scrim{transition:none}}
 
@@ -1971,7 +1999,7 @@ html[data-theme="light"]{
   --sh-2:0 18px 44px -28px rgba(16,20,32,.45);
 }
 /* a panel or a sheet is solid: that rule is older than this design layer */
-.sheet,.sheet-wrap .sheet,.pks-sheet,.set-body .set-row2,.set-pane,.card,.view-body,.acct,.authx{
+.sheet,.sheet-wrap .sheet,.set-body .set-row2,.set-pane,.card,.view-body,.acct,.authx{
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
 }
 
@@ -2224,8 +2252,10 @@ html[data-theme="light"]{
   background:
     radial-gradient(120% 70% at 50% 0%, rgba(var(--tint),.07), transparent 70%),
     var(--bg);
-  box-shadow:var(--sh-sheet);
-  border-top:1px solid var(--line-2);
+  /* v196: a straight border-top drew a flat grey line past the sheet's rounded corners.
+     The edge is now a glass highlight drawn inside the radius, so it cannot escape it. */
+  border-top:0;
+  box-shadow:var(--sh-sheet), inset 0 1px 0 color-mix(in srgb, var(--tint) 16%, transparent);
 }
 .pks-grab{width:44px;height:5px;margin:2px auto 16px;background:rgba(var(--tint),.26)}
 .pks-h{padding:0 4px 16px}
@@ -2350,18 +2380,32 @@ html[data-theme="light"]{
 #view-settings.scrolled .set-pane-top h2{font-size:17px;letter-spacing:-.01em}
 
 /* ---------- the picker: one inset group, tick on the trailing edge ---------- */
-.pks-list{gap:0;border:1px solid var(--line);border-radius:var(--ios-group-r);overflow:hidden;background:var(--ios-group-bg)}
+/* v197: one inset group with hairline separators meant a divider ran edge to edge across
+   the rounded container and cut through the selected row. The rows now stand apart as
+   their own surfaces with space between them, the way the other sheets read. */
+.pks-list{gap:8px;border:0;border-radius:0;overflow:visible;background:transparent}
 .pks-o{
-  border:0;border-top:1px solid var(--ios-sep);border-radius:0;
-  background:transparent;min-height:58px;padding:14px 16px;
+  border:1px solid var(--line);border-radius:var(--r-ctl);
+  background:var(--surface);min-height:58px;padding:14px 16px;
 }
-.pks-o:first-child{border-top:0}
+.pks-o:first-child{border-top:1px solid var(--line)}
 .pks-o:active{background:rgba(var(--tint),.06);transform:none}
 .pks-o.on{background:rgba(var(--tint),.045);box-shadow:none}
 .pks-o .pk-t2 b{font-size:16.5px;font-weight:500}
 .pks-o .pk-ck{border:0;background:transparent;color:transparent}
 .pks-o.on .pk-ck{background:transparent;border:0;color:var(--accent)}
-.pks-sheet{border-radius:34px 34px 0 0;padding-top:10px}
+.pks-sheet{border-radius:34px 34px 0 0;padding-top:10px;
+  /* v196: the same glass the other sheets use, so the language sheet is not the odd one out */
+  background:color-mix(in srgb, var(--bg) 78%, transparent);
+  -webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
+  /* it must fit the screen it opens on, and scroll when it cannot */
+  max-height:min(86%, calc(100dvh - 16px));
+  overflow-y:auto;overscroll-behavior:contain;
+  padding-bottom:calc(20px + max(env(safe-area-inset-bottom), 10px));
+}
+html.no-glass .pks-sheet{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-motion="0"] .pks-sheet{transition:none}
+html[data-motion="0"] .pks-o{animation:none!important}
 .msg-user .bubble,.solution{border-radius:var(--bub-r,var(--r-card))}
 :root{--bub-r:var(--r-card)}
 html[data-bubble="soft"]{--bub-r:14px}
@@ -8020,10 +8064,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '3.43';
+const APP_VERSION = '3.46';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'f4cbde';
+const BUILD_ID = 'c41052';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -8148,6 +8192,17 @@ function setSet(k, v){
   }
   setSave();
   setApply();
+  /* v196: a language switch repaints every string at once; one short fade makes it read
+     as a change instead of a jump, and it is skipped when motion is off */
+  if(k === 'lang'){
+    try{
+      const root = document.documentElement;
+      if(String(SET.motion) !== '0' && !window.matchMedia('(prefers-reduced-motion:reduce)').matches){
+        root.classList.add('lang-fade');
+        setTimeout(() => { try{ root.classList.remove('lang-fade'); }catch(e){} }, 240);
+      }
+    }catch(e){}
+  }
   maybeRefresh();
   if(['grade','branch','lang','call','initial','autoPlay','remind','autoDelete','textSize','theme'].indexOf(k) >= 0) setHomeRefresh();
   if(k === 'grade' || k === 'branch' || k === 'lang') studyLineRefresh();
@@ -9912,7 +9967,7 @@ DICT.ar['2 sessions'] = 'جلستان';
 DICT.en['2 sessions'] = '2 sessions';
 DICT.ar['{n} session many'] = '{n} جلسة';
 DICT.en['{n} session many'] = '{n} sessions';
-DICT.ar['The site is in Arabic and English. French, German, Spanish and Italian are not finished yet. This also sets the language of the answers; Literature answers in Arabic whatever this says.'] = 'الموقع بالعربي والإنجليزي. الفرنساوي والألماني والإسباني والإيطالي لسه مش خلصوا. الاختيار ده بيحدد لغة الإجابات كمان، وأي مادة أدبية بتجاوب بالعربي مهما كان الاختيار.';
+DICT.ar['The site is in Arabic and English. French, German, Spanish and Italian are not finished yet. This also sets the language of the answers. Literature answers in Arabic whatever this says.'] = 'الموقع بالعربي والإنجليزي. الفرنساوي والألماني والإسباني والإيطالي لسه مش خلصوا. الاختيار ده بيحدد لغة الإجابات كمان، وأي مادة أدبية بتجاوب بالعربي مهما كان الاختيار.';
 DICT.ar['The site is in Arabic and English. French, German, Spanish and Italian are not finished yet.'] = 'الموقع بالعربي والإنجليزي. الفرنساوي والألماني والإسباني والإيطالي لسه مش خلصوا.';
 DICT.en['The site is in Arabic and English. French, German, Spanish and Italian are not finished yet.'] = 'The site is in Arabic and English. French, German, Spanish and Italian are not finished yet.';
 DICT.ar['Accounts need an invite code. Have one? Create your account below.'] = 'الحساب محتاج كود دعوة. معاك واحد؟ اعمل حسابك تحت.';
@@ -10262,7 +10317,7 @@ const SECTIONS = [
     { t:'text', k:'call', label:'What should the app call you?', ph:'Youssef', desc:'Empty means it just says "you".' }
   ]},
   { id:'language', group:'App', label:'Language', icon:'globe', controls:[
-    { t:'select', k:'lang', label:'Site language', opts:[['ar','العربية'],['en','English']], desc:'The site is in Arabic and English. French, German, Spanish and Italian are not finished yet. This also sets the language of the answers; Literature answers in Arabic whatever this says.' }
+    { t:'select', k:'lang', label:'Site language', opts:[['ar','العربية'],['en','English']], desc:'The site is in Arabic and English. French, German, Spanish and Italian are not finished yet. This also sets the language of the answers. Literature answers in Arabic whatever this says.' }
   ]},
   { id:'appearance', group:'App', label:'Appearance', icon:'palette', controls:[
     { t:'studio' },
@@ -10475,8 +10530,14 @@ function setVoiceMap(c){
   return wrap;
 }
 
+/* v196: a pane that changes its own numbers has to redraw them. Until now the
+   History and data pane kept the counts it was built with, so both clears looked
+   like dead buttons even when they had really wiped the data. */
+let SET_SEC = 'data';
+function refreshPane(){ if(SET_SEC){ try{ setOpen(SET_SEC); }catch(e){} } }
 function setOpen(id){
   const sec = SECTIONS.find(s => s.id === id) || SECTIONS[0];
+  SET_SEC = sec.id;
   if(sec.verifiedAdmin && !isAdminNow()){ setOpen('about'); return; }
   if(sec.onlyWhen && !sec.onlyWhen()){ setOpen('about'); return; }
   if(sec.adminOnly && state.role !== 'admin'){ setOpen('about'); return; }
@@ -12589,8 +12650,10 @@ function pickSheet(o){
     ck.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
     b.appendChild(tx); b.appendChild(ck);
     b.addEventListener('click', () => {
+      /* v198: apply first, close on the next frame, so the sheet is still on screen
+         while the app repaints underneath it and never lifts on a half-built layout */
       if(!on){ try{ o.onPick(op[0]); }catch(e){} }
-      pksClose();
+      requestAnimationFrame(() => { requestAnimationFrame(() => { try{ pksClose(); }catch(e){} }); });
     });
     list.appendChild(b);
   });
@@ -14008,12 +14071,19 @@ function setAction(act, btn){
       state.db.records = (state.db.records || []).filter(r => r.sid !== state.active);
       saveProfile(); saveDb();
       btn.textContent = T('Cleared');
-      setTimeout(() => { btn.textContent = T('Clear this subject'); }, 1400);
+      setTimeout(() => { refreshPane(); }, 1200);
     });
     return;
   }
   if(act === 'clearAll'){
-    askSheet(T('Delete everything on this phone?'), T('Every conversation, profile and record goes. This cannot be undone.'), T('Delete everything'), () => { resetAll(); });
+    askSheet(T('Delete everything on this phone?'), T('Every conversation, profile and record goes. This cannot be undone.'), T('Delete everything'), () => {
+      const backTo = SET_SEC;
+      resetAll();
+      /* the wipe closes every view; land him back on the pane so he sees the zeros */
+      setTimeout(() => { try{ openSettings();
+        const sv = document.getElementById('view-settings'); if(sv) sv.classList.add('pane-open');
+        setOpen(backTo); }catch(e){} }, 300);
+    });
     return;
   }
   if(act === 'resetDesign'){
