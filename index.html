@@ -3240,6 +3240,63 @@ html[data-theme="light"] .ent{background:linear-gradient(180deg, color-mix(in sr
   .ent.play .ent-mark,.ent.play .ent-top::after,.ent.play .ent-h .ln,.ent.play .ent-p,.ent.play .ent-go,.ent.play .ent-alt,.ent.play .ent-bg{animation:none}
 }
 .authx[hidden]{display:none!important}
+
+/* ---------- v183: the header fits every width, and the page fills every screen ----------
+   The row is laid out so the name keeps its own width and the leftover space sits
+   between the name and the controls, instead of being taken out of the name. That is
+   what pushed "Menhagy" under the atom button at 402px. Everything here is additive:
+   no control is removed, and every tap target stays at least 40px. */
+.hdr{gap:6px;padding-left:14px;padding-right:14px;justify-content:flex-start}
+.hdr .wordmark{flex:0 1 auto;margin-inline-end:auto;min-width:0}
+.hdr .wm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hdr .wm small{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.hdr .icon-btn,.hdr #btnSci{width:44px;height:44px}
+.hdr .txt-btn{height:44px;min-width:44px}
+/* Progress keeps its word where there is room and becomes the chart icon on a phone,
+   so the name and the other four controls are not squeezed to make room for a label */
+.prog-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px}
+.prog-btn svg{width:18px;height:18px;flex:none;display:block}
+@media (max-width:560px){
+  .prog-btn{width:40px;min-width:40px;padding:0}
+  .prog-btn .pb-lbl{display:none}
+}
+@media (max-width:460px){
+  .hdr{padding-left:12px;padding-right:12px;gap:4px}
+  .hdr .icon-btn,.hdr #btnSci{width:40px;height:40px}
+  .hdr #btnSci svg{width:20px;height:20px}
+  .hdr .txt-btn{height:40px;min-width:40px}
+  .hdr .wm small{display:none}
+}
+@media (max-width:380px){
+  .hdr{padding-left:10px;padding-right:10px}
+  .hdr .wm{font-size:14px}
+  .hdr .mk{width:28px;height:28px}
+  /* a decorated name pill costs 18px of padding; on the narrowest phone it keeps the
+     name whole instead of cutting it */
+  html[data-pcard="soft"] .wordmark,html[data-pcard="outline"] .wordmark,html[data-pcard="tier"] .wordmark{
+    padding-block:4px;padding-inline-start:4px;padding-inline-end:8px;
+  }
+}
+/* the small photo avatar: a clean ring instead of the frame's decoration. The ring and
+   the arc the frame paints sit outside a 30px box and read as a rendering fault. */
+.mk.has-photo::before,.mk.has-photo::after{content:none!important;display:none!important;animation:none!important;background:none!important}
+.mk.has-photo{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--fr,var(--accent)) 70%,transparent),0 2px 10px rgba(0,0,0,.3)!important}
+
+/* tablet and web: the column stays a readable measure but reads as a surface, not a
+   phone screenshot floating on a page */
+@media (min-width:760px){
+  .app{border-left:1px solid var(--line);border-right:1px solid var(--line);box-shadow:0 0 90px -40px rgba(0,0,0,.85)}
+  .hdr{padding-left:20px;padding-right:20px}
+  .thread{padding-left:26px;padding-right:26px}
+  .dock{padding-left:22px;padding-right:22px}
+}
+@media (min-width:1024px){
+  .app{max-width:820px}
+  .thread{padding-left:34px;padding-right:34px;padding-bottom:34px}
+  .hdr{padding-left:26px;padding-right:26px}
+  .dock{padding-left:30px;padding-right:30px}
+  .composer{border-radius:24px}
+}
 </style>
 <script>
 /* The first painted frame must already be the right theme, direction and accent.
@@ -3309,7 +3366,10 @@ html[data-theme="light"] .ent{background:linear-gradient(180deg, color-mix(in sr
     <button class="icon-btn" id="btnHistory" aria-label="History">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 4.5v4.2h4.2"/><path d="M12 8.2v4.3l3 1.7"/></svg>
     </button>
-    <button class="txt-btn" id="btnProgress">Progress</button>
+    <button class="txt-btn prog-btn" id="btnProgress" aria-label="Progress">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 16v-5"/><path d="M13 16V8"/><path d="M18 16v-3"/></svg>
+      <span class="pb-lbl">Progress</span>
+    </button>
     <button class="txt-btn lang-chip" id="ansLangBtn" type="button">AR</button>
     <button class="icon-btn" id="btnSettings" aria-label="Settings">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
@@ -7903,10 +7963,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '3.37';
+const APP_VERSION = '3.38';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '44add1';
+const BUILD_ID = '453ea1';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -9996,7 +10056,12 @@ function answerLangRule(sid){
 function textLang(t){
   const s = String(t == null ? '' : t);
   const ar = (s.match(/[\u0621-\u064A]/g) || []).length;
-  const la = (s.match(/[A-Za-z]/g) || []).length;
+  /* v182: a lone letter inside a formula is not a language. "x+3=0" was counted as one
+     Latin letter and read as English, so an Arabic screen answered a formula in English.
+     Only words of two letters or more count. */
+  const words = s.match(/[A-Za-z]{2,}/g) || [];
+  let la = 0;
+  for(const w of words) la += w.length;
   if(!ar && !la) return '';
   return ar >= la ? 'ar' : 'en';
 }
@@ -10055,16 +10120,26 @@ function langHead(sid, mode, text){
   if(mode === 'translate') return '';
   const al = answerLang(sid, text);
   const nm = LANG_NAME[al] || 'English';
-  const line = al === 'ar'
+  let line = al === 'ar'
     ? 'LANGUAGE OF THIS ANSWER: Arabic. This subject is examined in Arabic, so every sentence, every field and every note is Arabic, whatever language he typed in and whatever the interface language is.'
     : 'LANGUAGE OF THIS ANSWER: ' + nm + '. He wrote to you in ' + nm + ', so the whole answer is in ' + nm + ': every sentence, every field and every note, whatever language the earlier answers in this conversation used. Arabic appears only where it is the content itself, a text he is studying or the term he will meet on the Arabic paper; everything else is ' + nm + '.';
+  /* v182: a question with no words of its own (x+3=0, a photo, a bare number) has no
+     language to follow, so the interface language decides - and the prompt has to say
+     that out loud, or the model drifts to English on the English parts of this prompt. */
+  if(!textLang(text)){
+    line += al === 'ar'
+      ? ' His message carries no words at all - it is a formula, a number or a picture - so the interface language decides, and the interface is Arabic: answer in Arabic.'
+      : ' His message carries no words at all - it is a formula, a number or a picture - so the interface language decides, and the interface is ' + nm + ': answer in ' + nm + '.';
+  }
   return line + '\n- This line is set by the subject and the language he wrote in. It wins over every other language instruction in this prompt, including rule 1.'
     + '\n- A practice question, an exercise or a test you offer him is written in the same language as the rest of the answer.';
 }
 function langTail(sid, mode, text){
   if(mode === 'translate') return '';
   const al = answerLang(sid, text);
-  return '\n\nREMINDER: the whole answer, prose and block fields, and any exercise you offer, is in ' + (al === 'ar' ? 'Arabic' : (LANG_NAME[al] || 'English')) + ', the language he wrote in.';
+  const neutral = !textLang(text);
+  return '\n\nREMINDER: the whole answer, prose and block fields, and any exercise you offer, is in ' + (al === 'ar' ? 'Arabic' : (LANG_NAME[al] || 'English'))
+    + (neutral ? ', the interface language, because his message has no words of its own.' : ', the language he wrote in.');
 }
 
 function promptExtras(sid, mode, text){
