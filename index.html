@@ -1584,7 +1584,7 @@ a{transition:color var(--d6) var(--ease),opacity var(--d6) var(--ease)}
 .pick-hdot{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:1px solid var(--line-2);
   box-shadow:0 0 0 1px rgba(0,0,0,.5),0 3px 10px -2px rgba(0,0,0,.7);pointer-events:none}
 .pick-row{display:flex;align-items:center;gap:8px}
-.pick-prev{width:34px;height:34px;border-radius:9px;border:1px solid var(--line-2);flex:none}
+.pick-prev{width:34px;height:34px;border-radius:9px;border:1px solid var(--line-2);flex:none;background-size:100% 100%!important;background-repeat:no-repeat!important}
 .pick-undo{margin-top:8px;min-height:40px;font-size:13px}
 .pick-hex{flex:1;min-width:0;height:40px;padding:0 11px;border-radius:10px;border:1px solid var(--line-2);
   background:var(--bg);color:var(--ink);font:inherit;font-size:13.5px;font-family:var(--mono);letter-spacing:.04em;text-align:center}
@@ -1789,7 +1789,7 @@ html.locked .view-body{padding-top:8px}
   display:flex;flex-direction:column;gap:12px;
 }
 .acct-top{gap:14px;margin:0}
-.acct-av{width:44px;height:44px;font-size:17px;background:rgba(var(--tint),.07);box-shadow:none}
+.acct-av{width:44px;height:44px;font-size:17px;background:rgba(var(--tint),.07)}
 .acct-id b{font-size:var(--t6);letter-spacing:-.01em}
 .acct-id span{font-size:var(--t3);color:var(--muted)}
 .acct-meta{margin:0;padding-top:12px;border-top:1px solid var(--line);font-size:var(--t3);color:var(--faint)}
@@ -2562,6 +2562,22 @@ html[data-frame="crown"] .mk{
   background:linear-gradient(160deg,var(--surface-2),var(--surface));
   box-shadow:0 0 0 2px color-mix(in srgb,var(--fr, var(--accent)) 60%,transparent);
 }
+
+/* v148: the same colour, painted as an image ring when the browser would otherwise darken it.
+   Each rule only applies while data-frlight is 1, so a dark colour keeps the plain stroke. */
+html[data-frlight="1"][data-frame="ring"] .mk,html[data-frlight="1"] .st-frame[data-frame="ring"] .st-frame-mk{box-shadow:0 0 0 2px var(--surface)}
+html[data-frlight="1"][data-frame="ring"] .mk::after,html[data-frlight="1"] .st-frame[data-frame="ring"] .st-frame-mk::after{content:"";position:absolute;inset:-4px;border-radius:50%;background:var(--frRing) center/100% 100% no-repeat}
+html[data-frlight="1"][data-frame="badge"] .mk,html[data-frlight="1"] .st-frame[data-frame="badge"] .st-frame-mk{box-shadow:none}
+html[data-frlight="1"][data-frame="badge"] .mk::before,html[data-frlight="1"] .st-frame[data-frame="badge"] .st-frame-mk::before{content:"";position:absolute;inset:-2px;border-radius:50%;background:var(--frRing) center/100% 100% no-repeat}
+html[data-frlight="1"][data-frame="squircle"] .mk,html[data-frlight="1"] .st-frame[data-frame="squircle"] .st-frame-mk{box-shadow:none}
+html[data-frlight="1"][data-frame="squircle"] .mk::after,html[data-frlight="1"] .st-frame[data-frame="squircle"] .st-frame-mk::after{content:"";position:absolute;inset:0;border-radius:34%;background:var(--frRing) center/100% 100% no-repeat;pointer-events:none}
+html[data-frlight="1"][data-frame="dots"] .mk::before,html[data-frlight="1"] .st-frame[data-frame="dots"] .st-frame-mk::before{border:0;inset:-4px;background:var(--frRingDot) center/100% 100% no-repeat}
+html[data-frlight="1"][data-frame="sparkle"] .mk,html[data-frlight="1"] .st-frame[data-frame="sparkle"] .st-frame-mk{box-shadow:none}
+html[data-frlight="1"][data-frame="sparkle"] .mk::after,html[data-frlight="1"] .st-frame[data-frame="sparkle"] .st-frame-mk::after{content:"";position:absolute;inset:-2px;border-radius:50%;background:var(--frRing) center/100% 100% no-repeat}
+html[data-frlight="1"][data-frame="petals"] .mk,html[data-frlight="1"] .st-frame[data-frame="petals"] .st-frame-mk{box-shadow:none}
+html[data-frlight="1"][data-frame="petals"] .mk::after,html[data-frlight="1"] .st-frame[data-frame="petals"] .st-frame-mk::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--frRing) center/100% 100% no-repeat}
+html[data-frlight="1"][data-frame="crown"] .mk,html[data-frlight="1"] .st-frame[data-frame="crown"] .st-frame-mk{box-shadow:none}
+html[data-frlight="1"][data-frame="crown"] .mk::before,html[data-frlight="1"] .st-frame[data-frame="crown"] .st-frame-mk::before{content:"";position:absolute;inset:-2px;border-radius:50%;background:var(--frRing) center/100% 100% no-repeat}
 html[data-frame="crown"] .mk::after{
   width:12px;height:9px;top:-7px;left:50%;transform:translateX(-50%);
   background:linear-gradient(180deg,var(--c45),var(--c34));
@@ -3079,7 +3095,7 @@ html[data-theme="light"] .chat-row.on,html[data-theme="light"] .lang2bar .l2.on{
    space is not. */
 body:has(.sheet-wrap:not([hidden])) .stream-bar{opacity:0!important}
 .cs-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:4px 16px 12px}
-.cs-sw{position:relative;aspect-ratio:1;border-radius:12px;border:1px solid color-mix(in srgb,var(--ink) 26%,transparent);padding:0}
+.cs-sw{position:relative;aspect-ratio:1;border-radius:12px;border:1px solid color-mix(in srgb,var(--ink) 26%,transparent);padding:0;background-size:100% 100%!important;background-repeat:no-repeat!important;background-position:center!important}
 .cs-sw.on{box-shadow:inset 0 0 0 2px var(--surface),inset 0 0 0 3.5px var(--ink)}
 .cs-hex{display:flex;align-items:center;gap:10px;padding:0 16px 12px}
 .cs-hex span{font-size:12.5px;color:var(--muted);flex:none}
@@ -3090,7 +3106,7 @@ body:has(.sheet-wrap:not([hidden])) .stream-bar{opacity:0!important}
 .cs-sheet::-webkit-scrollbar{display:none}
 .cs-cap{font-size:11px;letter-spacing:.04em;color:var(--faint);padding:2px 16px 6px;text-transform:uppercase}
 .cs-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;padding:0 14px 10px}
-.cs-sw{position:relative;aspect-ratio:1;border-radius:9px;border:1px solid color-mix(in srgb,var(--ink) 26%,transparent);padding:0;min-width:0}
+.cs-sw{position:relative;aspect-ratio:1;border-radius:9px;border:1px solid color-mix(in srgb,var(--ink) 26%,transparent);padding:0;min-width:0;background-size:100% 100%!important;background-repeat:no-repeat!important;background-position:center!important}
 .cs-sw.on{box-shadow:inset 0 0 0 2px var(--surface),inset 0 0 0 3.5px var(--ink)}
 .cs-sheet{max-height:min(82dvh,calc(100dvh - 84px));overflow-y:auto;scrollbar-width:none}
 .cs-sw.cs-blend{border-color:transparent;box-shadow:inset 0 0 0 1px rgba(var(--tint),.22)}
@@ -7344,10 +7360,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '3.22';
+const APP_VERSION = '3.24';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '5cfcd7';
+const BUILD_ID = '85bfa9';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -7523,13 +7539,15 @@ function setApply(){
   r.style.setProperty('--den', SET.density === 'compact' ? 0.66 : (SET.density === 'roomy' ? 1.3 : 1));
   r.setAttribute('data-theme', SET.theme);
   r.setAttribute('data-bubble', SET.bubble || 'round');
-  r.setAttribute('data-frame', SET.frame || 'plain');
+  const signedInNow = (typeof isSignedIn === 'function') ? isSignedIn() : true;
+  r.setAttribute('data-frame', signedInNow ? (SET.frame || 'plain') : 'plain');
+  r.setAttribute('data-signedout', signedInNow ? '0' : '1');
   r.setAttribute('data-arch', SET.arch || 'base');
   try{ applyMotionVars(); }catch(e){}
   /* v142: a frame colour may be one colour or a blend of two, written "#A|#B". --fr is the
      head of the blend (it is what the contrast edge and every colour mix read), --fr2 is the
      tail, and --frp is the paint for anything that can take a gradient directly. */
-  const fcRaw = String(SET.frameColor || '');
+  const fcRaw = signedInNow ? String(SET.frameColor || '') : '';
   const fcParts = fcRaw.indexOf('|') >= 0 ? fcRaw.split('|') : [fcRaw, ''];
   const fcA = fcParts[0] || 'var(--accent)';
   const fcB = fcParts[1] || fcParts[0] || 'var(--accent)';
@@ -7541,6 +7559,14 @@ function setApply(){
   const inkHex = h => /^#[0-9a-fA-F]{6}$/.test(String(h)) ? String(h) : (SET.accent || '#5865F2');
   const fcLum = (relLuminance(inkHex(fcA)) + relLuminance(inkHex(fcParts[1] ? fcB : fcA))) / 2;
   r.style.setProperty('--frInk', fcLum > 0.179 ? '#14161A' : '#FFFFFF');
+  /* v148: a light frame colour is painted as an image ring, for the same reason the swatches
+     are: a forced dark render leaves light images alone but darkens every stroke it can. */
+  const frLightNow = frIsLight(fcA) || frIsLight(fcParts[1] ? fcB : fcA);
+  r.setAttribute('data-frlight', frLightNow ? '1' : '0');
+  if(frLightNow){
+    r.style.setProperty('--frRing', frSVG("<circle cx='50' cy='50' r='46' fill='none' stroke='" + inkHex(fcA) + "' stroke-width='8'/>"));
+    r.style.setProperty('--frRingDot', frSVG("<circle cx='50' cy='50' r='46' fill='none' stroke='" + inkHex(fcA) + "' stroke-width='8' stroke-dasharray='1 7' stroke-linecap='round'/>"));
+  }
   /* the shadow behind that letter is the opposite tone, so a mid grey fill still separates */
   r.style.setProperty('--frInkShadow', fcLum > 0.179 ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.5)');
   r.setAttribute('data-pcard', SET.pcard || 'plain');
@@ -7594,8 +7620,9 @@ function headerWave(){
 }
 
 function renderBrand(){
+  const personal = isSignedIn();
   document.querySelectorAll('.mk').forEach(mk => {
-    if(SET.avatar){
+    if(personal && SET.avatar){
       mk.textContent = '';
       mk.classList.add('has-photo');
       mk.style.backgroundImage = 'url("' + SET.avatar + '")';
@@ -7701,7 +7728,7 @@ function csPickerPanel(startValue, opts){
   const paintPv = () => {
     const plain = !SET.frame || SET.frame === 'plain';
     if(plain){
-      pvMk.style.background = isBlend ? 'linear-gradient(135deg,' + a + ',' + b + ')' : a;
+      pvMk.style.background = isBlend ? frPaintBlend(a, b) : frPaint(a);
       pvMk.style.boxShadow = '0 0 0 2px var(--surface),0 0 0 4px ' + a;
       const lum = relLuminance(normHex(a) || a);
       pvMk.style.color = lum > 0.179 ? '#14161A' : '#FFFFFF';
@@ -7860,7 +7887,7 @@ function colourSheet(titleText, current, onPick, groups, opts){
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'cs-sw' + (c === chosen ? ' on' : '') + (isBlend ? ' cs-blend' : '');
-      b.style.background = isBlend ? 'linear-gradient(135deg,' + c.split('|')[0] + ',' + c.split('|')[1] + ')' : c;
+      b.style.background = isBlend ? frPaintBlend(c.split('|')[0], c.split('|')[1]) : frPaint(c);
       b.setAttribute('aria-label', c);
       b.addEventListener('click', () => {
         chosen = c;
@@ -9689,6 +9716,9 @@ function setOpen(id){
      rather than waiting for a scroll event that may never come */
   try{ if(window.__paneHeadPaint) window.__paneHeadPaint(); }catch(e){}
   notePane();
+  /* v150: a section can build an avatar of its own (the account card does), so paint every
+     avatar once the section is in the document: photo inside the frame, letter only if none. */
+  try{ renderBrand(); }catch(e){}
 }
 let adminNoteShown = false;
 function adminWhyText(){
@@ -9787,6 +9817,26 @@ function mixHex(a, b, t){
   return rgbToHex(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t);
 }
 function rgbaOf(hex, alpha){ const A = hexToRgb(hex); return 'rgba(' + A[0] + ',' + A[1] + ',' + A[2] + ',' + alpha + ')'; }
+/* v147: Samsung Internet's dark mode (and Chrome's force dark) rewrite every painted colour
+   it can reach - background-color, borders, box-shadows and gradients all get darkened - but
+   a light image is left alone. So a light colour is painted as a one-colour SVG image and a
+   dark one stays a plain colour, which is exact under both a normal and a forced render. */
+function frLum(c){ try{ const h = normHex(c) || c; return /^#[0-9a-fA-F]{6}$/.test(h) ? relLuminance(h) : 0; }catch(e){ return 0; } }
+function frIsLight(c){ return frLum(c) > 0.34; }
+function frSVG(inner){
+  return 'url("data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'>" + inner + "</svg>") + '")';
+}
+function frPaint(c){
+  const h = normHex(c) || c;
+  if(!/^#[0-9a-fA-F]{6}$/.test(h)) return c;
+  return frIsLight(h) ? frSVG("<rect width='100' height='100' fill='" + h + "'/>") : h;
+}
+function frPaintBlend(a, b){
+  const A = normHex(a) || a, B = normHex(b) || b;
+  if(!/^#[0-9a-fA-F]{6}$/.test(A) || !/^#[0-9a-fA-F]{6}$/.test(B)) return 'linear-gradient(135deg,' + A + ',' + B + ')';
+  if(!frIsLight(A) && !frIsLight(B)) return 'linear-gradient(135deg,' + A + ',' + B + ')';
+  return frSVG("<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='" + A + "'/><stop offset='1' stop-color='" + B + "'/></linearGradient></defs><rect width='100' height='100' fill='url(#g)'/>");
+}
 function isLightHex(hex){ const A = hexToRgb(hex); return (0.299 * A[0] + 0.587 * A[1] + 0.114 * A[2]) > 150; }
 
 const PALETTE_PRESETS = [
@@ -10315,7 +10365,7 @@ try{ avatarPull(); }catch(e){}
       });
   };
   loadAccounts(false);
-  wrap.appendChild(inviteBlock());
+  /* v151: no invite codes are made or shown any more. */
   wrap.appendChild(grantByUsername(msg));
   return wrap;
 
@@ -12155,15 +12205,15 @@ function studioBlock(){
   wrap.appendChild(mk('div', 'st-h', T('Your photo')));
   const avRow = mk('div', 'st-av');
   const avPrev = mk('div', 'st-av-mk');
-  if(SET.avatar){ avPrev.style.backgroundImage = 'url("' + SET.avatar + '")'; avPrev.style.backgroundSize = 'cover'; avPrev.style.backgroundPosition = 'center'; }
+  if(isSignedIn() && SET.avatar){ avPrev.style.backgroundImage = 'url("' + SET.avatar + '")'; avPrev.style.backgroundSize = 'cover'; avPrev.style.backgroundPosition = 'center'; }
   else avPrev.textContent = (SET.initial || 'M').slice(0,1).toUpperCase();
   avRow.appendChild(avPrev);
   const avBtns = mk('div', 'st-av-btns');
-  const avPick = mk('button', 'st-mini', SET.avatar ? T('Change the photo') : T('Choose a photo'));
+  const avPick = mk('button', 'st-mini', (isSignedIn() && SET.avatar) ? T('Change the photo') : T('Choose a photo'));
   avPick.type = 'button';
   avPick.addEventListener('click', () => avatarPick());
   avBtns.appendChild(avPick);
-  if(SET.avatar){
+  if(isSignedIn() && SET.avatar){
     const avDel = mk('button', 'st-mini quiet', T('Remove'));
     avDel.type = 'button';
     avDel.addEventListener('click', () => { avatarClear(); try{ setOpen('appearance'); }catch(e){} });
@@ -12171,7 +12221,7 @@ function studioBlock(){
   }
   avRow.appendChild(avBtns);
   wrap.appendChild(avRow);
-  const avState = mk('div', 'st-state', SET.avatar ? T('Saved on this phone.') : T('No photo. The letter shows instead.'));
+  const avState = mk('div', 'st-state', (isSignedIn() && SET.avatar) ? T('Saved on this phone.') : T('No photo. The letter shows instead.'));
   avState.id = 'avState';
   wrap.appendChild(avState);
 
@@ -12187,13 +12237,13 @@ function studioBlock(){
   const myTier = tierNow();
   FRAMES.forEach(([v, lab, need]) => {
     const locked = !frameAllowed(need, myTier);
-    const cell = mk('button', 'st-frame' + (SET.frame === v ? ' on' : '') + (locked ? ' locked' : ''));
+    const cell = mk('button', 'st-frame' + ((typeof isSignedIn === 'function' && isSignedIn() && SET.frame === v) ? ' on' : '') + (locked ? ' locked' : ''));
     cell.type = 'button';
     cell.setAttribute('data-frame', v);
     cell.setAttribute('aria-label', T(lab) + (locked ? ', ' + T('locked') : ''));
     const disc = mk('span', 'st-frame-mk');
     disc.textContent = (SET.initial || 'M').slice(0,1).toUpperCase();
-    if(SET.avatar){ disc.textContent = ''; disc.style.backgroundImage = 'url("' + SET.avatar + '")'; disc.style.backgroundSize = 'cover'; disc.style.backgroundPosition = 'center'; }
+    if(typeof isSignedIn === 'function' && isSignedIn() && SET.avatar){ disc.textContent = ''; disc.style.backgroundImage = 'url("' + SET.avatar + '")'; disc.style.backgroundSize = 'cover'; disc.style.backgroundPosition = 'center'; }
     cell.appendChild(disc);
     if(locked){
       const lk = mk('span', 'st-lock');
@@ -12236,7 +12286,7 @@ function studioBlock(){
   follow.addEventListener('click', () => { SET.frameColor = ''; setSave(); setApply(); try{ setOpen('appearance'); }catch(e){} });
   fcols.appendChild(follow);
   FRAME_COLS.forEach(c => {
-    const b3 = mk('button', 'st-sw' + (SET.frameColor === c ? ' on' : ''));
+    const b3 = mk('button', 'st-sw' + (isSignedIn() && SET.frameColor === c ? ' on' : ''));
     b3.type = 'button';
     b3.style.background = c;
     b3.setAttribute('aria-label', c);
@@ -12246,7 +12296,7 @@ function studioBlock(){
   const custom = mk('button', 'st-sw st-photo', T('Colour'));
   custom.type = 'button';
   custom.addEventListener('click', () => {
-    colourSheet(T('Frame colour'), SET.frameColor || SET.accent, v => {
+    colourSheet(T('Frame colour'), (isSignedIn() ? SET.frameColor : '') || SET.accent, v => {
       SET.frameColor = v; setSave(); setApply(); try{ setOpen('appearance'); }catch(e){}
     }, frameColourGroups(), { remember: true });
   });
@@ -13435,6 +13485,12 @@ function resetAll(){
 
 /* ================= account session ================= */
 const ACCT_KEY = 'menhagy.acct.v1';
+/* v149: is there an account on this phone right now? Personal appearance - the photo, the
+   frame shape, the frame colour - belongs to the account, so it is only painted while there
+   is one. The stored choice is kept untouched and comes back on the next sign-in. */
+function isSignedIn(){
+  try{ const a = acctGet(); return !!(a && a.token); }catch(e){ return false; }
+}
 function acctGet(){
   try{ const v = JSON.parse(localStorage.getItem(ACCT_KEY) || 'null'); return v && typeof v === 'object' ? v : null; }catch(e){ return null; }
 }
@@ -13525,6 +13581,7 @@ function acctSignOut(){
   state.role = 'user';
   state.admVerified = false;
   try{ syncAuthGate(); }catch(e){}
+  paintPersonal();
   try{ localStorage.setItem('menhagy.role.v1', 'user'); }catch(e){}
   try{ abBallSync(); }catch(e){}
   setNav();
@@ -13616,6 +13673,13 @@ function playIntro(){
   setTimeout(paint, 0);
 })();
 
+/* v149: the account is the gate for anything personal, so a change of account repaints the
+   page: the frame, the photo and the frame colour follow it in both directions. */
+function paintPersonal(){
+  try{ setApply(); }catch(e){}
+  try{ renderBrand(); }catch(e){}
+  try{ if(document.getElementById('view-settings') && document.getElementById('view-settings').dataset.sec === 'appearance') setOpen('appearance'); }catch(e){}
+}
 function syncAuthGate(){
   let on = false;
   try{ const a = acctGet(); on = !!(a && a.token) && !profilePending(); }catch(e){ on = false; }
@@ -13624,6 +13688,7 @@ function syncAuthGate(){
      person in the chat with the old password still working. */
   if(RECOVERY_MODE) on = false;
   document.documentElement.classList.toggle('locked', !on);
+  paintPersonal();
   if(!on){
     const v = document.getElementById('view-auth');
     if(v && !v.classList.contains('on')) openAuth();
@@ -13742,7 +13807,7 @@ function colourPicker(startHex, onChange){
     dot.style.background = hex;
     hdot.style.left = ((hsv.h / 360) * 100) + '%';
     hdot.style.background = 'hsl(' + Math.round(hsv.h) + ' 100% 50%)';
-    prev.style.background = hex;
+    prev.style.background = frPaint(hex);
     if(!fromTyping && !typing) field.value = hex;
     return hex;
   }
@@ -14243,8 +14308,9 @@ function nameBlock(){
     try{
       const b = document.querySelector('#setBody .acct b');
       if(b) b.textContent = acctDisplayName();
-      const av = document.querySelector('#setBody .acct .av');
-      if(av) av.textContent = acctInitial();
+      try{ renderBrand(); }catch(e){}
+      const av = document.querySelector('#setBody .acct-av');
+      if(av && !(SET.avatar && isSignedIn())) av.textContent = acctInitial();
     }catch(e){}
   };
   const save = () => {
@@ -14461,7 +14527,7 @@ function guestLead(left){
   if(!lead) return;
   lead.textContent = Number(left) > 0
     ? T('Menhagy answers Thanaweya Amma questions from the Egyptian syllabus, in Arabic, with the working shown. Three questions a day without an account.')
-    : T('The free questions for today are finished. Make an account, or ask the owner of the site for an invite code, to keep going.');
+    : T('The free questions for today are finished. Make an account to keep going.');
 }
 function paintGuest(){
   const left = guestLeftNow();
@@ -14499,7 +14565,7 @@ function paintGuest(){
       out.innerHTML = '';
       const p = document.createElement('p');
       p.className = 'lead';
-      p.textContent = T('That is the three for today. For more, ask the owner of the site for an invite code and make an account.');
+      p.textContent = T('That is the three for today. Make an account to keep going.');
       out.appendChild(p);
     }
   }
@@ -14549,7 +14615,7 @@ async function guestAsk(){
       out.innerHTML = '';
       const p = document.createElement('p');
       p.className = 'lead';
-      p.textContent = T('That is the three for today. For more, ask the owner of the site for an invite code and make an account.');
+      p.textContent = T('That is the three for today. Make an account to keep going.');
       out.appendChild(p);
       out.dataset.done = '1';
       state.guestBusy = false;
@@ -14657,11 +14723,10 @@ function authPanel(onChange){
     /* a hidden required field still blocks the form, which is a silent dead button */
     ui.pw2.required = up;
     ui.pw2.disabled = !up;
-    ui.inv.required = up;
-    ui.inv.disabled = !up;
-    if(!up) ui.inv.value = '';
-    ui.invNote.textContent = T('Accounts need an invite code. Have one? Create your account below.');
-    ui.invNote.classList.remove('ok', 'bad');
+    ui.inv.required = false;
+    ui.inv.disabled = true;
+    ui.inv.value = '';
+    ui.invNote.hidden = true;
     ui.go.textContent = up ? T('Create account') : T('Sign in');
     ui.pw.autocomplete = up ? 'new-password' : 'current-password';
     ui.forgot.hidden = up;
@@ -14732,15 +14797,12 @@ function authPanel(onChange){
     form.appendChild(pw);
 
     const create = el('div', 'auth-create');
-    /* the invite gate sits above the password: nothing is created until the
-       server has accepted the code */
+    /* v151: there is no invite gate any more. The two nodes stay, hidden and inert, so the
+       form code that still mentions them cannot break; nothing is shown and nothing blocks. */
     const inv = el('input', 'auth-in auth-invite');
-    inv.type = 'text'; inv.placeholder = T('Invite code'); inv.dir = 'ltr';
-    inv.autocapitalize = 'characters'; inv.autocomplete = 'off'; inv.spellcheck = false;
-    inv.maxLength = 24;
-    inv.setAttribute('aria-label', T('Invite code'));
+    inv.type = 'hidden'; inv.hidden = true; inv.value = '';
     const invNote = el('p', 'auth-msg invite-note');
-    invNote.textContent = T('Accounts need an invite code. Have one? Create your account below.');
+    invNote.hidden = true;
     create.appendChild(inv);
     create.appendChild(invNote);
     const meter = document.createElement('div');
@@ -14867,12 +14929,7 @@ function authPanel(onChange){
         return;
       }
       if(mode === 'up' && ui.pw2.value !== pass){ say(ui.msg, T('The two passwords do not match.'), true); return; }
-      const code = mode === 'up' ? inviteNorm(ui.inv.value) : '';
-      if(mode === 'up' && code.length < 8){
-        say(ui.msg, T('Type your invite code. Accounts are invite-only.'), true);
-        try{ ui.inv.focus(); }catch(e){}
-        return;
-      }
+      const code = '';
       busy = true; ui.go.disabled = true;
       say(ui.msg, mode === 'up' ? T('Creating the account…') : T('Signing in…'));
       /* the step-two gate is decided by the server, not only by a flag on this phone:
@@ -14939,20 +14996,7 @@ function authPanel(onChange){
         busy = false; ui.go.disabled = false;
         /* a session is the whole thing: store it and repaint the pane signed in */
         if(j && j.access_token){
-          if(mode === 'up'){
-            /* the session exists; the code is put on the profile now, and the session
-               is only kept once the server has accepted it */
-            inviteCall('mn_invite_redeem', code).then(r2 => {
-              const refused = r2 && r2.ok === false
-                && ['not_found', 'revoked', 'expired', 'used_up'].indexOf(String(r2.error)) >= 0;
-              if(refused){
-                say(ui.msg, inviteWhy(r2) + ' ' + T('That account was not kept, because it did not come from a valid invite.'), true);
-                return;
-              }
-              afterSession(j);
-            });
-            return;
-          }
+          /* v151: no invite redemption. A new session is simply kept. */
           afterSession(j);
           if(true){ return; }
           if(mode === 'up'){ setProfilePending(true); }
@@ -14997,9 +15041,11 @@ function authPanel(onChange){
         /* a refused signup: the trigger's message comes back as a database error, and
            the usual cause is a code that is missing, spent or cancelled */
         if(mode === 'up' && (err && (err.status === 500 || err.status === 422)) && /invite|database error|unexpected_failure/i.test(body)){
-          say(ui.msg, T('The server refused to make the account. Accounts are invite-only, so a missing, spent or cancelled code is the usual reason. Check the code and try again.'), true);
+          /* v151: no invite wording anywhere. If the server still refuses a new account the
+             invite trigger is still installed, and the fix is the SQL file, not a code. */
+          say(ui.msg, T('The server refused to make the account. Try again in a moment; if it keeps refusing, the site owner has to run the latest SQL.'), true);
           busy = false; ui.go.disabled = false;
-          if(SET.devDetails) say(ui.msg, T('The server refused to make the account (invite only).') + ' ' + body.slice(0, 160), true);
+          if(SET.devDetails) say(ui.msg, T('The server refused to make the account.') + ' ' + body.slice(0, 160), true);
           return;
         }
         const dup = mode === 'up' && err && err.status === 422 && /already|exist/i.test(body);
@@ -15063,6 +15109,10 @@ function acctBlock(standalone){
     id.appendChild(nm); id.appendChild(sub);
     top.appendChild(av); top.appendChild(id);
     wrap.appendChild(top);
+    /* v150: paint this avatar the same way as every other one - the chosen photo inside the
+       chosen frame - and keep the dot for a signed-out card. */
+    try{ renderBrand(); }catch(e){}
+    if(!cur) av.textContent = '·';
 
     if(cur){
       const meta = document.createElement('p');
