@@ -34,6 +34,8 @@
   --r-ctl:14px; --r-card:18px; --r-sheet:26px; --r-surface:28px;
   --t1:10px; --t2:11px; --t3:12px; --t4:13px; --t5:14px; --t6:15px; --t7:16px; --t8:20px; --t9:26px;
   --m-press:120ms; --m-state:180ms; --m-sheet:260ms; --m-travel:320ms;
+  /* v131: the slow clock the cosmetic frames run on, so no component carries its own */
+  --m-cosmetic:7s; --m-cosmetic-2:18s;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
@@ -527,21 +529,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 }
 .empty .h-lg{margin:10px 0 8px}
 .empty .lead{max-width:34ch}
-.starters{margin-top:24px;display:flex;flex-direction:column}
+.starters{margin-top:18px;display:flex;flex-direction:column}
 .starter{
   display:flex;align-items:flex-start;gap:8px;
-  padding:12px 0;
+  padding:13px 0;
   border-top:1px solid var(--line);
   text-align:left;
-  font-size:13.5px;line-height:1.5;color:var(--muted);
+  font-size:14.5px;line-height:1.55;color:var(--muted);
   transition:color .16s var(--ease);
 }
 .starter:last-child{border-bottom:1px solid var(--line)}
 .starter:active{color:var(--ink)}
 .starter span{flex:1;text-align:left}
-.starter svg{width:14px;height:14px;flex:none;margin-top:4px;opacity:.5}
+.starter svg{width:14px;height:14px;flex:none;margin-top:4px;opacity:.75}
 
-.msg{display:flex;flex-direction:column;gap:10px}
+.msg{display:flex;flex-direction:column;gap:11px}
 .msg-user{align-items:flex-end}
 .msg-user .bubble{
   max-width:88%;
@@ -663,18 +665,19 @@ body.busy .stream-bar{opacity:.9}
 .sol-given{display:flex;gap:8px;align-items:baseline;padding:8px 0 0}
 .sol-given .k{font-size:var(--t1);letter-spacing:.11em;text-transform:uppercase;color:var(--faint);font-weight:600;flex:none}
 .sol-given .v{flex:1;min-width:0;font-size:12.5px;color:var(--muted);text-align:right;unicode-bidi:plaintext;line-height:1.55}
-.sol-row{display:flex;flex-direction:column;gap:5px;padding:11px 0}
+.sol-row{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:4px 12px;align-items:baseline;padding:9px 0}
 .sol-row + .sol-row{border-top:1px solid rgba(var(--tint),.045)}
-.sol-k{font-size:var(--t1);letter-spacing:.11em;text-transform:uppercase;color:var(--faint);font-weight:600}
-.sol-v{font-size:14.5px;line-height:1.8;color:var(--ink);word-break:break-word;unicode-bidi:plaintext;text-align:start}
+.sol-k{font-size:var(--t1);letter-spacing:.11em;text-transform:uppercase;color:var(--faint);font-weight:600;align-self:start;padding-top:2px}
+.sol-v{font-size:14.5px;line-height:1.62;color:var(--ink);word-break:break-word;unicode-bidi:plaintext;text-align:start}
 .sol-v.formula{font-family:var(--mono);font-size:var(--t5);letter-spacing:-.01em}
 .sol-res{
-  margin-top:4px;padding:12px 12px;
+  margin-top:8px;padding:11px 12px;
   border-radius:var(--r-xs);
   border:1px solid var(--line-2);
   background:rgba(var(--tint),.045);
 }
-.sol-res .sol-v{font-size:16.5px;font-weight:600;color:var(--ink)}
+.sol-res .sol-k{align-self:center;padding-top:0}
+.sol-res .sol-v{font-size:17px;font-weight:600;line-height:1.35;color:var(--ink)}
 
 /* review */
 .review{display:flex;flex-direction:column;gap:2px}
@@ -1461,7 +1464,10 @@ a{transition:color .16s var(--ease),opacity .16s var(--ease)}
 .pick-hex{flex:1;min-width:0;height:40px;padding:0 11px;border-radius:10px;border:1px solid var(--line-2);
   background:var(--bg);color:var(--ink);font:inherit;font-size:13.5px;font-family:var(--mono);letter-spacing:.04em;text-align:center}
 .pick-hex:focus{outline:none;border-color:var(--accent)}
-.grade-note{margin:10px 0 2px;padding:9px 11px;border-radius:11px;border:1px solid var(--line-2);background:rgba(var(--tint),.04);font-size:12px;line-height:1.6;color:var(--muted)}
+/* v131: this line is information, not a control. It used to wear a box and a border,
+   which reads as tappable next to the three real buttons under it. Now it is a quiet
+   note hung on a single accent rule. */
+.grade-note{margin:14px 0 2px;padding:2px 12px 2px 0;border:0;border-radius:0;border-inline-start:2px solid var(--line-2);background:none;font-size:12.5px;line-height:1.65;color:var(--muted)}
 .authx{display:flex;flex-direction:column;gap:10px}
 #introGlass{position:fixed;inset:0;z-index:9998;display:none;place-items:center;pointer-events:none}
 #introGlass.on{display:grid}
@@ -2299,6 +2305,16 @@ html[data-frame="gold"] .mk{
   color:#2A1E05;text-shadow:0 1px 0 rgba(255,255,255,.55);
   box-shadow:0 2px 12px rgba(190,140,30,.45),inset 0 0 0 1px rgba(255,245,200,.7);
 }
+/* v131: the metal frames get a slow sheen. It is one transform on one pseudo element,
+   clipped to the circle, so the compositor does the work and the paint cost is nil. */
+html[data-frame="gold"] .mk,html[data-frame="foil"] .mk{overflow:hidden;isolation:isolate}
+html[data-frame="gold"] .mk::after,html[data-frame="foil"] .mk::after{
+  inset:-40% -60%;z-index:1;pointer-events:none;
+  background:linear-gradient(100deg,transparent 38%,rgba(255,255,255,.62) 50%,transparent 62%);
+  transform:translate3d(-70%,0,0);
+  animation:frameSheen var(--m-cosmetic) linear infinite;
+}
+html[data-frame="gold"] .mk>*{position:relative;z-index:2}
 html[data-frame="glow"] .mk{
   background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--fr, var(--accent)) 70%,#fff),var(--fr, var(--accent)));
   color:#fff;box-shadow:0 0 0 2px color-mix(in srgb,var(--fr, var(--accent)) 55%,transparent),0 0 18px 2px color-mix(in srgb,var(--fr, var(--accent)) 60%,transparent);
@@ -2368,6 +2384,14 @@ html[data-frame="confetti"] .mk::before{
     radial-gradient(circle 2.2px at 46% 96%,#3FB68B,transparent),
     radial-gradient(circle 2.2px at 4% 70%,#A57BE0,transparent);
   opacity:.95;
+  /* v131: the confetti turns, slowly, as one transform on one element */
+  animation:frameOrbit var(--m-cosmetic-2) linear infinite;
+}
+@keyframes frameSheen{from{transform:translate3d(-70%,0,0)}to{transform:translate3d(70%,0,0)}}
+@keyframes frameOrbit{to{transform:rotate(360deg)}}
+/* the device asking for less motion wins over everything, including the Motion switch */
+@media (prefers-reduced-motion:reduce){
+  .mk::before,.mk::after{animation:none!important}
 }
 html[data-frame="petals"] .mk{
   background:linear-gradient(160deg,color-mix(in srgb,var(--fr, var(--accent)) 20%,var(--surface-2)),var(--surface));
@@ -2542,7 +2566,7 @@ html[data-pcard="tier"] .wordmark .wm small{color:color-mix(in srgb,var(--accent
    one gap, one chevron weight, everywhere. */
 .set-list .set-item{
   display:flex;align-items:center;justify-content:flex-start;
-  gap:12px;min-height:52px;padding:12px 14px;font-size:16px;
+  gap:12px;min-height:56px;padding:12px 14px;font-size:16px;
 }
 .set-list .set-item .si,.set-list .set-item svg.si{flex:0 0 auto;width:20px;height:20px;opacity:.8}
 .set-list .set-item::after{
@@ -6885,10 +6909,10 @@ function exportData(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '3.9';
+const APP_VERSION = '3.10';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '387ae6';
+const BUILD_ID = '0a32d1';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -10542,7 +10566,10 @@ function setUsernameControl(quiet){
     open.className = 'glass-btn';
     open.textContent = T('Change my username');
     wrap.appendChild(open);
-    open.addEventListener('click', () => { open.hidden = true; setUsernameControl(false, wrap); });
+    /* v131: the editor this builds has to be mounted. The old call passed a second
+       argument the function never took, so the editor was built and thrown away and the
+       button just sat there doing nothing. */
+    open.addEventListener('click', () => { wrap.replaceWith(setUsernameControl(false)); });
     return wrap;
   }
   const head = document.createElement('div');
