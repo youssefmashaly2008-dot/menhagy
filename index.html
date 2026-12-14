@@ -3499,7 +3499,7 @@ const BASE_RULES = [
 '6. Lesson and law go in the block fields. The prose says why this method, the trap, the unit. Never repeat a field in prose; two sentences is enough.',
 '7. No Arabic inside a formula. Formulas, symbols and units on their own line.',
 '8. Review mode: the prose gives the verdict in a sentence or two, the step list carries the detail.',
-'9. Math in LaTeX: \\frac{a}{b}, x^{2}, I_{1}, \\sqrt{x}, \\times. Units after the number, outside any fraction. A formula inside a sentence sits between $ signs.',
+'9. Math in LaTeX: \\frac{a}{b}, x^{2}, I_{1}, \\sqrt{x}, \\times. Units after the number, outside any fraction. Every formula sits between $ signs inside a sentence, and on its own line between $$ signs otherwise. That includes an equation typed with Arabic-Indic digits: never leave one loose in the prose, because it reorders in Arabic.',
 '10. Take whatever he types or says: any Arabic dialect, formal Arabic, English, French, several languages in one sentence, misspellings, no diacritics, or an unpunctuated voice transcript. Work out the question and answer in his dialect and register. Never tell him to write properly, never call his question unclear, never answer about his wording instead of the question.',
 '11. When it is a study question: turn a rambling or dialect question into one precise formal question, and state that conversion with its given values in the given field before solving: that restatement proves you understood him. If a value is missing or ambiguous, ask for exactly that and nothing else. If it is genuinely unintelligible, or you cannot tell the subject or the question, ask one short question and nothing else.',
 '12. Check your own work before answering: the arithmetic, the unit, and that the rule is the one the syllabus uses. Fix it. Work privately: never show or mention that working. If something stays uncertain, say so in the note.',
@@ -4607,8 +4607,18 @@ function chemSubs(str){
   return x;
 }
 var CHEM_RE = /(?:\d+(?:\.\d+)?)?(?:[A-Z][a-z]?\d*|\([A-Za-z0-9]+\)\d*)+/g;
+/* v153: an equation written in the prose itself, with Arabic-Indic digits, was being
+   reordered by the right-to-left flow: ٢س² - 7س + 3 = 0 came out mirrored. A run that holds
+   digits and an operator is wrapped in an LTR isolate, so it keeps its own order inside an
+   Arabic sentence. Nothing else in the sentence is touched. */
 function plainEsc(t){
-  return esc(t).replace(/\*\*([^*\n]{1,140})\*\*/g, '<strong>$1</strong>');
+  /* v155: a stronger model sometimes writes \frac{a}{b} inside a sentence with no $ around
+     it, and that reached the screen as source. A LaTeX command run is rendered as maths. */
+  const clean = String(t == null ? '' : t).replace(/\\\s/g, ' ').replace(/\\[!,;:]/g, '');
+  const h = esc(clean).replace(/(\\[a-zA-Z]+(?:\s*\{[^{}]*\})*[^\s\u0600-\u06FF]*)/g, function(m){
+    return '<span class="mth" dir="ltr">' + mathHTML(m) + '</span>';
+  });
+  return h.replace(/\*\*([^*\n]{1,140})\*\*/g, '<strong>$1</strong>');
 }
 function chemSeg(seg){
   if(!isChem()) return plainEsc(seg);
@@ -4668,6 +4678,7 @@ function mRun(str){
   const s = String(str)
     .replace(/\\left|\\right/g, '')
     .replace(/\\[!,;:]/g, '')
+    .replace(/\\\s/g, ' ')   /* v157: a LaTeX thin space was printing a literal backslash */
     .replace(/\\quad|\\qquad/g, ' ')
     .replace(/\$/g, '')
     .replace(/-+>/g, '\\to')
@@ -5642,7 +5653,13 @@ function copyText(t, done){
    standing equations, so a page of text reads as a page of work. Short answers
    are untouched: one paragraph in, one paragraph out. */
 function proseHTML(text){
-  const lines = String(text == null ? '' : text).replace(/\r/g, '').split('\n');
+  /* v152: the model emits maths as $$..$$, as $..$ and as \(..\) / \[..\]. The last pair was
+     never understood, so it reached the screen as source. Display first, then inline. */
+  const pre = String(text == null ? '' : text)
+    .replace(/\r/g, '')
+    .replace(/\\\[([\s\S]*?)\\\]/g, function(m, inner){ return '$$' + inner.trim() + '$$'; })
+    .replace(/\\\(([\s\S]*?)\\\)/g, function(m, inner){ return '$' + inner.trim() + '$'; });
+  const lines = pre.split('\n');
   let out = '', para = [];
   const flush = () => {
     if(!para.length) return;
@@ -5675,7 +5692,7 @@ function proseHTML(text){
     if(st){ flush(); out += '<div class="ph-step"><i>' + st[1] + '</i><span>' + rich(st[2]) + '</span></div>'; continue; }
     const bu = s.match(/^[-\u2022]\s+(.*)$/);
     if(bu){ flush(); out += '<div class="ph-li"><i></i><span>' + rich(bu[1]) + '</span></div>'; continue; }
-    para.push(ln);
+    para.push(s);   /* v152: the normalised line, not the raw one */
   }
   flush();
   return out || '<div class="ph-p"></div>';
@@ -7360,10 +7377,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '3.25';
+const APP_VERSION = '3.29';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '88ebdc';
+const BUILD_ID = '870b9b';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -15634,10 +15651,25 @@ function renderAttach(){
   fin.addEventListener('change', async () => {
     const f = fin.files && fin.files[0];
     if(!f) return;
-    const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
-    const isDoc = f.type === DOCX_MIME || /\.docx$/i.test(f.name);
+    /* v156: some Android pickers hand over a file with no type and no extension (a photo
+       straight out of the gallery), and the app used to refuse it as "not a photo". When
+       the type is empty the first bytes decide instead of the name. */
+    let mime = f.type || '';
+    if(!mime){
+      try{
+        const head = new Uint8Array(await f.slice(0, 12).arrayBuffer());
+        const hex = Array.prototype.map.call(head, function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
+        if(hex.indexOf('ffd8ff') === 0) mime = 'image/jpeg';
+        else if(hex.indexOf('89504e47') === 0) mime = 'image/png';
+        else if(hex.indexOf('25504446') === 0) mime = 'application/pdf';
+        else if(hex.indexOf('52494646') === 0 && hex.indexOf('57454250') > 0) mime = 'image/webp';
+        else if(hex.indexOf('66747970') > 0) mime = 'image/heic';
+      }catch(e){}
+    }
+    const isPdf = mime === 'application/pdf' || /\.pdf$/i.test(f.name);
+    const isDoc = mime === DOCX_MIME || /\.docx$/i.test(f.name);
     const isOldDoc = /\.doc$/i.test(f.name);
-    const isImg = /^image\//.test(f.type) || /\.(png|jpe?g|webp|heic|heif)$/i.test(f.name);
+    const isImg = /^image\//.test(mime) || /\.(png|jpe?g|webp|heic|heif)$/i.test(f.name);
     if(isOldDoc){
       micNote(T('An old .doc cannot be read. Save it as .docx or as a PDF and send that.'));
       return;
