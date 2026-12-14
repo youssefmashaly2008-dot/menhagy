@@ -7360,10 +7360,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '3.24';
+const APP_VERSION = '3.25';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '85bfa9';
+const BUILD_ID = '88ebdc';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -13541,9 +13541,15 @@ function syncAccountFacts(done){
   const nameRead = fetch(base + '/rest/v1/usernames?select=name&user_id=eq.' + encodeURIComponent(uid), { headers: h })
     .then(r => r.ok ? r.json() : null)
     .then(rows => {
-      const row = (Array.isArray(rows) && rows.length) ? rows[0] : null;
+      if(!Array.isArray(rows)){
+        /* v148: refused or failed, so nothing is known about the username. The step-two gate
+           must not stay shut on the strength of a read that never happened. */
+        try{ setProfilePending(false); syncAuthGate(); }catch(e){}
+        return;
+      }
+      const row = rows.length ? rows[0] : null;
       if(row && row.name && row.name !== SET.username){ SET.username = row.name; setSave(); }
-    }).catch(() => {});
+    }).catch(() => { try{ setProfilePending(false); syncAuthGate(); }catch(e){} });
   Promise.all([tierRead, nameRead]).then(() => { if(done) done(); });
 }
 function acctName(){
@@ -13682,6 +13688,30 @@ function paintPersonal(){
 }
 function syncAuthGate(){
   let on = false;
+  /* v148: the step-two flag is re-checked against the server once per load, so a flag left
+     behind by a read that was refused (a missing grant on usernames) cannot lock the app
+     forever. A read that succeeds and finds no row keeps the gate, which is the real case. */
+  try{
+    const acc = acctGet();
+    if(profilePending() && acc && acc.token && SET.sbUrl && SET.sbKey && !window.__pendingChecked){
+      window.__pendingChecked = 1;
+      const uid = acc.userId || jwtSub(acc.token);
+      fetch(String(SET.sbUrl).replace(/\/+$/, '') + '/rest/v1/usernames?select=name&user_id=eq.' + encodeURIComponent(uid),
+            { headers: { apikey: String(SET.sbKey), Authorization: 'Bearer ' + String(acc.token) } })
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(rows){
+          if(!Array.isArray(rows)){
+            /* the table could not be read: unlock, and let the account screen offer the name */
+            setProfilePending(false);
+          }else if(rows[0] && rows[0].name){
+            SET.username = rows[0].name; try{ setSave(); }catch(e){}
+            setProfilePending(false);
+          }
+          syncAuthGate();
+        })
+        .catch(function(){ window.__pendingChecked = 0; });
+    }
+  }catch(e){}
   try{ const a = acctGet(); on = !!(a && a.token) && !profilePending(); }catch(e){ on = false; }
   /* a recovery arrival carries a session, but it is not a sign-in: it is a request to set
      a new password. Treating it as signed in closed the reset panel and dropped the
@@ -14952,9 +14982,18 @@ function authPanel(onChange){
         const hdrs = { apikey: String(SET.sbKey || ''), Authorization: 'Bearer ' + String(j.access_token || '') };
         /* the username lives in the usernames table, keyed by user_id; profiles has no name column */
         fetch(sbBase() + '/rest/v1/usernames?select=name&user_id=eq.' + encodeURIComponent(uid2), { headers: hdrs })
-          .then(function(r){ return r.ok ? r.json() : null; })
-          .then(function(rows){ const row = (Array.isArray(rows) && rows[0]) ? rows[0] : null; finish(!!(row && row.name), row && row.name); })
-          .catch(function(){ finish(false, ''); });
+          .then(function(r){
+            if(r.ok) return r.json().then(function(rows){ return { read: true, rows: rows }; });
+            /* v148: the read itself was refused (a grant missing on the table). That is not
+               proof the account has no username, so it must never lock the app. */
+            return { read: false, status: r.status };
+          })
+          .then(function(res){
+            if(!res || !res.read){ try{ setProfilePending(false); }catch(e){} finish(true, ''); return; }
+            const row = (Array.isArray(res.rows) && res.rows[0]) ? res.rows[0] : null;
+            finish(!!(row && row.name), row && row.name);
+          })
+          .catch(function(){ try{ setProfilePending(false); }catch(e){} finish(true, ''); });
       };
       /* the code travels with the signup, so the database trigger can refuse the row
          itself: a script that skips this form still cannot make an account */
@@ -15762,6 +15801,9 @@ function openAuth(){
   }
   if(profilePending() && (acctGet() || {}).token){
     body.appendChild(profileStep(() => { try{ openAuth(); }catch(e){} }));
+    /* v147: this branch returned without showing the view, so a brand-new account was left
+       on a blank screen. The recovery branch above already does this. */
+    openView('view-auth');
     return;
   }
   body.appendChild(acctBlock(true));
