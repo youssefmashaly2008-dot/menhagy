@@ -291,10 +291,15 @@ html[data-motion="0"] .deco span,html[data-notrans="1"] .deco span{animation:non
 
 /* the rows above the thread are opaque: nothing scrolls through them */
 .hdr,.tabs,.toolbar{position:relative;z-index:3;background:var(--bg)}
-.tabs::after,.toolbar::after{
-  content:"";position:absolute;left:0;right:0;top:100%;height:10px;pointer-events:none;
-  background:var(--surface);
-}
+/* v208: the mode row painted its own opaque background, and the thread below it does not,
+   so the row's 4px of bottom padding showed as a lighter band with a hard edge under it.
+   Nothing scrolls under this row, so it needs no paint of its own: the page shows through
+   and the boundary disappears. No hairline, no gradient, no inset shadow replaces it. */
+.toolbar{background:transparent}
+/* v208: this was the band. A 10px strip of --surface hung off the bottom edge of the
+   subject strip and the mode row, painting a lighter band across the thread. Nothing needs
+   it: the rows above the thread are opaque on their own. Removed, and nothing replaces it. */
+.tabs::after,.toolbar::after{content:none;height:0;background:none}
 .hdr::after{
   content:"";position:absolute;left:0;right:0;top:100%;height:1px;pointer-events:none;
   background:linear-gradient(90deg,rgba(var(--tint),0),rgba(var(--tint),.06),rgba(var(--tint),0));
@@ -645,6 +650,39 @@ html{-webkit-tap-highlight-color:transparent}
 /* v204: content that scrolls up under the top edge fades out instead of being cut hard.
    A mask on the scroll container itself: it never covers the composer, never takes a tap,
    and it is off while the thread is at the top. */
+
+/* v206: the selection can live on a tab or on the header bot icon, and it is one glass
+   element that travels between them. Crystal, not opaque: a thin light rim, a soft inner
+   highlight and a refractive blur behind it. */
+/* v210: the selected header icon is a drop of glass around it, not a filled pill.
+   No fill: a clear lens with a defined outer rim, a soft inner falloff, and one specular
+   arc on the light side. The icon sits inside the drop. */
+#btnSci.on{position:relative;border-radius:50%;border-color:transparent;background:
+  radial-gradient(circle at 50% 28%,rgba(255,255,255,.13),rgba(255,255,255,.04) 46%,rgba(255,255,255,0) 72%);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255,255,255,.55),
+    inset 0 1px 1px rgba(255,255,255,.55),
+    inset 0 -7px 14px rgba(255,255,255,.10),
+    inset 0 7px 14px rgba(0,0,0,.12),
+    0 0 0 1px rgba(0,0,0,.28),
+    0 7px 18px rgba(0,0,0,.26);
+  -webkit-backdrop-filter:blur(2px) saturate(1.55);backdrop-filter:blur(2px) saturate(1.55)}
+/* the specular arc: a thin ring of light that is bright on one side and gone on the other */
+#btnSci.on::after{content:"";position:absolute;inset:-1px;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 205deg,rgba(255,255,255,.62),rgba(255,255,255,.10) 18%,rgba(255,255,255,0) 42%,rgba(255,255,255,0) 62%,rgba(255,255,255,.22) 84%,rgba(255,255,255,.62));
+  -webkit-mask:radial-gradient(circle,transparent 56%,#000 60%,#000 76%,transparent 80%);
+  mask:radial-gradient(circle,transparent 56%,#000 60%,#000 76%,transparent 80%);
+  opacity:.9}
+#btnSci.on svg{position:relative;z-index:1}
+#btnSci.on{animation:none;color:var(--ink)}
+/* the ring arrives and leaves on its own, with a little weight */
+@keyframes ringIn{0%{transform:scale(.82);opacity:0}55%{transform:scale(1.045);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes ringOut{0%{transform:scale(1);opacity:1}100%{transform:scale(.86);opacity:0}}
+#btnSci.on{animation:ringIn 280ms cubic-bezier(.2,.9,.2,1) both}
+#btnSci.ringOut{animation:ringOut 200ms cubic-bezier(.4,0,.7,.2) both}
+#btnSci.ringOut::after{opacity:0}
+#btnSci.on::after{z-index:0}
+.pill.gone{opacity:0}
 .thread.fade-top{
   -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 26px);
   mask-image:linear-gradient(180deg,transparent 0,#000 26px);
@@ -3786,7 +3824,7 @@ const LS_MODE = 'menhagy.mode.v1';
 const LS_PLAN = 'menhagy.plan.v1';
 
 const BASE_RULES = [
-'You are Menhagy, a study assistant for Youssef, 18, final secondary year in Egypt (Thanaweya Amma), exams July 2027.',
+'You are Menhagy, a study assistant for a secondary school student in Egypt (Thanaweya Amma).',
 '',
 '',
 'BEFORE THE RULES: WHO IS TALKING, AND ABOUT WHAT',
@@ -4528,7 +4566,7 @@ const PLANNER = {
 };
 
 const PLAN_RULES = [
-'You are Menhagy\'s assistant for Youssef, 18, Thanaweya Amma science-maths in Egypt, final exams July 2027.',
+'You are Menhagy\'s assistant for a Thanaweya Amma student in Egypt. The grade and track are given below when known.',
 'You plan his time, and you answer anything else he asks, school or not. Never refuse a question because it is not about planning.',
 '',
 'THINK FIRST, THEN ANSWER',
@@ -4605,7 +4643,19 @@ function readJSON(k, fb){
   try{ const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : fb; }
   catch(e){ return fb; }
 }
-function writeJSON(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+let storageWarned = false;
+function writeJSON(k, v){
+  try{ localStorage.setItem(k, JSON.stringify(v)); }
+  catch(e){
+    console.warn('Menhagy: could not save ' + k, e);
+    if(storageWarned) return;
+    storageWarned = true;
+    /* deferred: the first save can run before the settings exist */
+    setTimeout(function(){
+      try{ toastMsg(SET.lang === 'en' ? 'Could not save on this phone. Storage may be full.' : 'مقدرتش أحفظ على الموبايل. ممكن المساحة تكون مليانة.'); }catch(x){}
+    }, 0);
+  }
+}
 
 const state = {
   key: localStorage.getItem(LS_KEY) || '',
@@ -5609,7 +5659,7 @@ function renderTabs(){
     b.dataset.noi18n = '1';
     b.dataset.sid = s.id;
     b.textContent = subjLabel(s);
-    b.addEventListener('click', () => switchSubject(s.id));
+    b.addEventListener('click', () => { try{ setBotIconSelected(false); }catch(e){} switchSubject(s.id); });
     tabsEl.appendChild(b);
   }
   const pb = document.createElement('button');
@@ -5620,6 +5670,7 @@ function renderTabs(){
   pb.style.setProperty('--tc', PLANNER.color);
   pb.dataset.noi18n = '1';
   pb.dataset.sid = PLANNER.id;
+  pb.addEventListener('click', () => { try{ setBotIconSelected(false); }catch(e){} });
   pb.textContent = subjLabel(PLANNER);
   pb.addEventListener('click', () => switchSubject('plan'));
   tabsEl.appendChild(pb);
@@ -5660,6 +5711,31 @@ function placePillIn(box, pillSel, itemSel, animate, scaleMode, soft){
     }
   }
   if(still){ void pill.offsetWidth; pill.classList.remove('noanim'); }
+}
+
+/* v206: the glass selection travels between the subject strip and the header bot icon.
+   It is one element on screen at a time: the strip's pill fades out, a crystal copy lifts
+   off the strip, stretches as it pulls away, arcs up, and settles on the icon with a small
+   refraction wobble. Coming back it does the same in reverse. Reduce motion: a plain
+   cross-fade, no flight. */
+function pillEl(){ return tabsEl.querySelector('.pill'); }
+function setBotIconSelected(on){
+  const b = document.getElementById('btnSci');
+  if(!b) return;
+  /* v211: the header icon has its own glass circle. It is not the tab indicator and it
+     never travels: the ring appears around the icon and disappears again. */
+  clearTimeout(b._ringT);
+  if(on){
+    if(b.classList.contains('on')) return;
+    b.classList.remove('ringOut');
+    b.classList.add('on');
+  }else{
+    if(!b.classList.contains('on')) return;
+    b.classList.remove('on');
+    if(prefersReduced()) return;
+    b.classList.add('ringOut');
+    b._ringT = setTimeout(function(){ b.classList.remove('ringOut'); }, 220);
+  }
 }
 function placePill(animate, soft){
   placePillIn(tabsEl, '.pill', '.tab[aria-selected="true"]', animate, false, soft);
@@ -6607,7 +6683,7 @@ function switchSubject(id){
     const el = document.querySelector('.tab[data-sid="' + id + '"]');
     if(el && el.scrollIntoView) el.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
   }catch(e){}
-  localStorage.setItem(LS_ACTIVE, id);
+  try{ localStorage.setItem(LS_ACTIVE, id); }catch(e){}
   syncTabs(true);
   headerPulse();
   renderThread();
@@ -8104,10 +8180,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '3.51';
+const APP_VERSION = '3.56';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '86a98a';
+const BUILD_ID = '7db68f';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -10396,7 +10472,7 @@ function promptExtras(sid, mode, text){
   else bits.push('- You do not know his name. Never use a personal name for him, and never invent one: speak to him directly with no name at all.');
   const grade = gradeKey() === '1' ? 'first secondary' : 'third secondary';
   const track = { 'sci-math': 'science, maths section', 'sci-bio': 'science, biology section', 'lit': 'literature section' }[SET.branch] || 'science, maths section';
-  bits.push('- He is in ' + grade + ', ' + track + ', Thanaweya Amma, Egypt.');
+  bits.push('- He is in ' + grade + ', ' + track + ', Thanaweya Amma, Egypt.' + (gradeKey() === '3' ? ' Final exams are in July 2027.' : ''));
   if((SET.gov || '').trim()) bits.push('- He is in ' + SET.gov.trim() + ' governorate.');
   if(SET.depth === 'short') bits.push('- Keep the answer short: the law, the substitution, the result, and one line of why.');
   if(SET.depth === 'deep') bits.push('- Go deeper than usual: say why the rule works, name the common mistake, and give the check he can do himself.');
@@ -11484,10 +11560,11 @@ try{ avatarPull(); }catch(e){}
       b.addEventListener('click', () => {
         if((row.tier || 'user') === t[0]) return;
         chips.querySelectorAll('.adm-chip').forEach(x => x.disabled = true);
-        fetch(sbBase() + '/rest/v1/profiles?id=eq.' + encodeURIComponent(row.id), {
-          method: 'PATCH',
-          headers: sbHeaders({ Prefer: 'return=representation' }),
-          body: JSON.stringify({ tier: t[0] })
+        /* the server function checks the caller is an admin (security.sql) */
+        fetch(sbBase() + '/rest/v1/rpc/mn_set_tier', {
+          method: 'POST',
+          headers: sbHeaders(),
+          body: JSON.stringify({ p_id: row.id, p_tier: t[0] })
         }).then(async r => {
           const txt = await r.text();
           if(!r.ok){
@@ -12527,10 +12604,10 @@ function abApplyTier(email, tier){
   const row = (AB.accounts || []).filter(a => a.email === email)[0];
   if(!base || !row){ abSay(abText('مش لاقي الحساب ده في القايمة.', 'That account is not in the list.'), 'bad'); return; }
   abSay(abText('بكتب على السيرفر…', 'Saving on the server…'));
-  fetch(base + '/rest/v1/profiles?id=eq.' + encodeURIComponent(row.id), {
-    method: 'PATCH',
-    headers: sbHeaders({ Prefer: 'return=representation' }),
-    body: JSON.stringify({ tier: tier })
+  fetch(base + '/rest/v1/rpc/mn_set_tier', {
+    method: 'POST',
+    headers: sbHeaders(),
+    body: JSON.stringify({ p_id: row.id, p_tier: tier })
   }).then(async r => {
     const txt = await r.text();
     if(!r.ok){
@@ -14468,6 +14545,11 @@ if(btnStrong){
 }
 
 document.getElementById('modeChip').addEventListener('click', () => modeSheet(true));
+(function botIconBind(){
+  const b = document.getElementById('btnSci');
+  if(!b) return;
+  b.addEventListener('click', function(){ setBotIconSelected(true); });
+})();
 (function ansLangBind(){
   const b = document.getElementById('ansLangBtn');
   if(b) b.addEventListener('click', () => ansLangSheet(true));
