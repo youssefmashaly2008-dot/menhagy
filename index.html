@@ -4,10 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#1E1F22" />
-<meta name="color-scheme" content="dark" />
+<meta name="color-scheme" content="dark light" />
 <title>Menhagy · study workspace</title>
 <style>
 :root{
+  /* v146: the page paints its own skins, so the browser must not re-tint them. `only`
+     switches off Chrome on Android's auto dark theme, which was darkening a light skin
+     and turning pure white into grey on his phone. */
+  color-scheme:only dark;
   --bg:var(--c9);
   --surface:var(--c12);
   --surface-2:var(--c13);
@@ -1918,10 +1922,12 @@ html.locked .view-body{padding-top:8px}
    blur, radius or shadow, and no panel or sheet ever gets a blur.
    ============================================================================ */
 :root{
+  color-scheme:only dark;
   --sh-1:0 1px 0 rgba(255,255,255,.03) inset, 0 10px 26px -20px rgba(0,0,0,.95);
   --sh-2:0 18px 44px -26px rgba(0,0,0,.9);
 }
 html[data-theme="light"]{
+  color-scheme:only light;
   --sh-1:0 1px 2px rgba(16,20,32,.05), 0 10px 26px -22px rgba(16,20,32,.45);
   --sh-2:0 18px 44px -28px rgba(16,20,32,.45);
 }
@@ -2431,14 +2437,26 @@ html[data-frame="ring"] .mk{
   box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--fr, var(--accent));
 }
 html[data-frame="foil"] .mk{
-  background:linear-gradient(135deg,var(--c42) 0%,var(--c25) 32%,var(--c49) 46%,var(--c22) 62%,var(--c37) 82%,var(--c29) 100%);
-  color:var(--c8);text-shadow:0 1px 0 rgba(255,255,255,.6);
+  background:linear-gradient(135deg,
+    color-mix(in srgb,var(--fr,var(--accent)) 45%,var(--c46)) 0%,
+    color-mix(in srgb,var(--fr,var(--accent)) 70%,var(--c46)) 30%,
+    color-mix(in srgb,var(--fr,var(--accent)) 18%,var(--c46)) 46%,
+    var(--fr,var(--accent)) 62%,
+    color-mix(in srgb,var(--fr2,var(--fr,var(--accent))) 80%,var(--c8)) 84%,
+    color-mix(in srgb,var(--fr2,var(--fr,var(--accent))) 60%,var(--c8)) 100%);
+  color:#14161A;text-shadow:0 1px 0 rgba(255,255,255,.55);
   box-shadow:0 2px 10px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.55);
 }
 html[data-frame="gold"] .mk{
-  background:linear-gradient(135deg,var(--c47) 0%,var(--c34) 30%,var(--c48) 46%,var(--c28) 64%,var(--c43) 84%,var(--c30) 100%);
-  color:var(--c11);text-shadow:0 1px 0 rgba(255,255,255,.55);
-  box-shadow:0 2px 12px rgba(190,140,30,.45),inset 0 0 0 1px rgba(255,245,200,.7);
+  background:linear-gradient(135deg,
+    color-mix(in srgb,var(--fr,var(--accent)) 55%,var(--c46)) 0%,
+    color-mix(in srgb,var(--fr,var(--accent)) 80%,var(--c46)) 30%,
+    color-mix(in srgb,var(--fr,var(--accent)) 30%,var(--c46)) 46%,
+    var(--fr,var(--accent)) 64%,
+    color-mix(in srgb,var(--fr2,var(--fr,var(--accent))) 82%,var(--c8)) 84%,
+    color-mix(in srgb,var(--fr2,var(--fr,var(--accent))) 62%,var(--c8)) 100%);
+  color:#14161A;text-shadow:0 1px 0 rgba(255,255,255,.55);
+  box-shadow:0 2px 12px color-mix(in srgb,var(--fr,var(--accent)) 45%,transparent),inset 0 0 0 1px rgba(255,245,200,.7);
 }
 /* v131: the metal frames get a slow sheen. It is one transform on one pseudo element,
    clipped to the circle, so the compositor does the work and the paint cost is nil. */
@@ -2451,20 +2469,20 @@ html[data-frame="gold"] .mk::after,html[data-frame="foil"] .mk::after{
 }
 html[data-frame="gold"] .mk>*{position:relative;z-index:2}
 html[data-frame="glow"] .mk{
-  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--fr, var(--accent)) 70%,var(--c46)),var(--fr, var(--accent)));
-  color:var(--c46);box-shadow:0 0 0 2px color-mix(in srgb,var(--fr, var(--accent)) 55%,transparent),0 0 18px 2px color-mix(in srgb,var(--fr, var(--accent)) 60%,transparent);
+  background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--fr, var(--accent)) 96%,var(--c46)),var(--fr, var(--accent)));
+  color:var(--frInk,#FFFFFF);text-shadow:0 1px 1px var(--frInkShadow,rgba(0,0,0,.5));box-shadow:0 0 0 2px color-mix(in srgb,var(--fr, var(--accent)) 55%,transparent),0 0 18px 2px color-mix(in srgb,var(--fr, var(--accent)) 60%,transparent);
 }
 html[data-frame="hex"] .mk{
   border-radius:0;
   clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);
-  background:linear-gradient(160deg,color-mix(in srgb,var(--fr, var(--accent)) 85%,var(--c46)),var(--fr, var(--accent)));
-  color:var(--c46);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--fr, var(--accent)) 90%,var(--c46)),var(--fr, var(--accent)));
+  color:var(--frInk,#FFFFFF);text-shadow:0 1px 1px var(--frInkShadow,rgba(0,0,0,.5));
 }
 html[data-frame="squircle"] .mk{
   border-radius:34%;
   background:linear-gradient(160deg,var(--surface-2),var(--surface));
   box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--fr, var(--accent)) 80%,transparent),0 1px 3px rgba(0,0,0,.35);
-  color:var(--fr, var(--accent));
+  color:var(--ink);
 }
 html[data-frame="badge"] .mk{
   background:linear-gradient(160deg,var(--surface-2),var(--surface));
@@ -2476,7 +2494,7 @@ html[data-frame="badge"] .mk::after{
   box-shadow:0 0 0 2px var(--bg);
 }
 html[data-frame="spin"] .mk{
-  background:linear-gradient(160deg,var(--surface-2),var(--surface));color:var(--ink);
+  background:linear-gradient(160deg,var(--surface-2),var(--surface));color:var(--frInk,var(--ink));text-shadow:0 1px 1px var(--frInkShadow,rgba(0,0,0,.5));
 }
 html[data-frame="spin"] .mk::before{
   inset:-3px;border-radius:inherit;z-index:-1;
@@ -2499,12 +2517,12 @@ html[data-frame="sparkle"] .mk{
 html[data-frame="sparkle"] .mk::before{
   inset:-6px;border-radius:50%;
   background:
-    radial-gradient(circle 2px at 18% 12%,var(--c46),transparent),
-    radial-gradient(circle 1.6px at 84% 26%,var(--c46),transparent),
-    radial-gradient(circle 1.8px at 92% 68%,var(--c46),transparent),
-    radial-gradient(circle 1.4px at 30% 88%,var(--c46),transparent),
-    radial-gradient(circle 1.5px at 62% 96%,var(--c46),transparent),
-    radial-gradient(circle 1.3px at 6% 52%,var(--c46),transparent);
+    radial-gradient(circle 2px at 18% 12%,color-mix(in srgb,var(--fr,var(--accent)) 42%,var(--c46)),transparent),
+    radial-gradient(circle 1.6px at 84% 26%,color-mix(in srgb,var(--fr,var(--accent)) 42%,var(--c46)),transparent),
+    radial-gradient(circle 1.8px at 92% 68%,color-mix(in srgb,var(--fr,var(--accent)) 42%,var(--c46)),transparent),
+    radial-gradient(circle 1.4px at 30% 88%,color-mix(in srgb,var(--fr,var(--accent)) 42%,var(--c46)),transparent),
+    radial-gradient(circle 1.5px at 62% 96%,color-mix(in srgb,var(--fr,var(--accent)) 42%,var(--c46)),transparent),
+    radial-gradient(circle 1.3px at 6% 52%,color-mix(in srgb,var(--fr,var(--accent)) 42%,var(--c46)),transparent);
   opacity:.85;
 }
 html[data-frame="confetti"] .mk{
@@ -2513,11 +2531,11 @@ html[data-frame="confetti"] .mk{
 html[data-frame="confetti"] .mk::before{
   inset:-5px;border-radius:50%;
   background:
-    radial-gradient(circle 2.2px at 12% 24%,var(--c35),transparent),
-    radial-gradient(circle 2.2px at 78% 8%,var(--c17),transparent),
-    radial-gradient(circle 2.2px at 94% 58%,var(--c36),transparent),
-    radial-gradient(circle 2.2px at 46% 96%,var(--c14),transparent),
-    radial-gradient(circle 2.2px at 4% 70%,var(--c24),transparent);
+    radial-gradient(circle 2.2px at 12% 24%,var(--fr,var(--accent)),transparent),
+    radial-gradient(circle 2.2px at 78% 8%,color-mix(in srgb,var(--fr,var(--accent)) 60%,var(--c46)),transparent),
+    radial-gradient(circle 2.2px at 94% 58%,color-mix(in srgb,var(--fr,var(--accent)) 60%,var(--c8)),transparent),
+    radial-gradient(circle 2.2px at 46% 96%,var(--fr2,var(--fr,var(--accent))),transparent),
+    radial-gradient(circle 2.2px at 4% 70%,color-mix(in srgb,var(--fr,var(--accent)) 45%,var(--c46)),transparent);
   opacity:.95;
   /* v131: the confetti turns, slowly, as one transform on one element */
   animation:frameOrbit var(--m-cosmetic-2) linear infinite;
@@ -2562,27 +2580,27 @@ html[data-frame="crown"] .mk::after{
    قمر one thick short crescent, زخرفة a segmented ring, بلازما a full multicolour ring. */
 html[data-frame="orbits"] .mk::before,.st-frame[data-frame="orbits"] .st-frame-mk::before{
   inset:-4px;border-radius:50%;padding:3.4px;
-  background:conic-gradient(from 0deg,var(--fr,var(--accent)) 0 30%,color-mix(in srgb,var(--fr,var(--accent)) 40%,var(--ink)) 40%,transparent 52% 100%);
+  background:conic-gradient(from 0deg,var(--fr,var(--accent)) 0 20%,var(--fr2,var(--fr,var(--accent))) 66%,transparent 78% 100%);
   -webkit-mask:linear-gradient(var(--c8) 0 0) content-box,linear-gradient(var(--c8) 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude}
 html[data-frame="orbits"] .mk::after,.st-frame[data-frame="orbits"] .st-frame-mk::after{
   inset:-10px;border-radius:50%;padding:2px;
-  background:conic-gradient(from 150deg,transparent 0 34%,color-mix(in srgb,var(--fr,var(--accent)) 75%,var(--ink)) 46%,transparent 58% 100%);
+  background:conic-gradient(from 150deg,transparent 0 12%,var(--fr2,var(--fr,var(--accent))) 22%,var(--fr,var(--accent)) 68%,transparent 80% 100%);
   -webkit-mask:linear-gradient(var(--c8) 0 0) content-box,linear-gradient(var(--c8) 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude}
 html[data-frame="embers"] .mk::before,.st-frame[data-frame="embers"] .st-frame-mk::before{
   inset:-5px;border-radius:50%;
   background:
     radial-gradient(circle 3.4px at 26% 94%,var(--fr,var(--accent)),transparent 72%),
-    radial-gradient(circle 2.7px at 50% 99%,color-mix(in srgb,var(--fr,var(--accent)) 80%,var(--ink)),transparent 72%),
-    radial-gradient(circle 2.3px at 71% 93%,color-mix(in srgb,var(--fr,var(--accent)) 72%,transparent),transparent 72%),
-    radial-gradient(circle 1.7px at 87% 86%,color-mix(in srgb,var(--fr,var(--accent)) 58%,transparent),transparent 72%)}
+    radial-gradient(circle 2.7px at 50% 99%,var(--fr2,var(--fr,var(--accent))),transparent 72%),
+    radial-gradient(circle 2.3px at 71% 93%,var(--fr2,var(--fr,var(--accent))),transparent 72%),
+    radial-gradient(circle 1.7px at 87% 86%,var(--fr2,var(--fr,var(--accent))),transparent 72%)}
 html[data-frame="embers"] .mk::after,.st-frame[data-frame="embers"] .st-frame-mk::after{
   inset:-3px;border-radius:50%;
-  background:radial-gradient(64% 50% at 50% 104%,color-mix(in srgb,var(--fr,var(--accent)) 82%,transparent),transparent 74%)}
+  background:radial-gradient(64% 50% at 50% 104%,var(--fr2,var(--fr,var(--accent))),transparent 74%)}
 html[data-frame="crescent"] .mk::before,.st-frame[data-frame="crescent"] .st-frame-mk::before{
   inset:-5px;border-radius:50%;padding:4.4px;
-  background:conic-gradient(from 190deg,transparent 0 42%,var(--fr,var(--accent)) 58%,color-mix(in srgb,var(--fr,var(--accent)) 35%,var(--ink)) 68%,transparent 80% 100%);
+  background:conic-gradient(from 190deg,transparent 0 10%,var(--fr,var(--accent)) 22%,var(--fr2,var(--fr,var(--accent))) 74%,transparent 86% 100%);
   -webkit-mask:linear-gradient(var(--c8) 0 0) content-box,linear-gradient(var(--c8) 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude}
 html[data-frame="crescent"] .mk::after,.st-frame[data-frame="crescent"] .st-frame-mk::after{
@@ -2592,17 +2610,17 @@ html[data-frame="crescent"] .mk::after,.st-frame[data-frame="crescent"] .st-fram
   -webkit-mask-composite:xor;mask-composite:exclude}
 html[data-frame="arabesque"] .mk::before,.st-frame[data-frame="arabesque"] .st-frame-mk::before{
   inset:-5px;border-radius:50%;padding:3.6px;
-  background:repeating-conic-gradient(from 0deg,var(--fr,var(--accent)) 0 12deg,transparent 12deg 45deg);
+  background:repeating-conic-gradient(from 0deg,var(--fr,var(--accent)) 0 24deg,var(--fr2,var(--fr,var(--accent))) 24deg 40deg,transparent 40deg 45deg);
   -webkit-mask:linear-gradient(var(--c8) 0 0) content-box,linear-gradient(var(--c8) 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude}
 html[data-frame="arabesque"] .mk::after,.st-frame[data-frame="arabesque"] .st-frame-mk::after{
   inset:-10px;border-radius:50%;padding:1.9px;
-  background:repeating-conic-gradient(from 22deg,color-mix(in srgb,var(--fr,var(--accent)) 60%,var(--ink)) 0 5deg,transparent 5deg 22.5deg);
+  background:repeating-conic-gradient(from 22deg,var(--fr2,var(--fr,var(--accent))) 0 5deg,transparent 5deg 22.5deg);
   -webkit-mask:linear-gradient(var(--c8) 0 0) content-box,linear-gradient(var(--c8) 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude}
 html[data-frame="plasma"] .mk::before,.st-frame[data-frame="plasma"] .st-frame-mk::before{
   inset:-4px;border-radius:50%;padding:4.2px;filter:blur(.3px);
-  background:conic-gradient(from 0deg,var(--fr,var(--accent)),color-mix(in srgb,var(--fr,var(--accent)) 35%,var(--ink)),var(--fr,var(--accent)),color-mix(in srgb,var(--fr,var(--accent)) 45%,var(--c8)),var(--fr,var(--accent)));
+  background:conic-gradient(from 0deg,var(--fr,var(--accent)),var(--fr2,var(--fr,var(--accent))),var(--fr,var(--accent)),var(--fr,var(--accent)),var(--fr,var(--accent)));
   -webkit-mask:linear-gradient(var(--c8) 0 0) content-box,linear-gradient(var(--c8) 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude}
 html[data-frame="plasma"] .mk::after,.st-frame[data-frame="plasma"] .st-frame-mk::after{
@@ -2621,7 +2639,7 @@ html[data-frame="arabesque"] .mk,html[data-frame="plasma"] .mk,
 .st-frame[data-frame="orbits"] .st-frame-mk,.st-frame[data-frame="embers"] .st-frame-mk,
 .st-frame[data-frame="crescent"] .st-frame-mk,.st-frame[data-frame="arabesque"] .st-frame-mk,
 .st-frame[data-frame="plasma"] .st-frame-mk{
-  outline:1.6px solid color-mix(in srgb,var(--fr,var(--accent)) 50%,var(--ink));
+  outline:1.6px solid color-mix(in srgb,var(--fr2,var(--fr,var(--accent))) 50%,var(--ink));
   outline-offset:1.5px;
 }
 /* the edge carries the frame's own character too, so even in the exact case where his
@@ -2759,28 +2777,39 @@ html[data-pcard="tier"] .wordmark .wm small{color:color-mix(in srgb,var(--accent
 .st-frame-mk{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;position:relative;
   background:var(--surface-2);color:var(--ink);font-size:14px;font-weight:600;isolation:isolate}
 .st-frame-mk::before,.st-frame-mk::after{content:"";position:absolute;pointer-events:none}
-.st-frame[data-frame="ring"] .st-frame-mk{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--accent)}
-.st-frame[data-frame="foil"] .st-frame-mk{background:linear-gradient(135deg,var(--c42),var(--c25) 32%,var(--c46) 46%,var(--c22) 62%,var(--c37));color:var(--c8)}
-.st-frame[data-frame="gold"] .st-frame-mk{background:linear-gradient(135deg,var(--c47),var(--c34) 30%,var(--c48) 46%,var(--c28) 64%,var(--c43));color:var(--c11)}
-.st-frame[data-frame="glow"] .st-frame-mk{background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--accent) 70%,var(--c46)),var(--accent));color:var(--c46);box-shadow:0 0 14px color-mix(in srgb,var(--accent) 60%,transparent)}
-.st-frame[data-frame="hex"] .st-frame-mk{clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);background:var(--accent);color:var(--c46)}
-.st-frame[data-frame="squircle"] .st-frame-mk{border-radius:34%;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--accent) 80%,transparent);color:var(--accent)}
-.st-frame[data-frame="badge"] .st-frame-mk{box-shadow:0 0 0 2px var(--accent)}
+.st-frame[data-frame="ring"] .st-frame-mk{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--fr,var(--accent))}
+.st-frame[data-frame="foil"] .st-frame-mk{background:linear-gradient(135deg,
+  color-mix(in srgb,var(--fr,var(--accent)) 45%,var(--c46)),
+  color-mix(in srgb,var(--fr,var(--accent)) 70%,var(--c46)) 30%,
+  color-mix(in srgb,var(--fr,var(--accent)) 18%,var(--c46)) 46%,
+  var(--fr,var(--accent)) 62%,
+  color-mix(in srgb,var(--fr2,var(--fr,var(--accent))) 70%,var(--c8)));color:#14161A}
+.st-frame[data-frame="gold"] .st-frame-mk{background:linear-gradient(135deg,
+  color-mix(in srgb,var(--fr,var(--accent)) 55%,var(--c46)),
+  color-mix(in srgb,var(--fr,var(--accent)) 80%,var(--c46)) 30%,
+  color-mix(in srgb,var(--fr,var(--accent)) 30%,var(--c46)) 46%,
+  var(--fr,var(--accent)) 64%,
+  color-mix(in srgb,var(--fr2,var(--fr,var(--accent))) 72%,var(--c8)));color:#14161A}
+.st-frame[data-frame="glow"] .st-frame-mk{background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--fr,var(--accent)) 96%,var(--c46)),var(--fr,var(--accent)));color:var(--frInk,#FFFFFF);text-shadow:0 1px 1px var(--frInkShadow,rgba(0,0,0,.5))}box-shadow:0 0 14px color-mix(in srgb,var(--fr,var(--accent)) 60%,transparent)}
+.st-frame[data-frame="hex"] .st-frame-mk{clip-path:polygon(50% 0%,93% 25%,93% 75%,50% 100%,7% 75%,7% 25%);background:linear-gradient(160deg,color-mix(in srgb,var(--fr,var(--accent)) 90%,var(--c46)),var(--fr,var(--accent)));color:var(--frInk,#FFFFFF);text-shadow:0 1px 1px var(--frInkShadow,rgba(0,0,0,.5))}
+.st-frame[data-frame="squircle"] .st-frame-mk{border-radius:34%;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--fr,var(--accent)) 80%,transparent);color:var(--ink)}
+.st-frame[data-frame="badge"] .st-frame-mk{box-shadow:0 0 0 2px var(--fr,var(--accent))}
 .st-frame[data-frame="badge"] .st-frame-mk::after{width:9px;height:9px;right:-1px;bottom:-1px;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--c45),var(--c36) 60%,var(--c27))}
-.st-frame[data-frame="spin"] .st-frame-mk::before{inset:-3px;border-radius:inherit;z-index:-1;background:conic-gradient(from 0deg,var(--accent),transparent 35%,var(--accent) 60%,transparent 85%,var(--accent))}
-.st-frame[data-frame="dots"] .st-frame-mk::before{inset:-4px;border-radius:50%;border:2px dotted var(--accent)}
-.st-frame[data-frame="sparkle"] .st-frame-mk{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 70%,transparent)}
+.st-frame[data-frame="spin"] .st-frame-mk{color:var(--frInk,var(--ink));text-shadow:0 1px 1px var(--frInkShadow,rgba(0,0,0,.5))}
+.st-frame[data-frame="spin"] .st-frame-mk::before{inset:-3px;border-radius:inherit;z-index:-1;background:conic-gradient(from 0deg,var(--fr,var(--accent)),transparent 35%,var(--fr,var(--accent)) 60%,transparent 85%,var(--fr,var(--accent)))}
+.st-frame[data-frame="dots"] .st-frame-mk::before{inset:-4px;border-radius:50%;border:2px dotted var(--fr,var(--accent))}
+.st-frame[data-frame="sparkle"] .st-frame-mk{box-shadow:0 0 0 2px color-mix(in srgb,var(--fr,var(--accent)) 70%,transparent)}
 .st-frame[data-frame="sparkle"] .st-frame-mk::before{inset:-5px;border-radius:50%;
-  background:radial-gradient(circle 1.8px at 18% 12%,var(--c46),transparent),radial-gradient(circle 1.4px at 84% 26%,var(--c46),transparent),
-    radial-gradient(circle 1.6px at 92% 68%,var(--c46),transparent),radial-gradient(circle 1.2px at 30% 88%,var(--c46),transparent)}
+  background:radial-gradient(circle 1.8px at 18% 12%,color-mix(in srgb,var(--fr,var(--accent)) 42%,var(--c46)),transparent),radial-gradient(circle 1.4px at 84% 26%,color-mix(in srgb,var(--fr,var(--accent)) 42%,var(--c46)),transparent),
+    radial-gradient(circle 1.6px at 92% 68%,color-mix(in srgb,var(--fr,var(--accent)) 42%,var(--c46)),transparent),radial-gradient(circle 1.2px at 30% 88%,color-mix(in srgb,var(--fr,var(--accent)) 42%,var(--c46)),transparent)}
 .st-frame[data-frame="confetti"] .st-frame-mk::before{inset:-4px;border-radius:50%;
-  background:radial-gradient(circle 1.9px at 12% 24%,var(--c35),transparent),radial-gradient(circle 1.9px at 78% 8%,var(--c17),transparent),
-    radial-gradient(circle 1.9px at 94% 58%,var(--c36),transparent),radial-gradient(circle 1.9px at 46% 96%,var(--c14),transparent)}
-.st-frame[data-frame="petals"] .st-frame-mk{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent)}
+  background:radial-gradient(circle 1.9px at 12% 24%,var(--fr,var(--accent)),transparent),radial-gradient(circle 1.9px at 78% 8%,color-mix(in srgb,var(--fr,var(--accent)) 60%,var(--c46)),transparent),
+    radial-gradient(circle 1.9px at 94% 58%,color-mix(in srgb,var(--fr,var(--accent)) 60%,var(--c8)),transparent),radial-gradient(circle 1.9px at 46% 96%,var(--fr2,var(--fr,var(--accent))),transparent)}
+.st-frame[data-frame="petals"] .st-frame-mk{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--fr,var(--accent)) 45%,transparent)}
 .st-frame[data-frame="petals"] .st-frame-mk::before{inset:-6px;border-radius:50%;
-  background:radial-gradient(60% 30% at 50% 0%,color-mix(in srgb,var(--accent) 75%,transparent),transparent 70%),
-    radial-gradient(60% 30% at 50% 100%,color-mix(in srgb,var(--accent) 75%,transparent),transparent 70%)}
-.st-frame[data-frame="crown"] .st-frame-mk{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 60%,transparent)}
+  background:radial-gradient(60% 30% at 50% 0%,color-mix(in srgb,var(--fr,var(--accent)) 75%,transparent),transparent 70%),
+    radial-gradient(60% 30% at 50% 100%,color-mix(in srgb,var(--fr,var(--accent)) 75%,transparent),transparent 70%)}
+.st-frame[data-frame="crown"] .st-frame-mk{box-shadow:0 0 0 2px color-mix(in srgb,var(--fr,var(--accent)) 60%,transparent)}
 .st-frame[data-frame="crown"] .st-frame-mk::after{width:11px;height:8px;top:-6px;left:50%;transform:translateX(-50%);
   background:linear-gradient(180deg,var(--c45),var(--c34));clip-path:polygon(0% 100%,0% 30%,25% 60%,50% 0%,75% 60%,100% 30%,100% 100%)}
 /* v135: the still shape of each of the five is drawn once, for the avatar and the tile
@@ -3027,6 +3056,57 @@ html[data-theme="light"] .chat-row.on,html[data-theme="light"] .lang2bar .l2.on{
   touch-action:pan-y;
 }
 #plusSheet .sheet-plus .plus-row:last-child{margin-bottom:6px}
+/* v138: the light strip along the bottom of the sheet was its own scrollbar. The rows carry
+   a 12px side margin, so the list was 24px wider than the box; with overflow-y set and
+   overflow-x left visible the spec turns that into a horizontal scrollbar, and there it
+   was. The cross axis is clipped now, both scrollbars are hidden, and the vertical scroll
+   and its containment stay exactly as they were. */
+#plusSheet .sheet-plus{
+  overflow-x:hidden;
+  scrollbar-width:none;
+  -ms-overflow-style:none;
+  /* the 24px the rows overflowed by was their own 12px side margins on a 100% box. The
+     inset moves to the panel as padding, so the list is exactly as wide as the panel and
+     there is nothing to scroll sideways at all. */
+  padding-left:12px;padding-right:12px;
+}
+#plusSheet .sheet-plus .plus-row{margin-left:0;margin-right:0}
+#plusSheet .sheet-plus::-webkit-scrollbar{display:none;width:0;height:0}
+/* v138: with a sheet open, the answer-in-flight hairline at the very top of the screen
+   painted a red band above the header on his red skin. The sheet already covers the
+   thread, so the hairline is noise while it is open; it comes back the moment it closes.
+   Nothing about the status bar or the top safe area changes: the hairline is hidden, the
+   space is not. */
+body:has(.sheet-wrap:not([hidden])) .stream-bar{opacity:0!important}
+.cs-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;padding:4px 16px 12px}
+.cs-sw{position:relative;aspect-ratio:1;border-radius:12px;border:1px solid color-mix(in srgb,var(--ink) 26%,transparent);padding:0}
+.cs-sw.on{box-shadow:inset 0 0 0 2px var(--surface),inset 0 0 0 3.5px var(--ink)}
+.cs-hex{display:flex;align-items:center;gap:10px;padding:0 16px 12px}
+.cs-hex span{font-size:12.5px;color:var(--muted);flex:none}
+.cs-hex input{flex:1;min-width:0}
+.cs-actions{display:flex;gap:8px;padding:0 16px calc(14px + env(safe-area-inset-bottom))}
+.cs-actions .btn{flex:1}
+.cs-sheet{max-height:min(78dvh,calc(100dvh - 96px));overflow-y:auto;scrollbar-width:none}
+.cs-sheet::-webkit-scrollbar{display:none}
+.cs-cap{font-size:11px;letter-spacing:.04em;color:var(--faint);padding:2px 16px 6px;text-transform:uppercase}
+.cs-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;padding:0 14px 10px}
+.cs-sw{position:relative;aspect-ratio:1;border-radius:9px;border:1px solid color-mix(in srgb,var(--ink) 26%,transparent);padding:0;min-width:0}
+.cs-sw.on{box-shadow:inset 0 0 0 2px var(--surface),inset 0 0 0 3.5px var(--ink)}
+.cs-sheet{max-height:min(82dvh,calc(100dvh - 84px));overflow-y:auto;scrollbar-width:none}
+.cs-sw.cs-blend{border-color:transparent;box-shadow:inset 0 0 0 1px rgba(var(--tint),.22)}
+.cs-own{padding:0 14px 10px}
+.cs-ownb{width:100%;min-height:42px;font-size:13.5px}
+.cs-pick{display:flex;flex-direction:column;gap:10px;padding:0 14px 12px}
+.cs-pv{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;
+  border:1px solid var(--line);background:rgba(var(--tint),.05)}
+.cs-pv .mk{width:38px;height:38px;border-radius:12px;font-size:15px}
+.cs-pv span{font-size:12.5px;color:var(--muted)}
+.cs-mode{display:flex;gap:6px;padding:3px;border-radius:12px;background:rgba(var(--tint),.05);border:1px solid var(--line)}
+.cs-mb{flex:1;min-height:38px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-size:13px}
+.cs-mb.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.cs-ends{display:flex;gap:8px}
+.cs-end{flex:1;height:40px;border-radius:11px;border:1px solid var(--line-2);padding:0}
+.cs-end.on{box-shadow:inset 0 0 0 2px var(--surface),inset 0 0 0 3.5px var(--ink)}
 </style>
 <script>
 /* The first painted frame must already be the right theme, direction and accent.
@@ -3063,7 +3143,7 @@ html[data-theme="light"] .chat-row.on,html[data-theme="light"] .lang2bar .l2.on{
     d.style.setProperty('--faint', v[5]);
     d.style.setProperty('--accent', acc);
     d.style.backgroundColor = v[0];
-    d.style.colorScheme = (t === 'light') ? 'light' : 'dark';
+    d.style.colorScheme = (t === 'light') ? 'only light' : 'only dark';
   }catch(e){}
 })();
 </script>
@@ -7264,17 +7344,17 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '3.16';
+const APP_VERSION = '3.22';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '70fe7d';
+const BUILD_ID = '5cfcd7';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
   admBall: null,
   depth: 'normal', defaultMode: 'ask', verifySci: false, given: true, strongModel: 'gemini-flash-latest', lang: 'ar',
   langChosen: false, langPicked2: false, eq: 'typeset',
-  bubble: 'round', themeAuto: true, swOnV2: false, wall: {}, look: '', frame: 'plain', pcard: 'plain', avatar: '', arch: 'base', frameColor: '', wallScope: 'all',
+  bubble: 'round', themeAuto: true, swOnV2: false, wall: {}, look: '', frame: 'plain', pcard: 'plain', avatar: '', arch: 'base', frameColor: '', frameColours: [], wallScope: 'all',
   sbUrl: 'https://qfyayotzvxpnyldbrsqw.supabase.co', sbKey: 'sb_publishable_KdAaI-C6z_SiY_DVsFDQqQ_p0mhWfrb',
   followSubject: true, langOverride: 'ar', langBy: { ar:'ar', en:'en', math:'ar', phy:'ar', chem:'ar' },
   voiceBy: { ar:'', en:'' },
@@ -7446,12 +7526,28 @@ function setApply(){
   r.setAttribute('data-frame', SET.frame || 'plain');
   r.setAttribute('data-arch', SET.arch || 'base');
   try{ applyMotionVars(); }catch(e){}
-  r.style.setProperty('--fr', SET.frameColor || 'var(--accent)');
+  /* v142: a frame colour may be one colour or a blend of two, written "#A|#B". --fr is the
+     head of the blend (it is what the contrast edge and every colour mix read), --fr2 is the
+     tail, and --frp is the paint for anything that can take a gradient directly. */
+  const fcRaw = String(SET.frameColor || '');
+  const fcParts = fcRaw.indexOf('|') >= 0 ? fcRaw.split('|') : [fcRaw, ''];
+  const fcA = fcParts[0] || 'var(--accent)';
+  const fcB = fcParts[1] || fcParts[0] || 'var(--accent)';
+  r.style.setProperty('--fr', fcA);
+  r.style.setProperty('--fr2', fcB);
+  r.style.setProperty('--frp', fcParts[1] ? 'linear-gradient(135deg,' + fcA + ',' + fcB + ')' : fcA);
+  /* v143: the letter on a filled frame is picked by contrast with the frame colour, so a
+     white frame no longer gets a white letter and a black frame no longer gets a black one */
+  const inkHex = h => /^#[0-9a-fA-F]{6}$/.test(String(h)) ? String(h) : (SET.accent || '#5865F2');
+  const fcLum = (relLuminance(inkHex(fcA)) + relLuminance(inkHex(fcParts[1] ? fcB : fcA))) / 2;
+  r.style.setProperty('--frInk', fcLum > 0.179 ? '#14161A' : '#FFFFFF');
+  /* the shadow behind that letter is the opposite tone, so a mid grey fill still separates */
+  r.style.setProperty('--frInkShadow', fcLum > 0.179 ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.5)');
   r.setAttribute('data-pcard', SET.pcard || 'plain');
   r.classList.toggle('no-glass', !SET.glass || SET.noTrans);
   r.classList.toggle('no-motion', !SET.motion);
   r.classList.toggle('hc', !!SET.contrast);
-  r.style.colorScheme = SET.theme === 'light' ? 'light' : 'dark';
+  r.style.colorScheme = SET.theme === 'light' ? 'only light' : 'only dark';
   state.verify = !!SET.verifySci;
   if(typeof renderBrand === 'function') renderBrand();
   /* a shape background is painted in the accent, so it follows an accent change live */
@@ -7539,6 +7635,337 @@ function repaintOnTier(before){
     const v = document.getElementById('view-settings');
     if(v && v.classList.contains('on') && v.dataset.sec === 'appearance') setOpen('appearance');
   }catch(e){}
+}
+/* ===== v139: one colour chooser for the whole app =====
+   Every place that asked for a colour used to hand the job to the phone: <input type=color>,
+   which opens the operating system's dialog with its own palette, its own glass and its own
+   Cancel. The app has a palette and a glass of its own, so it uses them. The swatches are
+   every accent already in the app (the shipped looks, the palette presets, the frame row),
+   the hex field is there for anything else, and the sheet is the same .pks sheet the rest of
+   the app opens. */
+function appColours(){
+  const set = new Set();
+  try{ for(const k in LOOKS) if(LOOKS[k] && LOOKS[k].accent) set.add(String(LOOKS[k].accent).toUpperCase()); }catch(e){}
+  try{ PALETTE_PRESETS.forEach(p => { if(p[2] && p[2].accent) set.add(String(p[2].accent).toUpperCase()); }); }catch(e){}
+  ['#E0A24A','#C0C6D2','#3FB68B','#4FB6C9','#A57BE0','#E06B9B','#D96B5C','#F2F3F5','#8A93A5','#D7263D']
+    .forEach(c => set.add(c));
+  return [...set];
+}
+/* v140: the frame colour gets a real range of its own, in named rows, so he can pick a
+   colour rather than the nearest of twenty-two. These belong to the frame only: the accent
+   palette and the background palette are unchanged, and every colour the app already
+   offered is still in here. */
+function frameColourGroups(){
+  /* v141: curated, not padded. Every colour here was rendered on his own dark red skin and
+     looked at before it was kept; the muddy browns, the garish pure red and yellow, the
+     near-black reds and the olive greys were thrown out rather than pushed to the end. The
+     order is how good they look as a frame, richest first, greys and whites last. The hex
+     field is there for anything not offered. */
+  return [
+    /* v144: the basic ones, first, because that is what he asked for: white, a real red
+       (#FF0000, not the muted one the curated rows use), green, blue, yellow, black. */
+    { label: T('Basic'),   cols: ['#FFFFFF','#FF0000','#00FF00','#0000FF','#FFFF00','#000000'] },
+    { label: T('Richest'), cols: ['#D4AF37','#E8C07A','#C9A227','#E0A24A','#B76E79','#CD7F32','#C08552','#AF52DE'] },
+    { label: T('Jewels'),  cols: ['#007AFF','#00C7BE','#34C759','#30B0C7','#FF9500','#2B1B54','#0A3A66','#4A0F3C'] },
+    { label: T('Pastel'),  cols: ['#F7C6D9','#FFB3BA','#E0BBE4','#BAE1FF','#CFEDE6','#BAFFC9','#FFDFBA','#FFF3B0'] },
+    { label: T('Earth'),   cols: ['#00474B','#0B4F2A','#D4A373','#CB997E','#A9714B','#A5A58D','#B7B7A4'] },
+    { label: T('Neutral'), cols: ['#C7CAD1','#9AA0A6','#B8B8B8','#A8A9AD','#6B6D73','#3A3B40','#1E1F22','#FFFFFF'] },
+    /* v142: blends, written as the two ends of one gradient and drawn on the frame as a
+       fade from the first to the second, the same way a background gradient is one entry */
+    { label: T('Blends'), cols: ['#D4AF37|#B76E79','#E0A24A|#CD7F32','#AF52DE|#007AFF','#00C7BE|#34C759',
+                                 '#FFDFBA|#F7C6D9','#CFEDE6|#BAE1FF','#2B1B54|#0A3A66','#E8C07A|#FFFFFF'] }
+  ];
+}
+/* v143: the accent's own picker, inside the frame colour sheet. Same component
+   (colourPicker: the saturation square, the hue strip, the hex field, the live swatch), so
+   a frame colour is chosen the same way an accent is. It previews on the real frame while
+   he drags, and what he keeps goes into a personal row above the curated palette. */
+function csPickerPanel(startValue, opts){
+  opts = opts || {};
+  const box = document.createElement('div');
+  box.className = 'cs-pick';
+  let value = String(startValue || '');
+  let isBlend = value.indexOf('|') >= 0;
+  let a = isBlend ? value.split('|')[0] : (normHex(value) || '#D4AF37');
+  let b = isBlend ? value.split('|')[1] : (normHex(opts.second) || '#B76E79');
+  let editing = 'a';
+
+  /* the frame itself, live */
+  const pvRow = document.createElement('div');
+  pvRow.className = 'cs-pv';
+  const pvMk = document.createElement('div');
+  pvMk.className = 'mk';
+  pvMk.textContent = String(SET.initial || 'M').slice(0, 1).toUpperCase();
+  /* v145: with no frame shape chosen there was nothing to paint the colour on, so the sheet
+     showed no change at all when he picked one. The preview now draws the colour itself. */
+  const paintPv = () => {
+    const plain = !SET.frame || SET.frame === 'plain';
+    if(plain){
+      pvMk.style.background = isBlend ? 'linear-gradient(135deg,' + a + ',' + b + ')' : a;
+      pvMk.style.boxShadow = '0 0 0 2px var(--surface),0 0 0 4px ' + a;
+      const lum = relLuminance(normHex(a) || a);
+      pvMk.style.color = lum > 0.179 ? '#14161A' : '#FFFFFF';
+      pvNote.textContent = T('Pick a frame shape to see this colour on it');
+    }else{
+      pvMk.style.background = ''; pvMk.style.boxShadow = ''; pvMk.style.color = '';
+      pvNote.textContent = T('Live on your frame');
+    }
+  };
+  const pvNote = document.createElement('span');
+  pvNote.textContent = T('Live on your frame');
+  pvRow.appendChild(pvMk);
+  pvRow.appendChild(pvNote);
+  box.appendChild(pvRow);
+
+  const modeRow = document.createElement('div');
+  modeRow.className = 'cs-mode';
+  const bFlat = document.createElement('button');
+  bFlat.type = 'button';
+  bFlat.className = 'cs-mb' + (isBlend ? '' : ' on');
+  bFlat.textContent = T('One colour');
+  const bBlend = document.createElement('button');
+  bBlend.type = 'button';
+  bBlend.className = 'cs-mb' + (isBlend ? ' on' : '');
+  bBlend.textContent = T('A blend');
+  modeRow.appendChild(bFlat);
+  modeRow.appendChild(bBlend);
+  box.appendChild(modeRow);
+
+  const endsRow = document.createElement('div');
+  endsRow.className = 'cs-ends';
+  const endA = document.createElement('button');
+  endA.type = 'button';
+  endA.className = 'cs-end';
+  const endB = document.createElement('button');
+  endB.type = 'button';
+  endB.className = 'cs-end';
+  endsRow.appendChild(endA);
+  endsRow.appendChild(endB);
+  box.appendChild(endsRow);
+
+  const pickHost = document.createElement('div');
+  box.appendChild(pickHost);
+
+  const applyLive = () => {
+    const v = isBlend ? (a + '|' + b) : a;
+    SET.frameColor = v;
+    try{ setApply(); }catch(e){}
+    if(opts.onLive) opts.onLive(v);
+    paintEnds(); paintPv();
+  };
+  const paintEnds = () => {
+    endsRow.hidden = !isBlend;
+    endA.style.background = a;
+    endB.style.background = b;
+    endA.classList.toggle('on', editing === 'a');
+    endB.classList.toggle('on', editing === 'b');
+  };
+
+  let picker = null;
+  const mountPicker = () => {
+    pickHost.innerHTML = '';
+    picker = colourPicker(editing === 'a' ? a : b, hex => {
+      if(editing === 'a') a = hex; else b = hex;
+      applyLive();
+    });
+    pickHost.appendChild(picker);
+  };
+  bFlat.addEventListener('click', () => { isBlend = false; bFlat.classList.add('on'); bBlend.classList.remove('on'); paintEnds(); applyLive(); });
+  bBlend.addEventListener('click', () => { isBlend = true; bBlend.classList.add('on'); bFlat.classList.remove('on'); paintEnds(); applyLive(); });
+  endA.addEventListener('click', () => { editing = 'a'; paintEnds(); mountPicker(); });
+  endB.addEventListener('click', () => { editing = 'b'; paintEnds(); mountPicker(); });
+
+  const undo = document.createElement('button');
+  undo.type = 'button';
+  undo.className = 'btn btn-ghost pick-undo';
+  undo.textContent = T('Revert');
+  undo.addEventListener('click', () => {
+    if(opts.onRevert) opts.onRevert();
+    a = normHex(opts.startHex) || a;
+    b = normHex(opts.second) || b;
+    isBlend = String(opts.startHex || '').indexOf('|') >= 0;
+    bFlat.classList.toggle('on', !isBlend);
+    bBlend.classList.toggle('on', isBlend);
+    mountPicker();
+    paintEnds();
+    applyLive();
+  });
+  box.appendChild(undo);
+
+  mountPicker();
+  paintEnds();
+  paintPv();
+  return box;
+}
+function colourSheet(titleText, current, onPick, groups, opts){
+  opts = opts || {};
+  try{ if(typeof pksClose === 'function') pksClose(); }catch(e){}
+  const wrap = document.createElement('div');
+  wrap.className = 'pks';
+  const scrim = document.createElement('div');
+  scrim.className = 'pks-scrim';
+  scrim.addEventListener('click', () => wrap.remove());
+  const sheet = document.createElement('div');
+  sheet.className = 'pks-sheet cs-sheet';
+  sheet.setAttribute('role', 'dialog');
+  sheet.setAttribute('aria-modal', 'true');
+  const grab = document.createElement('div');
+  grab.className = 'pks-grab';
+  sheet.appendChild(grab);
+  const head = document.createElement('div');
+  head.className = 'pks-h';
+  const tx = document.createElement('div');
+  tx.className = 'pk-tx';
+  const t = document.createElement('b');
+  t.textContent = titleText || T('Colour');
+  tx.appendChild(t);
+  head.appendChild(tx);
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'pks-x';
+  x.setAttribute('aria-label', T('Close'));
+  x.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  x.addEventListener('click', () => wrap.remove());
+  head.appendChild(x);
+  sheet.appendChild(head);
+
+  let chosen = String(current || '').toUpperCase();
+  const before = String(current || '');
+  /* his own colours come first, newest first, above everything curated */
+  const mine = Array.isArray(SET.frameColours) ? SET.frameColours.slice(0, 16) : [];
+  if(opts.personal !== false && mine.length) groups = [{ label: T('Yours'), cols: mine }].concat(groups || []);
+  /* one grid, or a row per named group when the caller has groups to show */
+  const grids = [];
+  const caps = [];
+  const list = (Array.isArray(groups) && groups.length) ? groups : [{ label: '', cols: appColours() }];
+  /* the colour in force right now is always in the grid, even if it is not one of the
+     curated ones: it goes first, ringed, so the state is never invisible */
+  if(chosen && !list.some(g => g.cols.some(c => String(c).toUpperCase() === chosen))){
+    /* its own row, so every curated row stays exactly eight wide */
+    list.unshift({ label: T('Current'), cols: [chosen] });
+  }
+  list.forEach(g => {
+    if(g.label){
+      const cap = document.createElement('div');
+      cap.className = 'cs-cap';
+      cap.textContent = g.label;
+      caps.push(cap);
+      sheet.appendChild(cap);
+    }
+    const grid = document.createElement('div');
+    grid.className = 'cs-grid';
+    g.cols.forEach(c0 => {
+      const c = String(c0).toUpperCase();
+      const isBlend = c.indexOf('|') >= 0;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cs-sw' + (c === chosen ? ' on' : '') + (isBlend ? ' cs-blend' : '');
+      b.style.background = isBlend ? 'linear-gradient(135deg,' + c.split('|')[0] + ',' + c.split('|')[1] + ')' : c;
+      b.setAttribute('aria-label', c);
+      b.addEventListener('click', () => {
+        chosen = c;
+        grids.forEach(gr => gr.querySelectorAll('.cs-sw').forEach(n => n.classList.toggle('on', n === b)));
+        hex.value = c;
+      });
+      grid.appendChild(b);
+    });
+    grids.push(grid);
+    sheet.appendChild(grid);
+  });
+
+  const row = document.createElement('div');
+  row.className = 'cs-hex';
+  const lab = document.createElement('span');
+  lab.textContent = T('Or type a colour');
+  const hex = document.createElement('input');
+  hex.type = 'text';
+  hex.className = 'set-input';
+  hex.dir = 'ltr';
+  hex.spellcheck = false;
+  /* a blend has two ends; the hex field speaks about one colour, so it shows the head
+     rather than a string like #A|#B, which is not a colour anyone can type */
+  hex.value = chosen && chosen.indexOf('|') >= 0 ? chosen.split('|')[0] : (chosen || '#8A93A5');
+  hex.addEventListener('input', () => {
+    const v = hex.value.trim();
+    if(/^#[0-9a-fA-F]{6}$/.test(v)){ chosen = v.toUpperCase(); grids.forEach(gr => gr.querySelectorAll('.cs-sw').forEach(n => n.classList.toggle('on', n.getAttribute('aria-label') === chosen))); }
+  });
+  row.appendChild(lab);
+  row.appendChild(hex);
+  sheet.appendChild(row);
+
+  /* v143: the accent's picker lives behind this door, and the frame previews live while he
+     drags. What he keeps is remembered in the personal row at the top of the grid. */
+  const own = document.createElement('div');
+  own.className = 'cs-own';
+  const btnOwn = document.createElement('button');
+  btnOwn.type = 'button';
+  btnOwn.className = 'btn btn-ghost cs-ownb';
+  btnOwn.textContent = T('Add your own colour');
+  own.appendChild(btnOwn);
+  sheet.insertBefore(own, caps[0] || grids[0] || row);
+  let panel = null;
+  let panelValue = '';
+  const showPanel = (on) => {
+    if(on && !panel){
+      panel = csPickerPanel(chosen || SET.accent, {
+        second: '#B76E79',
+        startHex: before,
+        onLive: v => { panelValue = v; chosen = v; },
+        onRevert: () => { SET.frameColor = before; try{ setApply(); }catch(e){} }
+      });
+      sheet.insertBefore(panel, own.nextSibling);
+    }
+    if(panel) panel.hidden = !on;
+    grids.forEach(g => { g.hidden = on; });
+    caps.forEach(c => { c.hidden = on; });
+    row.hidden = on;
+    btnOwn.textContent = on ? T('Back to the palette') : T('Add your own colour');
+  };
+  btnOwn.addEventListener('click', () => {
+    const isOn = panel && !panel.hidden;
+    showPanel(!isOn);
+  });
+
+  const actions = document.createElement('div');
+  actions.className = 'cs-actions';
+  const cancel = document.createElement('button');
+  cancel.type = 'button';
+  cancel.className = 'btn btn-ghost';
+  cancel.textContent = T('Cancel');
+  cancel.addEventListener('click', () => {
+    /* a live preview that is cancelled must not leave the frame wearing it */
+    if(panelValue){ SET.frameColor = before; try{ setApply(); }catch(e){} }
+    wrap.remove();
+  });
+  const set = document.createElement('button');
+  set.type = 'button';
+  set.className = 'btn btn-primary';
+  set.textContent = T('Set');
+  set.addEventListener('click', () => {
+    const v = hex.value.trim();
+    const out = panelValue || (/^#[0-9a-fA-F]{6}$/.test(v) ? v.toUpperCase() : chosen);
+    wrap.remove();
+    if(!out) return;
+    /* keep what he made, so it is there next time in his own row */
+    if(panelValue && opts.remember !== false){
+      const list = Array.isArray(SET.frameColours) ? SET.frameColours.slice() : [];
+      const at = list.indexOf(out);
+      if(at >= 0) list.splice(at, 1);
+      list.unshift(out);
+      SET.frameColours = list.slice(0, 16);
+      try{ setSave(); }catch(e){}
+    }
+    try{ onPick(out); }catch(e){}
+  });
+  actions.appendChild(cancel);
+  actions.appendChild(set);
+  sheet.appendChild(actions);
+
+  wrap.appendChild(scrim);
+  wrap.appendChild(sheet);
+  document.body.appendChild(wrap);
+  requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add('on')));
+  return wrap;
 }
 function frameAllowed(need, tier){
   if(!need || need === 'free') return true;
@@ -8714,6 +9141,7 @@ DICT.ar['Zoom'] = 'تكبير';
 DICT.ar['هذا التاب فقط'] = 'هذا التاب فقط';
 DICT.ar['This tab only'] = 'هذا التاب فقط';
 DICT.ar['All tabs'] = 'كل التابات';
+DICT.en['Pick a frame shape to see this colour on it'] = 'Pick a frame shape to see this colour on it';
 DICT.en['This tab only'] = 'This tab only';
 DICT.ar['Sciences bot'] = 'بوت علوم';
 DICT.ar['Literature bot'] = 'بوت أدبي';
@@ -8805,6 +9233,31 @@ DICT.ar['Reset the look?'] = 'ترجّع الشكل الأصلي؟';
 DICT.ar['Every colour, frame and background you picked goes back to the original. You cannot undo this.'] = 'كل لون وإطار وخلفية اخترتها هترجع زي الأول، ومش هتقدر ترجّعها تاني.';
 DICT.ar['Reset'] = 'رجّع';
 DICT.ar['Admin account only'] = 'للمشرف';
+DICT.ar['Frame colour'] = 'لون الإطار';
+DICT.ar['Or type a colour'] = 'أو اكتب اللون';
+DICT.ar['The frame has its own colour: {c}'] = 'الإطار بلونه: {c}';
+DICT.ar['The frame follows the skin colour'] = 'الإطار ماشي مع لون التطبيق';
+DICT.ar['Background colour'] = 'لون الخلفية';
+DICT.ar['Bright'] = 'فاتح';
+DICT.ar['Pastel'] = 'باستيل';
+DICT.ar['Deep'] = 'غامق';
+DICT.ar['Earth'] = 'ترابي';
+DICT.ar['Metallic'] = 'معدني';
+DICT.ar['Richest'] = 'الأغنى';
+DICT.ar['Basic'] = 'الأساسية';
+DICT.ar['Jewels'] = 'جواهر';
+DICT.ar['Blends'] = 'مخلوط';
+DICT.ar['Current'] = 'الحالي';
+DICT.ar['Yours'] = 'الخاصة بيك';
+DICT.ar['Add your own colour'] = 'اعمل لون من عندك';
+DICT.ar['Back to the palette'] = 'رجوع للبالِت';
+DICT.ar['Live on your frame'] = 'شايفه على الإطار';
+DICT.ar['Pick a frame shape to see this colour on it'] = 'اللون بيظهر لما تختار شكل إطار';
+DICT.ar['One colour'] = 'لون واحد';
+DICT.ar['A blend'] = 'مخلوط';
+DICT.ar['Neutral'] = 'رمادي';
+DICT.ar['Set'] = 'تم';
+DICT.ar['Colour'] = 'لون';
 DICT.ar['Subscriber plan'] = 'للمشتركين';
 DICT.ar['No conversations yet'] = 'مفيش محادثات لسه';
 DICT.ar['Every conversation you keep is saved here. Open one to put it back in the thread.'] = 'كل محادثة بتحفظها بتتسجل هنا، ولو فتحت واحدة بترجع في الشات تاني.';
@@ -9419,7 +9872,7 @@ function applyPalette(p){
   r.style.setProperty('--tint', hexToRgb(p.ink).join(','));
   r.style.setProperty('--accent', p.accent);
   r.style.setProperty('--seg-ink', isLightHex(p.accent) ? '#14161A' : '#FFFFFF');
-  r.style.colorScheme = light ? 'light' : 'dark';
+  r.style.colorScheme = light ? 'only light' : 'only dark';
   r.setAttribute('data-palette', light ? 'light' : 'dark');
 }
 function setPalette(p){
@@ -11665,25 +12118,24 @@ function studioBlock(){
   const customWrap = mk('div', 'st-wall-actions');
   const wallPickBtn = mk('button', 'st-none', T('Custom colour'));
   wallPickBtn.type = 'button';
-  const wallPicker = document.createElement('input');
-  wallPicker.type = 'color';
-  wallPicker.value = '#7a4bd0';
-  wallPicker.style.position = 'absolute';
-  wallPicker.style.opacity = '0';
-  wallPicker.style.pointerEvents = 'none';
-  wallPicker.addEventListener('input', () => wallSet({ type: 'color', value: wallPicker.value }, SET.wallScope !== 'tab'));
   /* one door, two choices: his own colour, or a photo from his phone */
   wallPickBtn.addEventListener('click', () => {
     try{
       pickSheet({
         title: T('Your own background'),
         opts: [['colour', T('Pick a colour')], ['photo', T('A photo from your phone')]],
-        cur: '', onPick: v => { if(v === 'colour'){ wallPicker.click(); } else { photo.click(); } }
+        cur: '', onPick: v => {
+          if(v === 'colour'){
+            const w = wallFor(SET.wallScope === 'tab' ? state.active : '*');
+            colourSheet(T('Background colour'), (w && w.type === 'color' ? w.value : SET.accent),
+              c => wallSet({ type: 'color', value: c }, SET.wallScope !== 'tab'),
+              [{ label: '', cols: appColours() }], { remember: false });
+          } else photo.click();
+        }
       });
-    }catch(e){ try{ wallPicker.click(); }catch(e2){} }
+    }catch(e){}
   });
   customWrap.appendChild(wallPickBtn);
-  customWrap.appendChild(wallPicker);
   const wallClear = mk('button', 'st-none st-clear', T('Clear this tab colour'));
   wallClear.type = 'button';
   wallClear.addEventListener('click', () => {
@@ -11794,14 +12246,17 @@ function studioBlock(){
   const custom = mk('button', 'st-sw st-photo', T('Colour'));
   custom.type = 'button';
   custom.addEventListener('click', () => {
-    const inp = document.createElement('input');
-    inp.type = 'color';
-    inp.value = SET.frameColor || '#E0A24A';
-    inp.addEventListener('input', () => { SET.frameColor = inp.value; setSave(); setApply(); });
-    inp.click();
+    colourSheet(T('Frame colour'), SET.frameColor || SET.accent, v => {
+      SET.frameColor = v; setSave(); setApply(); try{ setOpen('appearance'); }catch(e){}
+    }, frameColourGroups(), { remember: true });
   });
   fcols.appendChild(custom);
   wrap.appendChild(fcols);
+  /* v139: the state is said in words, so it is never a guess whether the frame has its own
+     colour or is following the skin. Picking a colour or Follow swaps this line. */
+  wrap.appendChild(mk('div', 'st-state st-frstate',
+    SET.frameColor ? T('The frame has its own colour: {c}', { c: SET.frameColor.indexOf('|') >= 0 ? SET.frameColor.split('|').join(' → ') : SET.frameColor.toUpperCase() })
+                   : T('The frame follows the skin colour')));
 
   wrap.appendChild(mk('div', 'st-h', T('The card around it')));
   const cards = mk('div', 'st-seg');
