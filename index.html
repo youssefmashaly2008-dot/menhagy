@@ -3691,7 +3691,9 @@ html[data-frame] .frame-disc>canvas,html[data-frame] .st-frame-mk>canvas{
   position:absolute;inset:-18%;width:136%;height:136%;pointer-events:none;border-radius:50%;z-index:0}
 html[data-frame] .frame-disc>span,html[data-frame] .frame-disc>img{position:relative;z-index:1}
 html[data-frame] .st-frame-mk>canvas{position:absolute;inset:-18%;width:136%;height:136%;border-radius:50%;pointer-events:none;z-index:0}
-html[data-frame] .frame-disc>.frame-mk-t{position:relative;z-index:2}
+/* v240: the letter inside a drawn disc is absolutely centred, never a flow item. As a relative
+   span it could land under the disc and read as a stray grey dot whenever the disc was rebuilt. */
+html[data-frame] .frame-disc>.frame-mk-t{position:absolute;inset:0;display:grid;place-items:center;z-index:2;pointer-events:none}
 html[data-frame="sakura"] .frame-disc{background:linear-gradient(180deg,rgba(var(--tint),.16),rgba(var(--tint),.06))}
 /* the canvas is the art now: the old gradient stand-ins for these two are gone, not hidden */
 html[data-frame="sakura"] .frame-disc::before,html[data-frame="sakura"] .frame-disc::after,
@@ -8651,10 +8653,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.02';
+const APP_VERSION = '4.05';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'dafd77';
+const BUILD_ID = 'c6037f';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -9468,6 +9470,31 @@ let ART_RAF = 0, ART_LAST = 0;
 const ART_T0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
 function artNow(){ return ((typeof performance !== 'undefined' ? performance.now() : Date.now()) - ART_T0) / 1000; }
 
+/* v240: a disc that is inserted anywhere is painted in the same task it appears, so no screen can
+   show an unframed avatar for even one frame. Returning from a settings section rebuilds the sheet
+   header after the exit animation, which is later than every paint pass we used to run. */
+try{
+  new MutationObserver(muts => {
+    let hit = false;
+    for(const m of muts){
+      for(const n of m.addedNodes){
+        if(n.nodeType !== 1) continue;
+        if((n.classList && n.classList.contains('frame-disc')) || (n.querySelector && n.querySelector('.frame-disc'))){ hit = true; break; }
+      }
+      if(hit) break;
+    }
+    if(hit){ try{ artSync(); }catch(e){} }
+  }).observe(document.documentElement, { childList:true, subtree:true });
+}catch(e){}
+
+const ART_PENDING = new Set();
+let ART_PENDING_RAF = 0;
+function artRetryPending(){
+  ART_PENDING_RAF = 0;
+  for(const el of ART_PENDING){ if(!el.isConnected){ ART_PENDING.delete(el); continue; } if(el.getBoundingClientRect().width){ ART_PENDING.delete(el); } }
+  try{ artSync(); }catch(e){}
+  if(ART_PENDING.size && !ART_PENDING_RAF) ART_PENDING_RAF = requestAnimationFrame(artRetryPending);
+}
 function artSync(){
   const rootKind = document.documentElement.getAttribute('data-frame') || '';
   document.querySelectorAll('.frame-disc, .st-frame-mk').forEach(el => {
@@ -9477,7 +9504,11 @@ function artSync(){
     const has = el.querySelector(':scope>canvas');
     if(!FRAME_ART[kind]){ if(has) has.remove(); return; }
     const box = el.getBoundingClientRect();
-    if(!box.width) return;
+    /* v240: a disc that is inserted while its screen is still animating in measures zero, and it
+       used to be skipped until the 700ms sweep - that is the unframed avatar he sees for a moment
+       after leaving a section. It is remembered here and retried every frame until it has a size. */
+    if(!box.width){ if(el.__artTries === undefined) el.__artTries = 0; if(el.__artTries < 240){ el.__artTries++; ART_PENDING.add(el); } return; }
+    el.__artTries = 0; ART_PENDING.delete(el);
     let c = has;
     if(!c){ c = document.createElement('canvas'); c.setAttribute('aria-hidden','true'); el.appendChild(c); }
     /* the letter stays above the art: the drawn frames paint an opaque disc, so a bare text
@@ -9504,6 +9535,7 @@ function artSync(){
     }
   });
   if(ART_CANVASES.size && !ART_RAF) ART_RAF = requestAnimationFrame(artFrame);
+  if(ART_PENDING.size && !ART_PENDING_RAF) ART_PENDING_RAF = requestAnimationFrame(artRetryPending);
 }
 
 function artDraw(c, t){
@@ -12094,6 +12126,11 @@ function setOpen(id){
   notePane();
   /* v150: a section can build an avatar of its own (the account card does), so paint every
      avatar once the section is in the document: photo inside the frame, letter only if none. */
+  /* v240: a pane is built from its own strings, and not every one of them is passed through T()
+     at build time - some rely on the translator walking the finished DOM. That walk only ran on a
+     language change, so a pane opened later could come up in English while the rest of the app was
+     Arabic. The pane is translated here, on every open, in the app's own language. */
+  try{ applyI18n(document.getElementById('setBody')); }catch(e){}
   try{ renderBrand(); }catch(e){}
   try{ artSync(); }catch(e){}
 }
@@ -12174,10 +12211,14 @@ function setNav(filter){
     if(who){ const nm = document.createElement('b'); nm.className = 'sh-nm'; nm.textContent = who; idb.appendChild(nm); }
     idb.appendChild(sub);
     box.appendChild(idb);
-    /* v236: this avatar is built here, not by setOpen, so a drawn frame used to wait for the 700ms
-       sweep: the plain avatar, then the frame. The frame is painted in the first frame after the
-       sheet is in the document, before anything is painted to the screen. */
+    /* v236/v240: this avatar is built here, not by setOpen, so a drawn frame used to wait for the
+       700ms sweep. It is painted now, again in the first frame after the sheet is in the document,
+       and once more just after: coming back from a pane rebuilds this block while it is still
+       zero-sized, and a disc that had no width when the pass ran would otherwise sit unframed
+       until the next sweep. */
+    try{ artSync(); }catch(e){}
     requestAnimationFrame(() => { try{ artSync(); }catch(e){} });
+    setTimeout(() => { try{ artSync(); }catch(e){} }, 90);
   }
 
   const byId = {};
