@@ -679,10 +679,72 @@ html{-webkit-tap-highlight-color:transparent}
 @keyframes ringIn{0%{transform:scale(.82);opacity:0}55%{transform:scale(1.045);opacity:1}100%{transform:scale(1);opacity:1}}
 @keyframes ringOut{0%{transform:scale(1);opacity:1}100%{transform:scale(.86);opacity:0}}
 #btnSci.on{animation:ringIn 280ms cubic-bezier(.2,.9,.2,1) both}
+@keyframes ringFade{from{opacity:0}to{opacity:1}}
+html[data-motion="0"] #btnSci.on{animation:ringFade 160ms ease both}
+html[data-motion="0"] #btnSci.ringOut{animation:ringFade 140ms ease reverse both}
 #btnSci.ringOut{animation:ringOut 200ms cubic-bezier(.4,0,.7,.2) both}
 #btnSci.ringOut::after{opacity:0}
 #btnSci.on::after{z-index:0}
 .pill.gone{opacity:0}
+
+/* ---------- v212: themes in Appearance ---------- */
+.tk{display:flex;flex-direction:column;gap:14px;padding:6px 0 2px}
+.tk-h{display:flex;flex-direction:column;gap:4px}
+.tk-h b{font-size:var(--t6)}
+.tk-h span{font-size:var(--t4);color:var(--muted);line-height:1.55}
+.tk-sub{font-size:var(--t3);letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-top:4px}
+.tk-row{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:2px 0 4px}
+.tk-row::-webkit-scrollbar{display:none}
+.tk-base{flex:none;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 10px;border-radius:14px;
+  border:1px solid var(--line-2);background:transparent;color:var(--ink);font:inherit;font-size:11.5px}
+.tk-base.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.tk-base .tk-sw{width:46px;height:30px;border-radius:9px;border:1px solid;display:flex;align-items:flex-end;gap:3px;padding:4px}
+.tk-base .tk-sw i{display:block;width:9px;height:9px;border-radius:3px}
+.tk-preset{flex:none;width:86px;display:flex;flex-direction:column;gap:6px;background:transparent;border:0;color:var(--ink);font:inherit;padding:0}
+.tk-preset .tk-g{display:block;height:52px;border-radius:12px;border:1px solid var(--line-2)}
+.tk-preset.on .tk-g{box-shadow:0 0 0 2px var(--accent)}
+.tk-preset .tk-n{font-size:11px;color:var(--muted);text-align:center;line-height:1.3}
+.tk-builder{display:flex;flex-direction:column;gap:12px;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--surface)}
+.tk-prev{height:64px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2)}
+.tk-cols{display:flex;flex-direction:column;gap:8px}
+.tk-col{display:flex;align-items:center;gap:8px}
+.tk-chip{width:34px;height:34px;padding:0;border:1px solid var(--line-2);border-radius:9px;background:transparent}
+.tk-hue{flex:1;min-width:60px}
+.tk-hex{width:88px;font:inherit;font-size:12px;padding:6px 8px;border-radius:9px;border:1px solid var(--line-2);background:var(--bg);color:var(--ink)}
+.tk-del{width:28px;height:28px;border-radius:8px;border:1px solid var(--line-2);background:transparent;color:var(--muted);font-size:15px;line-height:1}
+.tk-add{align-self:flex-start}
+.tk-sliders{display:flex;flex-direction:column;gap:10px}
+.tk-sl{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted)}
+.tk-sl span{min-width:120px}
+.tk-sl input{flex:1}
+.tk-sl b{min-width:42px;text-align:end;color:var(--ink)}
+.tk-acts{display:flex;gap:8px;flex-wrap:wrap}
+.tk-toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:var(--t5);padding:6px 0}
+.tk-toggle.tk-off{opacity:.45}
+/* the wash sits behind everything and never takes a tap */
+html.tk-themed body{background-image:var(--tk-grad,none);background-attachment:fixed;background-size:cover}
+/* one continuous surface: with a wash behind, the rows above the thread stop painting
+   their own flat colour, so the theme reads as one piece instead of bands */
+html.tk-themed .hdr, html.tk-themed .tabs{background:transparent}
+html.tk-themed .tabs{border-bottom-color:transparent}
+
+/* ---------- v213: the tab strip, colour and shape only ---------- */
+/* inactive: a quiet, slightly warm grey that stays legible on every theme wash;
+   active: full ink with weight, a small subject-coloured dot, and the glass pill
+   tinted with the subject's own colour so the selection belongs to the subject */
+.tab{color:color-mix(in srgb, var(--muted) 88%, transparent);border-radius:999px;
+  transition:color var(--d7) var(--ease), background var(--d22) var(--ease)}
+.tab[aria-selected="true"]{color:var(--ink);font-weight:600}
+.tab[aria-selected="true"]::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;
+  background:var(--tc, var(--accent));margin-inline-end:7px;vertical-align:middle;opacity:.95;
+  box-shadow:0 0 0 3px color-mix(in srgb, var(--tc, var(--accent)) 14%, transparent)}
+.tab:not([aria-selected="true"]):active{background:rgba(var(--tint),.05)}
+/* the indicator carries the subject colour under the glass */
+.pill{background:
+  linear-gradient(180deg, color-mix(in srgb, var(--tc, var(--accent)) 26%, rgba(var(--tint),.10)),
+                          color-mix(in srgb, var(--tc, var(--accent)) 12%, rgba(var(--tint),.05)));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 6px 16px rgba(0,0,0,.16),
+             inset 0 0 0 1px color-mix(in srgb, var(--tc, var(--accent)) 22%, transparent)}
 .thread.fade-top{
   -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 26px);
   mask-image:linear-gradient(180deg,transparent 0,#000 26px);
@@ -5763,10 +5825,28 @@ function scrollTabIntoView(animate){
 }
 function syncTabs(animate){
   const btns = tabsEl.querySelectorAll('.tab');
+  /* v213: the header icon opens the science bot under its own id (scix). It has no tab of
+     its own, so without this the strip lost its selection the moment the icon was tapped
+     and the old tab stayed lit while a different bot was on screen. */
+  const selId = (state.active === 'scix') ? 'sci' : state.active;
   for(let i = 0; i < btns.length; i++){
     const id = btns[i].dataset.sid || (i < SUBJECTS.length ? SUBJECTS[i].id : 'plan');
-    btns[i].setAttribute('aria-selected', id === state.active ? 'true' : 'false');
+    btns[i].setAttribute('aria-selected', id === selId ? 'true' : 'false');
   }
+  try{
+    const act = subById(state.active) || {};
+    if(act.color) tabsEl.style.setProperty('--tc', act.color);
+    /* v213: the icon's ring is the science bot's selection, so it is on whenever that bot
+       is the active one - including after a reload - and off for every other tab */
+    const ib = document.getElementById('btnSci');
+    if(ib){
+      const want = (state.active === 'scix' || state.active === 'sci');
+      if(want !== ib.classList.contains('on')){
+        if(want){ ib.classList.remove('ringOut'); ib.classList.add('on'); }
+        else { ib.classList.remove('on'); ib.classList.remove('ringOut'); }
+      }
+    }
+  }catch(e){}
   placePill(animate);
   scrollTabIntoView(!!animate);
   syncTabEdges();
@@ -8180,10 +8260,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '3.56';
+const APP_VERSION = '3.57';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '7db68f';
+const BUILD_ID = '23ad61';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -8200,6 +8280,8 @@ const SET_DEF = {
   model: '', models: [],
   frAnswer: 'ar',
   ansLang: {},
+  /* v212: the theme kit (base, colour theme, custom gradient) lives here so it persists */
+  themeKit: {},
   lang2: 'fr',
   /* the buy flow: off until he switches it on, and the InstaPay destination is
      configuration he types in the admin panel, never a literal in this file */
@@ -8249,6 +8331,7 @@ function setLoad(){
   if(!s.langBy || typeof s.langBy !== 'object') s.langBy = { ar:'ar', en:'en', math:'ar', phy:'ar', chem:'ar' };
   /* the answer-language switch that sits in the bot itself: one pick per bot, '' = automatic */
   if(!s.ansLang || typeof s.ansLang !== 'object' || Array.isArray(s.ansLang)) s.ansLang = {};
+  if(!s.themeKit || typeof s.themeKit !== 'object' || Array.isArray(s.themeKit)) s.themeKit = {};
   if(!s.voiceBy || typeof s.voiceBy !== 'object') s.voiceBy = { ar:'', en:'' };
   if(s.voiceURI && !s.voiceBy.ar) s.voiceBy.ar = s.voiceURI;
   /* migrate a state written by an older version: a grade that is not 1, 2 or 3,
@@ -8290,6 +8373,9 @@ function setLoad(){
     if(raw.lang === 'en'){ s.langPicked2 = true; s.followSubject = false; }
   }
   SET = s;
+  /* v212: the theme is applied the moment the settings are in hand, so a saved base,
+     colour theme or custom gradient is on screen before the first paint of the app */
+  try{ applyThemeKit(true); }catch(e){}
   return s;
 }
 function setSave(){ try{ localStorage.setItem(SET_KEY, JSON.stringify(SET)); }catch(e){} }
@@ -8377,6 +8463,9 @@ function setApply(){
   r.style.setProperty('--cf', SET.chatFont);
   r.style.setProperty('--den', SET.density === 'compact' ? 0.66 : (SET.density === 'roomy' ? 1.3 : 1));
   r.setAttribute('data-theme', SET.theme);
+  /* v212: the theme kit is the last word on the palette, so a chosen base is never
+     overwritten by the older light/dark setting on the way out of this function */
+  try{ applyThemeKit(true); }catch(e){}
   r.setAttribute('data-bubble', SET.bubble || 'round');
   const signedInNow = (typeof isSignedIn === 'function') ? isSignedIn() : true;
   /* v185: the frame is cosmetic and the four free ones are free, so it is no longer
@@ -9135,6 +9224,26 @@ const DICT_ADD = {
     'Follows the subject': 'بتمشي على لغة المادة',
     'This bot follows the subject': 'البوت ده بيمشي على لغة المادة',
     'Back to the default: Arabic': 'رجعنا للأساس: عربي',
+    /* v212: the theme studio, in the app's own Arabic */
+    'Themes': 'الثيمات',
+    'A base, a colour theme, or your own gradient. Everything applies to the whole app and is kept.': 'اختر أساس، أو ثيم ألوان، أو اعمل تدرجك بنفسك. كله بيتطبق على الموقع كله وبيتحفظ.',
+    'Light': 'فاتح', 'Ash': 'رمادي', 'Dark': 'غامق', 'Onyx': 'أسود', 'Automatic': 'تلقائي',
+    'Dark sidebar': 'شريط جانبي غامق',
+    'Colour themes': 'ثيمات الألوان',
+    'Build your own': 'اعمل ثيمك',
+    'Colour': 'لون', 'Hue': 'درجة اللون', 'Hex': 'كود اللون', 'Remove': 'شيل',
+    'Add a colour': 'ضيف لون', 'Gradient direction': 'اتجاه التدرج', 'Colour intensity': 'قوة اللون',
+    'Surprise me': 'فاجئني', 'Reset': 'رجّع', 'Preview': 'معاينة', 'Apply': 'طبّق',
+    'Previewing this theme': 'بتشوف الثيم قبل ما تطبقه', 'Theme applied': 'الثيم اتطبق',
+    'Sepia': 'سيبيا', 'Aurora': 'أورورا', 'Strawberry Lemonade': 'ليمونادة فراولة',
+    'Neon Nights': 'ليالي النيون', 'Retro Storm': 'عاصفة قديمة', 'Under The Sea': 'تحت البحر',
+    'Dusk': 'الغروب', 'Mars': 'المريخ', 'Midnight Blurple': 'أزرق منتصف الليل', 'Crimson': 'قرمزي',
+    'Forest': 'غابة', 'Chroma Glow': 'توهج الألوان', 'Sunset': 'غروب الشمس', 'Desert Khaki': 'كاكي الصحرا',
+    'Lofi Vibes': 'لوفاي', 'Cotton Candy': 'حلوى القطن', 'Sunrise': 'شروق', 'Hanami': 'هانامي',
+    'Retro Raincloud': 'سحابة قديمة', 'Citrus Sherbert': 'حمضيات', 'Mint Apple': 'تفاح نعناع',
+    'Deep Lagoon': 'بحيرة غامقة', 'Amber Dusk': 'غروب كهرماني', 'Violet Haze': 'ضباب بنفسجي',
+    'Slate Bloom': 'زهرة رصاصية', 'Peach Sorbet': 'خوخ مثلج', 'Ivy League': 'لبلاب',
+    'Cobalt Rush': 'أزرق كوبالت',
     'Default': 'الأساس',
     'Auto': 'تلقائي',
     'Automatic': 'تلقائي',
@@ -10520,6 +10629,7 @@ const SECTIONS = [
     { t:'select', k:'lang', label:'Site language', opts:[['ar','العربية'],['en','English']], desc:'The site is in Arabic and English. French, German, Spanish and Italian are not finished yet. This also sets the language of the answers. Literature answers in Arabic whatever this says.' }
   ]},
   { id:'appearance', group:'App', label:'Appearance', icon:'palette', controls:[
+    { t:'themekit' },
     { t:'studio' },
     { t:'palette' },
     { t:'range', k:'chatFont', label:'Chat font size', min:0.85, max:1.35, step:0.05, fmt:v => Math.round(v * 100) + '%' },
@@ -11089,6 +11199,343 @@ function setPalette(p){
   if(p && p.accent) SET.accent = p.accent;
   setSave();
   setApply();
+}
+
+/* ================= Appearance: themes (v212) =================
+   Discord's structure, built on this app's own palette variables.
+   - Five base themes as swatches: Light, Ash, Dark, Onyx, Automatic (follows the device).
+     Light also exposes a dark-sidebar toggle.
+   - A scrollable row of 28 named colour themes, each drawn as its real gradient.
+   - A custom builder: a base, up to five colours with a hue slider and a hex field, a
+     gradient direction slider that only appears from two colours, an intensity slider,
+     Surprise me, Reset, Apply.
+   - Preview applies a theme to the running app without committing it.
+   Everything lives in SET.themeKit and is applied on boot and on every change. */
+
+const THEME_BASES = {
+  light: { name:'Light', scheme:'only light', dark:false,
+    v:{ '--bg':'#f7f8fa', '--surface':'#ffffff', '--surface-2':'#eef0f4', '--ink':'#14161a',
+        '--muted':'#5b6169', '--faint':'#8a919a', '--line':'rgba(16,20,32,.09)',
+        '--line-2':'rgba(16,20,32,.16)', '--tint':'16,20,32',
+        '--sh-1':'0 1px 2px rgba(16,20,32,.05), 0 10px 26px -22px rgba(16,20,32,.45)',
+        '--sh-2':'0 18px 44px -28px rgba(16,20,32,.45)' } },
+  ash: { name:'Ash', scheme:'only dark', dark:true,
+    v:{ '--bg':'#22262b', '--surface':'#2b3036', '--surface-2':'#343a41', '--ink':'#e9edf2',
+        '--muted':'#a2abb6', '--faint':'#7c858f', '--line':'rgba(255,255,255,.08)',
+        '--line-2':'rgba(255,255,255,.14)', '--tint':'255,255,255' } },
+  dark: { name:'Dark', scheme:'only dark', dark:true,
+    v:{ '--bg':'#1e1f22', '--surface':'#2b2d31', '--surface-2':'#35373c', '--ink':'#f2f3f5',
+        '--muted':'#a3a6ad', '--faint':'#7d818a', '--line':'rgba(255,255,255,.075)',
+        '--line-2':'rgba(255,255,255,.13)', '--tint':'255,255,255' } },
+  onyx: { name:'Onyx', scheme:'only dark', dark:true,
+    v:{ '--bg':'#0b0c0e', '--surface':'#141518', '--surface-2':'#1c1e22', '--ink':'#f4f5f7',
+        '--muted':'#9aa0a8', '--faint':'#71767e', '--line':'rgba(255,255,255,.07)',
+        '--line-2':'rgba(255,255,255,.12)', '--tint':'255,255,255' } },
+  auto: { name:'Automatic', scheme:'light dark', dark:null, v:{} }
+};
+
+const THEME_PRESETS = [
+  ['Sepia', ['#a2845e','#e8d9c5']],
+  ['Aurora', ['#00c2a8','#5b6ef5','#a8ff9e']],
+  ['Strawberry Lemonade', ['#ff5d8f','#ffd166']],
+  ['Neon Nights', ['#7b2ff7','#00e5ff','#ff2fd0']],
+  ['Retro Storm', ['#3a4a6b','#8ea8c3','#f2c14e']],
+  ['Under The Sea', ['#0077b6','#00b4d8','#90e0ef']],
+  ['Dusk', ['#3d2c8d','#c0392b','#f39c12']],
+  ['Mars', ['#b7410e','#e2703a','#f4a261']],
+  ['Midnight Blurple', ['#1e1f22','#5865f2']],
+  ['Crimson', ['#8b0f1f','#e63946','#ff8fa3']],
+  ['Forest', ['#1b4332','#2d6a4f','#95d5b2']],
+  ['Chroma Glow', ['#ff006e','#8338ec','#3a86ff']],
+  ['Sunset', ['#ff7b00','#ff006e','#8338ec']],
+  ['Desert Khaki', ['#c2a878','#8d6b4b','#e6d3b3']],
+  ['Lofi Vibes', ['#5e548e','#9f86c0','#e0b1cb']],
+  ['Cotton Candy', ['#ffafcc','#bde0fe','#a2d2ff']],
+  ['Sunrise', ['#ff9e00','#ffdd00','#ff6b00']],
+  ['Hanami', ['#f7cad0','#f9a8d4','#c084fc']],
+  ['Retro Raincloud', ['#4a5568','#718096','#a0aec0']],
+  ['Citrus Sherbert', ['#ffd60a','#ff9f1c','#ffbf69']],
+  ['Mint Apple', ['#2ec4b6','#cbf3f0','#7bdff2']],
+  ['Deep Lagoon', ['#014f86','#2a6f97','#61a5c2']],
+  ['Amber Dusk', ['#7f4f24','#bc6c25','#dda15e']],
+  ['Violet Haze', ['#5a189a','#9d4edd','#c77dff']],
+  ['Slate Bloom', ['#33415c','#5c6b8a','#a3b1c6']],
+  ['Peach Sorbet', ['#ffb4a2','#ffcdb2','#e5989b']],
+  ['Ivy League', ['#1d3d2f','#3f7d5a','#a3c9a8']],
+  ['Cobalt Rush', ['#003566','#0077ff','#48cae4']]
+];
+
+function themeKit(){
+  if(!SET.themeKit || typeof SET.themeKit !== 'object') SET.themeKit = {};
+  const k = SET.themeKit;
+  if(!k.base || !THEME_BASES[k.base]) k.base = (SET.theme === 'light') ? 'light' : 'dark';
+  if(k.preset == null) k.preset = '';
+  if(!Array.isArray(k.cols)) k.cols = [];
+  if(typeof k.dir !== 'number') k.dir = 160;
+  if(typeof k.intensity !== 'number') k.intensity = 0.42;
+  if(!k.custom) k.custom = null;
+  if(typeof k.darkSidebar !== 'boolean') k.darkSidebar = false;
+  return k;
+}
+function hexToRgb(h){
+  const s = String(h || '').replace('#','');
+  if(s.length !== 6) return [255,255,255];
+  return [parseInt(s.slice(0,2),16), parseInt(s.slice(2,4),16), parseInt(s.slice(4,6),16)];
+}
+function rgbaOf(hex, a){ const c = hexToRgb(hex); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+function hslOf(hex){
+  const [r0,g0,b0] = hexToRgb(hex).map(v => v/255);
+  const mx = Math.max(r0,g0,b0), mn = Math.min(r0,g0,b0), d = mx - mn;
+  let h = 0;
+  if(d){ if(mx === r0) h = ((g0-b0)/d) % 6; else if(mx === g0) h = (b0-r0)/d + 2; else h = (r0-g0)/d + 4; }
+  h = Math.round(h * 60); if(h < 0) h += 360;
+  const l = (mx + mn) / 2;
+  const s = d ? d / (1 - Math.abs(2*l - 1)) : 0;
+  return { h, s:Math.round(s*100), l:Math.round(l*100) };
+}
+function hexFromHue(h, s, l){
+  s /= 100; l /= 100;
+  const c = (1 - Math.abs(2*l - 1)) * s, x = c * (1 - Math.abs(((h/60) % 2) - 1)), m = l - c/2;
+  let r = 0, g = 0, b = 0;
+  if(h < 60){ r = c; g = x; } else if(h < 120){ r = x; g = c; } else if(h < 180){ g = c; b = x; }
+  else if(h < 240){ g = x; b = c; } else if(h < 300){ r = x; b = c; } else { r = c; b = x; }
+  const f = v => Math.round((v + m) * 255).toString(16).padStart(2,'0');
+  return '#' + f(r) + f(g) + f(b);
+}
+function themeKitColours(){
+  const k = themeKit();
+  if(k.preset){
+    const p = THEME_PRESETS.find(x => x[0] === k.preset);
+    if(p) return p[1].slice();
+  }
+  if(k.custom && k.custom.cols && k.custom.cols.length) return k.custom.cols.slice();
+  return [];
+}
+function themeKitGradient(){
+  const k = themeKit();
+  const cols = themeKitColours();
+  if(!cols.length) return '';
+  const a = Math.max(0.08, Math.min(0.9, k.intensity));
+  const stops = cols.map((c, i) => rgbaOf(c, a * (i === 0 ? 0.42 : 0.34)));
+  return 'linear-gradient(' + k.dir + 'deg,' + stops.join(',') + ')';
+}
+/* applies the kit to the running app. preview=true applies without saving anything. */
+function applyThemeKit(preview){
+  const k = themeKit();
+  const base = THEME_BASES[k.base] || THEME_BASES.dark;
+  const root = document.documentElement;
+  const isAuto = k.base === 'auto';
+  let chosen = base;
+  if(isAuto){
+    let darkDev = true;
+    try{ darkDev = !(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches); }catch(e){}
+    chosen = THEME_BASES[darkDev ? 'dark' : 'light'];
+  }
+  const v = chosen.v || {};
+  for(const key in v) root.style.setProperty(key, v[key]);
+  root.style.setProperty('color-scheme', chosen.scheme || 'only dark');
+  root.setAttribute('data-theme', chosen.dark === false ? 'light' : 'dark');
+  const dark = chosen.dark === false ? false : true;
+  root.setAttribute('data-tkbase', k.base);
+  root.classList.toggle('tk-dark-sidebar', !!k.darkSidebar && chosen.dark === false);
+  const cols = themeKitColours();
+  if(cols.length){
+    root.style.setProperty('--accent', cols[0]);
+    root.style.setProperty('--tk-grad', themeKitGradient());
+    root.classList.add('tk-themed');
+  }else{
+    root.style.removeProperty('--accent');
+    root.style.removeProperty('--tk-grad');
+    root.classList.remove('tk-themed');
+  }
+  /* the surface has to stay readable on top of the wash */
+  root.style.setProperty('--tk-wash', cols.length ? '1' : '0');
+  if(!preview){
+    try{ setSave(); }catch(e){}
+  }
+}
+function themeKitBlock(){
+  const k = themeKit();
+  const wrap = document.createElement('div');
+  wrap.className = 'tk';
+  const head = document.createElement('div');
+  head.className = 'tk-h';
+  head.innerHTML = '<b>' + esc(T('Themes')) + '</b><span>'
+    + esc(T('A base, a colour theme, or your own gradient. Everything applies to the whole app and is kept.'))
+    + '</span>';
+  wrap.appendChild(head);
+
+  /* ---- base themes ---- */
+  const baseRow = document.createElement('div');
+  baseRow.className = 'tk-row tk-bases';
+  for(const id in THEME_BASES){
+    const b = THEME_BASES[id];
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'tk-base' + (k.base === id ? ' on' : '');
+    card.dataset.base = id;
+    const v = b.v || {};
+    const bg = v['--bg'] || '#2b2d31', sf = v['--surface'] || '#3a3d42', ink = v['--ink'] || '#ffffff';
+    card.innerHTML = '<span class="tk-sw" style="background:' + bg + ';border-color:' + sf + '">'
+      + '<i style="background:' + sf + '"></i><i style="background:' + ink + '"></i></span>'
+      + '<span class="tk-n">' + esc(T(b.name)) + '</span>';
+    card.addEventListener('click', () => {
+      k.base = id; k.preset = ''; k.custom = null;
+      applyThemeKit(); paintSettingsIfOpen();
+    });
+    baseRow.appendChild(card);
+  }
+  wrap.appendChild(baseRow);
+
+  /* dark sidebar, only meaningful on Light */
+  const sideRow = document.createElement('label');
+  sideRow.className = 'tk-toggle' + (k.base === 'light' ? '' : ' tk-off');
+  sideRow.innerHTML = '<span>' + esc(T('Dark sidebar')) + '</span>'
+    + '<span class="sw' + (k.darkSidebar ? ' on' : '') + '" role="switch" aria-checked="' + (k.darkSidebar ? 'true' : 'false') + '"><i></i></span>';
+  sideRow.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    if(k.base !== 'light') return;
+    k.darkSidebar = !k.darkSidebar;
+    applyThemeKit(); paintSettingsIfOpen();
+  });
+  wrap.appendChild(sideRow);
+
+  /* ---- colour themes ---- */
+  const ch = document.createElement('div');
+  ch.className = 'tk-sub';
+  ch.textContent = T('Colour themes');
+  wrap.appendChild(ch);
+  const strip = document.createElement('div');
+  strip.className = 'tk-row tk-strip';
+  for(const p of THEME_PRESETS){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tk-preset' + (k.preset === p[0] ? ' on' : '');
+    b.dataset.preset = p[0];
+    const g = 'linear-gradient(135deg,' + p[1].join(',') + ')';
+    b.innerHTML = '<span class="tk-g" style="background:' + g + '"></span>'
+      + '<span class="tk-n">' + esc(T(p[0])) + '</span>';
+    b.addEventListener('click', () => { k.preset = p[0]; k.custom = null; applyThemeKit(); paintSettingsIfOpen(); });
+    strip.appendChild(b);
+  }
+  wrap.appendChild(strip);
+
+  /* ---- the custom builder ---- */
+  const bh = document.createElement('div');
+  bh.className = 'tk-sub';
+  bh.textContent = T('Build your own');
+  wrap.appendChild(bh);
+  const box = document.createElement('div');
+  box.className = 'tk-builder';
+  const cols = (k.custom && k.custom.cols) ? k.custom.cols.slice() : (themeKitColours().slice() || []);
+  while(cols.length < 2) cols.push(cols.length ? hexFromHue(hslOf(cols[0]).h + 40, 65, 55) : '#5865f2');
+  const state = { cols };
+  function commit(){ k.custom = { cols:state.cols.slice(), dir:k.dir, intensity:k.intensity }; k.preset = ''; applyThemeKit(); }
+  const preview = document.createElement('div');
+  preview.className = 'tk-prev';
+  box.appendChild(preview);
+  const drawPreview = () => {
+    const a = Math.max(0.08, Math.min(0.9, k.intensity));
+    preview.style.background = 'linear-gradient(' + k.dir + 'deg,' + state.cols.map((c, i) => rgbaOf(c, a * (i === 0 ? 0.42 : 0.34))).join(',') + ')';
+  };
+  const colWrap = document.createElement('div');
+  colWrap.className = 'tk-cols';
+  box.appendChild(colWrap);
+  function drawCols(){
+    colWrap.innerHTML = '';
+    state.cols.forEach((c, i) => {
+      const row = document.createElement('div');
+      row.className = 'tk-col';
+      const hue = hslOf(c);
+      row.innerHTML = '<input type="color" class="tk-chip" value="' + c + '" aria-label="' + esc(T('Colour')) + ' ' + (i+1) + '">'
+        + '<input type="range" class="tk-hue" min="0" max="360" step="1" value="' + hue.h + '" aria-label="' + esc(T('Hue')) + ' ' + (i+1) + '">'
+        + '<input type="text" class="tk-hex" value="' + c + '" spellcheck="false" aria-label="' + esc(T('Hex')) + ' ' + (i+1) + '">'
+        + (state.cols.length > 1 ? '<button type="button" class="tk-del" aria-label="' + esc(T('Remove')) + '">×</button>' : '');
+      const chip = row.querySelector('.tk-chip'), hs = row.querySelector('.tk-hue'), hx = row.querySelector('.tk-hex');
+      chip.addEventListener('input', () => { state.cols[i] = chip.value; hx.value = chip.value; drawPreview(); commit(); });
+      hs.addEventListener('input', () => {
+        const nh = hexFromHue(Number(hs.value), Math.max(35, hue.s), Math.max(30, hue.l));
+        state.cols[i] = nh; chip.value = nh; hx.value = nh; drawPreview(); commit();
+      });
+      hx.addEventListener('change', () => {
+        let v2 = String(hx.value || '').trim();
+        if(!/^#/.test(v2)) v2 = '#' + v2;
+        if(!/^#[0-9a-fA-F]{6}$/.test(v2)) { hx.value = state.cols[i]; return; }
+        state.cols[i] = v2.toLowerCase(); chip.value = v2; drawPreview(); commit();
+      });
+      const del = row.querySelector('.tk-del');
+      if(del) del.addEventListener('click', () => { state.cols.splice(i,1); drawCols(); drawSliders(); drawPreview(); commit(); });
+      colWrap.appendChild(row);
+    });
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'glass-btn quiet tk-add';
+    add.textContent = T('Add a colour');
+    add.disabled = state.cols.length >= 5;
+    add.addEventListener('click', () => {
+      if(state.cols.length >= 5) return;
+      const last = hslOf(state.cols[state.cols.length-1] || '#5865f2');
+      state.cols.push(hexFromHue((last.h + 55) % 360, 62, 55));
+      drawCols(); drawSliders(); drawPreview(); commit();
+    });
+    colWrap.appendChild(add);
+  }
+  const sliderWrap = document.createElement('div');
+  sliderWrap.className = 'tk-sliders';
+  box.appendChild(sliderWrap);
+  function drawSliders(){
+    sliderWrap.innerHTML = '';
+    if(state.cols.length >= 2){
+      const r = document.createElement('label');
+      r.className = 'tk-sl';
+      r.innerHTML = '<span>' + esc(T('Gradient direction')) + '</span><input type="range" min="0" max="360" step="5" value="' + k.dir + '"><b>' + k.dir + '°</b>';
+      const inp = r.querySelector('input');
+      inp.addEventListener('input', () => { k.dir = Number(inp.value); r.querySelector('b').textContent = k.dir + '°'; drawPreview(); commit(); });
+      sliderWrap.appendChild(r);
+    }
+    const ri = document.createElement('label');
+    ri.className = 'tk-sl';
+    ri.innerHTML = '<span>' + esc(T('Colour intensity')) + '</span><input type="range" min="8" max="90" step="2" value="' + Math.round(k.intensity*100) + '"><b>' + Math.round(k.intensity*100) + '%</b>';
+    const ii = ri.querySelector('input');
+    ii.addEventListener('input', () => { k.intensity = Number(ii.value)/100; ri.querySelector('b').textContent = Math.round(k.intensity*100) + '%'; drawPreview(); commit(); });
+    sliderWrap.appendChild(ri);
+  }
+  drawCols(); drawSliders(); drawPreview();
+  wrap.appendChild(box);
+
+  /* ---- actions ---- */
+  const acts = document.createElement('div');
+  acts.className = 'tk-acts';
+  const surprise = document.createElement('button');
+  surprise.type = 'button'; surprise.className = 'glass-btn quiet'; surprise.textContent = T('Surprise me');
+  surprise.addEventListener('click', () => {
+    const n = 2 + Math.floor(Math.random()*3);
+    const h0 = Math.floor(Math.random()*360);
+    state.cols = [];
+    for(let i = 0; i < n; i++) state.cols.push(hexFromHue((h0 + i*Math.round(40 + Math.random()*80)) % 360, 55 + Math.floor(Math.random()*35), 45 + Math.floor(Math.random()*20)));
+    k.dir = Math.floor(Math.random()*360);
+    k.intensity = 0.35 + Math.random()*0.45;
+    drawCols(); drawSliders(); drawPreview(); commit();
+  });
+  const reset = document.createElement('button');
+  reset.type = 'button'; reset.className = 'glass-btn quiet'; reset.textContent = T('Reset');
+  reset.addEventListener('click', () => {
+    k.custom = null; k.preset = ''; k.dir = 160; k.intensity = 0.5;
+    state.cols = ['#5865f2','#a8ff9e'];
+    drawCols(); drawSliders(); drawPreview(); applyThemeKit(); paintSettingsIfOpen();
+  });
+  const prev = document.createElement('button');
+  prev.type = 'button'; prev.className = 'glass-btn quiet'; prev.textContent = T('Preview');
+  prev.addEventListener('click', () => { applyThemeKit(true); toastMsg(T('Previewing this theme')); });
+  const apply = document.createElement('button');
+  apply.type = 'button'; apply.className = 'glass-btn'; apply.textContent = T('Apply');
+  apply.addEventListener('click', () => { k.custom = { cols:state.cols.slice(), dir:k.dir, intensity:k.intensity }; k.preset = ''; applyThemeKit(); toastMsg(T('Theme applied')); });
+  [surprise, reset, prev, apply].forEach(b => acts.appendChild(b));
+  wrap.appendChild(acts);
+  return wrap;
+}
+function paintSettingsIfOpen(){
+  try{ if(document.getElementById('view-settings') && document.getElementById('view-settings').classList.contains('on')){ setOpen('appearance'); } }catch(e){}
 }
 
 function setPaletteControl(){
@@ -13611,6 +14058,7 @@ function applyMotionVars(){
 function setControl(c){
   if(c.when && !c.when()) return null;
   if(c.t === 'info') return setInfo(c);
+  if(c.t === 'themekit') return themeKitBlock();
   if(c.t === 'studio') return studioBlock();
   if(c.t === 'palette') return setPaletteControl();
   if(c.t === 'adminpanel') return setAdminPanel();
@@ -14598,12 +15046,30 @@ $('#btnSettings').addEventListener('click', openSettings);
 const sciBtn = document.getElementById('btnSci');
 if(sciBtn) sciBtn.addEventListener('click', () => { try{ switchSubject('scix'); }catch(e){} });
 try{ document.documentElement.classList.add('has-sci'); }catch(e){}
+try{ applyThemeKit(true); }catch(e){}
 $('#setSearch').addEventListener('input', e => {
   setNav(e.target.value);
   document.getElementById('view-settings').classList.remove('pane-open');
 });
 $('#setPaneBack').addEventListener('click', backOne);
 document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', backOne));
+/* v213: the phone's own back gesture walked out of the app and left the screen with no
+   main view under it. Back now closes the open screen the way the on-screen back does,
+   and always leaves the app on its main screen. */
+window.addEventListener('popstate', function(){
+  try{
+    if(document.querySelector('.view.on')){ try{ backOne(); }catch(e){} }
+    document.documentElement.classList.remove('locked');
+    const showMain = function(){
+      try{
+        if(document.querySelector('.view.on')) return;
+        const m = document.getElementById('view-main');
+        if(m){ m.classList.add('on'); m.style.display = ''; }
+      }catch(e){}
+    };
+    showMain(); setTimeout(showMain, 80);
+  }catch(e){}
+});
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeViews));
 
 $('#btnClear').addEventListener('click', () => {
