@@ -8364,13 +8364,25 @@ function goBack(){
    before anything moved on screen, which is what read as a hang. The screen now closes
    on the tap itself and the history entry is tidied afterwards. */
 let BACK_QUIET = 0;
-function backOne(){
+function backOne(fromPop){
+  /* v237: a section is always the first thing back closes. If the stack somehow has no pane
+     step while a pane is open, one is put there, so back can never skip from a section straight
+     out of Settings. */
+  try{
+    const w0 = document.getElementById('view-settings');
+    if(w0 && w0.classList.contains('pane-open') && !(HIST.length && HIST[HIST.length-1].t === 'pane')){
+      HIST.push({ t:'pane' }); histPush();
+    }
+  }catch(e){}
   const willPop = HIST_PUSHED > 0;
   goBack();
-  if(willPop){
-    BACK_QUIET++;
-    try{ history.back(); }catch(e){ BACK_QUIET--; }
-  }
+  if(!willPop) return;
+  /* v237: a hardware back press arrives as a popstate, and the browser has already consumed
+     one entry. Asking for another one here ate two levels per press, which is why one press
+     inside Appearance closed Settings and left nothing behind it. */
+  if(fromPop){ HIST_PUSHED = Math.max(0, HIST_PUSHED - 1); return; }
+  BACK_QUIET++;
+  try{ history.back(); }catch(e){ BACK_QUIET--; }
 }
 /* v166: with no session the entrance is the only screen there is, so anything that closes
    has to land back on it. Closing the trial or the sign-in window used to leave nothing on
@@ -8639,10 +8651,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '3.98';
+const APP_VERSION = '4.00';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'd857fc';
+const BUILD_ID = 'be9e13';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -16538,7 +16550,14 @@ document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click'
 window.addEventListener('popstate', function(){
   try{
     if(!signedIn() || state.tokenOk !== true){ try{ enforceGate(); }catch(e){} return; }
-    if(document.querySelector('.view.on')){ try{ backOne(); }catch(e){} }
+    /* v237: a back tap inside Settings already stepped back on the tap itself and then asked
+       the browser for its entry. That entry arrives here as a popstate, and this handler stepped
+       back a second time - so one tap closed the section and Settings with it, which is what
+       threw him out of the app. A popstate that we caused is now consumed, not repeated. */
+    if(BACK_QUIET > 0){ BACK_QUIET--; HIST_PUSHED = Math.max(0, HIST_PUSHED - 1); }
+    /* the browser has already taken its entry on a real back press, so this call must not
+       ask for another one */
+    else if(document.querySelector('.view.on')){ try{ backOne(true); }catch(e){} }
     /* v225: the gate is not decoration. With no session, back closes the screen and
        stops here: the entry screen stays up, the gate class stays on, and the app
        interior is never put back. This was the hole a signed-out back gesture walked
@@ -16558,6 +16577,9 @@ window.addEventListener('popstate', function(){
       }catch(e){}
     };
     showMain(); setTimeout(showMain, 80);
+    /* the closed screen animates out, so it is still the one on screen at 80ms; this pass
+       runs after the exit and puts the app back where he can see it */
+    setTimeout(showMain, 380);
   }catch(e){}
 });
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeViews));
