@@ -313,6 +313,10 @@ html[data-motion="0"] .deco span,html[data-notrans="1"] .deco span{animation:non
 }
 /* v132: the header clips (it has to, the wave lives in it), so the frame there keeps
    its rings close to the mark. Outside the header the frames breathe as designed. */
+/* v233: the mark in the header is the profile he sees outside Settings, and it wore no frame at
+   all: the frame rules only ever targeted .frame-disc, so only the six frames with a bespoke
+   .hdr rule decorated it. It is the same disc as every other avatar now, at the brand size. */
+.hdr .mk.frame-disc{width:30px;height:30px;border-radius:50%}
 .hdr .mk::before{inset:-3px}
 .hdr .mk::after{inset:-5px}
 /* the small avatar that opens every answer */
@@ -3026,7 +3030,13 @@ html[data-pcard="tier"] .wordmark .wm small{color:color-mix(in srgb,var(--accent
      clips and carries the 11px of room that halo needs, so no tile can paint on the one beside it
      and nothing inside a tile can leave it. */
   overflow:hidden;isolation:isolate}
-.st-frame.on{border-color:var(--accent);background:rgba(var(--tint),.08)}
+.st-frame.on{border-color:var(--accent);background:rgba(var(--tint),.08);outline:2px solid var(--accent);outline-offset:-1px}
+/* v232: the check badge sits in the tile corner, clear of the disc and of the label. Its fill is
+   the accent pushed toward black so the white tick reads on any accent, in both themes. */
+.st-check{position:absolute;top:2px;inset-inline-start:2px;width:15px;height:15px;border-radius:50%;
+  display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 78%,#000);color:#fff;
+  z-index:4;box-shadow:0 1px 4px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.35);pointer-events:none}
+.st-frame.on .st-frame-t{color:var(--ink);font-weight:600}
 .st-frame.locked{opacity:1}
 .st-frame.locked .st-frame-mk{filter:grayscale(.55);opacity:.45}
 .st-frame.locked .st-frame-t{opacity:.6}
@@ -3295,9 +3305,10 @@ html[data-theme="light"] .chat-row.on,html[data-theme="light"] .lang2bar .l2.on{
   background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(255,255,255,.55));
   box-shadow:inset 0 0 0 1px var(--accent),inset 0 1px 0 var(--c46),0 6px 18px rgba(16,20,32,.16);
 }
-/* the chosen frame keeps its disc clear of the ring, so the frame he picked is the thing
-   the glass is holding rather than something the glass is sitting on top of */
-.st-frame.on .st-frame-mk{box-shadow:0 0 0 2px color-mix(in srgb,var(--bg) 70%,transparent)}
+/* v232: this used to repaint the disc's shadow on the chosen tile, which erased the very art
+   that tile was there to show (the ring frame lost its ring once it was selected). Selection is
+   now drawn on the tile - a ring round the edge and a check badge - so the disc always shows
+   exactly the frame it will apply. */
 /* ===== v137: the + sheet is one complete floating panel =====
    It was still being cut square at the bottom: a later `.sheet` rule set the radius to
    `28px 28px 0 0` and its own upward shadow, and outranked the panel's own rule by coming
@@ -3498,11 +3509,11 @@ html[data-theme="light"] .ent{background:linear-gradient(180deg, color-mix(in sr
    it became a 38px wide 2px line floating above the avatar, which is the "decoration
    at the top left" he reported. The bar gets its own geometry back on the frames that
    do not draw their ring on ::after. */
-html[data-frame="plain"] .hdr .mk::after,
-html[data-frame="dots"] .hdr .mk::after,
-html[data-frame="glow"] .hdr .mk::after,
-html[data-frame="hex"] .hdr .mk::after,
-html[data-frame="spin"] .hdr .mk::after,
+html[data-frame="plain"] .hdr .mk:not(.frame-disc)::after,
+html[data-frame="dots"] .hdr .mk:not(.frame-disc)::after,
+html[data-frame="glow"] .hdr .mk:not(.frame-disc)::after,
+html[data-frame="hex"] .hdr .mk:not(.frame-disc)::after,
+html[data-frame="spin"] .hdr .mk:not(.frame-disc)::after,
 html[data-frame="plain"] .ai-label .ai-av::after{
   inset:auto;left:7px;right:7px;bottom:3px;top:auto;height:2px;border-radius:2px;
   background:var(--accent);opacity:.9;box-shadow:0 0 8px color-mix(in srgb,var(--accent) 55%,transparent);
@@ -3816,7 +3827,7 @@ setTimeout(function(){try{document.documentElement.classList.remove("ent-booting
 <div id="introGlass" aria-hidden="true"><span class="ig-veil"></span><span class="ig-ring"></span><span class="ig-chip"><span class="ig-mark">M<span class="ig-dot"></span></span></span></div>
   <header class="hdr">
     <div class="wordmark">
-      <div class="mk">M</div>
+      <div class="mk frame-disc">M</div>
       <div class="wm">Menhagy<small>Thanaweya Amma · 2027</small></div>
     </div>
     <button class="icon-btn" id="btnSci" aria-label="Science">
@@ -8628,10 +8639,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '3.90';
+const APP_VERSION = '3.98';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '08317f';
+const BUILD_ID = 'd857fc';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -9049,6 +9060,9 @@ function renderBrand(){
       mk.textContent = (SET.initial || 'M').trim().slice(0, 2).toUpperCase() || 'M';
     }
   });
+  /* v233: a drawn frame is painted here too, in the same pass that sets the photo, so the very
+     first paint of the avatar already carries its frame instead of showing a bare photo first. */
+  try{ artSync(); }catch(e){}
 }
 /* the tier the server last reported: admin, subscriber or user */
 function tierNow(){
@@ -9417,6 +9431,12 @@ function colourSheet(titleText, current, onPick, groups, opts){
 const FRAME_ART = { sakura: 1, void: 1, meteor: 1, moonbreak: 1, molten: 1, smoke: 1 };
 const ART_CANVASES = new Set();
 let ART_RAF = 0, ART_LAST = 0;
+/* v236: one clock for every drawn frame. A canvas used to start its own time at creation and its
+   first paint used t=0, so the next tick jumped it to the real phase, and every re-render painted
+   t=0 again and snapped it back. Every canvas now reads the same origin, and the first paint uses
+   the real phase, so nothing ever restarts at zero while the element lives. */
+const ART_T0 = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+function artNow(){ return ((typeof performance !== 'undefined' ? performance.now() : Date.now()) - ART_T0) / 1000; }
 
 function artSync(){
   const rootKind = document.documentElement.getAttribute('data-frame') || '';
@@ -9441,26 +9461,38 @@ function artSync(){
     }
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     const px = Math.max(40, Math.round(box.width * 1.36 * dpr));
-    if(c.width !== px || c.height !== px){ c.width = px; c.height = px; }
-    c.__kind = kind; c.__t0 = c.__t0 || performance.now();
+    let resized = false;
+    if(c.width !== px || c.height !== px){ c.width = px; c.height = px; resized = true; }
+    c.__kind = kind;
     ART_CANVASES.add(c);
+    /* v236: painted in the same pass, at the real phase, when the canvas is new, was just resized
+       (a resize wipes a canvas) or changed frame - and skipped otherwise, so a re-render can no
+       longer restart the art or flash a blank disc. */
+    if(resized || !c.__painted || c.__paintedKind !== kind){
+      try{ artDraw(c, artNow()); }catch(e){}
+      c.__painted = true; c.__paintedKind = kind;
+    }
   });
   if(ART_CANVASES.size && !ART_RAF) ART_RAF = requestAnimationFrame(artFrame);
+}
+
+function artDraw(c, t){
+  if(c.__kind === 'sakura') drawSakura(c, t);
+  else if(c.__kind === 'void') drawVoid(c, t);
+  else if(c.__kind === 'meteor') drawMeteor(c, t);
+  else if(c.__kind === 'moonbreak') drawMoonbreak(c, t);
+  else if(c.__kind === 'molten') drawGold(c, t);
+  else if(c.__kind === 'smoke') drawSmoke(c, t);
 }
 
 function artFrame(ts){
   ART_RAF = 0;
   if(ts - ART_LAST > 40){            /* ~24fps: enough for drifting ink and light */
     ART_LAST = ts;
+    const t = artNow();
     for(const c of ART_CANVASES){
       if(!c.isConnected){ ART_CANVASES.delete(c); continue; }
-      const t = (ts - (c.__t0 || ts)) / 1000;
-      if(c.__kind === 'sakura') drawSakura(c, t);
-      else if(c.__kind === 'void') drawVoid(c, t);
-      else if(c.__kind === 'meteor') drawMeteor(c, t);
-      else if(c.__kind === 'moonbreak') drawMoonbreak(c, t);
-      else if(c.__kind === 'molten') drawGold(c, t);
-      else if(c.__kind === 'smoke') drawSmoke(c, t);
+      artDraw(c, t);
     }
   }
   if(ART_CANVASES.size) ART_RAF = requestAnimationFrame(artFrame);
@@ -9532,7 +9564,10 @@ function drawSakura(c, t){
   g.shadowColor='rgba(255,220,230,.5)'; g.shadowBlur=R*0.18;
   g.beginPath(); g.arc(0,0,R*0.95,0,6.2832); g.stroke(); g.restore();
 
-  g.rotate(t*0.028);
+  /* v235: this line turned the whole ink layer with time - a full turn every 224 seconds - so
+     the heavy sweep drifted round the disc and read as upside down depending on when he opened
+     the pane, and never matched the still in the picker. The ink is fixed to its designed
+     orientation at every moment and on every surface. The petals keep falling. */
   /* one heavy sweep: thick at the lower left, up the left side, across the top, thinning out
      toward the upper right. The right and bottom right are left bare, as in his frame. */
   inkRibbon(g,R, 2.52, 2.90, R*1.03, R*0.185, 0.13, +1);
@@ -9649,14 +9684,14 @@ function drawGold(c, t){
   g.beginPath();
   for(let k=0;k<=N;k++){
     const a=k/N*6.2832;
-    const w=R*(0.10+0.045*Math.sin(a*3+t*1.1)+0.030*Math.sin(a*7-t*0.7));
+    const w=R*(0.10+0.045*Math.sin(a*3)+0.030*Math.sin(a*7));
     const r=R*0.80+w*0.5;
     const x=Math.cos(a)*r, y=Math.sin(a)*r;
     k?g.lineTo(x,y):g.moveTo(x,y);
   }
   for(let k=N;k>=0;k--){
     const a=k/N*6.2832;
-    const w=R*(0.10+0.045*Math.sin(a*3+t*1.1)+0.030*Math.sin(a*7-t*0.7));
+    const w=R*(0.10+0.045*Math.sin(a*3)+0.030*Math.sin(a*7));
     const r=R*0.80-w*0.5;
     const x=Math.cos(a)*r, y=Math.sin(a)*r;
     g.lineTo(x,y);
@@ -10153,16 +10188,24 @@ function avatarPush(){
 }
 function avatarPull(){
   const a = (typeof acctGet === 'function') ? acctGet() : null;
-  if(!a || !a.token || SET.avatar) return;
+  if(!a || !a.token) return;
   const uid = a.userId || (typeof jwtSub === 'function' ? jwtSub(a.token) : '');
   if(!uid) return;
+  /* v234: this used to return early as soon as the phone had a photo of its own, so the account's
+     frame was never read at all - a phone with a local photo never got its frame back. The row is
+     always read now; the photo is only taken when there is none here, and the frame and the photo
+     are applied together in one pass, so the avatar is never painted before its frame exists. */
   fetch(sbBase() + '/rest/v1/profiles?select=avatar,frame&id=eq.' + encodeURIComponent(uid), { headers: sbHeaders() })
     .then(r => r.ok ? r.json() : null)
     .then(rows => {
-      const v = (Array.isArray(rows) && rows[0] && rows[0].avatar) ? String(rows[0].avatar) : '';
-      if(v && /^data:image\//.test(v) && !SET.avatar){ SET.avatar = v; setSave(); renderBrand(); }
-      const fr = (Array.isArray(rows) && rows[0] && rows[0].frame) ? String(rows[0].frame) : '';
-      if(fr && fr !== SET.frame && /^[a-z]{3,10}$/.test(fr)){ SET.frame = fr; setSave(); setApply(); }
+      const row = (Array.isArray(rows) && rows[0]) ? rows[0] : null;
+      if(!row) return;
+      let changed = false;
+      const fr = row.frame ? String(row.frame) : '';
+      if(fr && fr !== SET.frame && /^[a-z]{3,10}$/.test(fr)){ SET.frame = fr; changed = true; }
+      const v = row.avatar ? String(row.avatar) : '';
+      if(v && /^data:image\//.test(v) && !SET.avatar){ SET.avatar = v; changed = true; }
+      if(changed){ setSave(); setApply(); }
     }).catch(() => {});
 }
 async function listModels(){
@@ -12021,6 +12064,7 @@ function setOpen(id){
   /* v150: a section can build an avatar of its own (the account card does), so paint every
      avatar once the section is in the document: photo inside the frame, letter only if none. */
   try{ renderBrand(); }catch(e){}
+  try{ artSync(); }catch(e){}
 }
 let adminNoteShown = false;
 function adminWhyText(){
@@ -12099,6 +12143,10 @@ function setNav(filter){
     if(who){ const nm = document.createElement('b'); nm.className = 'sh-nm'; nm.textContent = who; idb.appendChild(nm); }
     idb.appendChild(sub);
     box.appendChild(idb);
+    /* v236: this avatar is built here, not by setOpen, so a drawn frame used to wait for the 700ms
+       sweep: the plain avatar, then the frame. The frame is painted in the first frame after the
+       sheet is in the document, before anything is painted to the screen. */
+    requestAnimationFrame(() => { try{ artSync(); }catch(e){} });
   }
 
   const byId = {};
@@ -15027,6 +15075,26 @@ function studioBlock(){
   const amAdmin = (function(){ try{ return isAdminNow(); }catch(e){ return false; } })();
   const adminHead = amAdmin ? mk('div', 'st-h', T('Admin')) : null;
   const adminFrames = amAdmin ? mk('div', 'st-frames st-frames-admin') : null;
+  /* v232: the admin grid had no selected state of its own. The click handler only walked the
+     ordinary grid, so picking an admin frame left the mark behind on the old tile, and the only
+     mark there was a tint. One marker now serves both grids: the chosen tile carries a check
+     badge and an accent ring round the whole tile, and nothing is drawn over the disc. */
+  const frameCells = () => (adminFrames ? [].concat([...frames.querySelectorAll('.st-frame')], [...adminFrames.querySelectorAll('.st-frame')]) : [...frames.querySelectorAll('.st-frame')]);
+  function markFrame(cell){
+    const want = cell || frameCells().find(x => x.getAttribute('data-frame') === SET.frame) || null;
+    frameCells().forEach(x => {
+      const on = x === want;
+      x.classList.toggle('on', on);
+      try{ x.setAttribute('aria-pressed', on ? 'true' : 'false'); }catch(e){}
+      const had = x.querySelector('.st-check');
+      if(on && !had){
+        const b = mk('span', 'st-check');
+        b.setAttribute('aria-hidden', 'true');
+        b.innerHTML = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.6 10 17.6 19 6.8"/></svg>';
+        x.appendChild(b);
+      } else if(!on && had){ had.remove(); }
+    });
+  }
   const FRAMES = FRAME_LIST;
   const myTier = tierNow();
   FRAMES.forEach(([v, lab, need, hiddenUnlessAllowed]) => {
@@ -15058,13 +15126,14 @@ function studioBlock(){
         return;
       }
       SET.frame = v; setSave(); setApply();
-      frames.querySelectorAll('.st-frame').forEach(x => x.classList.toggle('on', x === cell));
+      markFrame(cell);
       avatarPush();
     });
     (adminFrame ? adminFrames : frames).appendChild(cell);
   });
   wrap.appendChild(frames);
   if(adminHead && adminFrames){ wrap.appendChild(adminHead); wrap.appendChild(adminFrames); }
+  try{ markFrame(); }catch(e){}
   /* v132: the gallery holds five animated frames now, so only the tiles actually on
      screen are allowed to run. One observer, no timers, and nothing animates offscreen. */
   try{
