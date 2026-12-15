@@ -8305,10 +8305,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '3.64';
+const APP_VERSION = '3.65';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '46c453';
+const BUILD_ID = 'ea0e2c';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -8448,6 +8448,9 @@ function designSnapshot(){
 function designSaveScope(scope){
   try{ localStorage.setItem(designKeyFor(scope || designScopeUid()), JSON.stringify(designSnapshot())); }catch(e){}
 }
+function designForgetScope(scope){
+  try{ localStorage.removeItem(designKeyFor(scope || designScopeUid())); }catch(e){}
+}
 /* adopt=true keeps whatever is on the device when this scope has nothing stored yet, so
    the first load after this build does not wipe the look he already has. */
 function designApplyFor(scope, adopt){
@@ -8464,10 +8467,67 @@ function designApplyFor(scope, adopt){
 }
 function designBoot(){
   designApplyFor(designScopeUid(), true);
+  /* v222: the account's own copy lives on the server, so a sign-in on any browser gets
+     it back. The local copy is only a cache and it is deleted on sign-out. */
+  const uid = acctUid();
+  if(uid && acctGet() && acctGet().token){ try{ prefsLoad(uid); }catch(e){} }
+}
+/* 'unknown' until the server has answered: nothing is uploaded before that, so a failed
+   read can never overwrite an account's saved look with this phone's defaults. */
+let PREFS_STATE = 'unknown';
+let prefsTimer = 0;
+function prefsUrl(){ return sbBase() + '/rest/v1/account_prefs'; }
+function prefsSave(){
+  if(PREFS_STATE !== 'loaded' && PREFS_STATE !== 'absent') return;
+  const uid = acctUid();
+  if(!uid || !sbBase() || !SET.sbKey) return;
+  clearTimeout(prefsTimer);
+  prefsTimer = setTimeout(() => {
+    try{
+      fetch(prefsUrl() + '?on_conflict=user_id', {
+        method:'POST',
+        headers: sbHeaders({ Prefer:'resolution=merge-duplicates,return=minimal' }),
+        body: JSON.stringify([{ user_id: uid, prefs: designSnapshot(), updated_at: new Date().toISOString() }])
+      }).then(r => { if(r.ok) PREFS_STATE = 'loaded'; }).catch(() => {});
+    }catch(e){}
+  }, 1200);
+}
+function applyPrefs(p){
+  const base = designDefaults();
+  DESIGN_KEYS.forEach(k => {
+    const has = p && Object.prototype.hasOwnProperty.call(p, k) && p[k] !== undefined;
+    SET[k] = has ? p[k] : base[k];
+  });
+  setSave(); setApply();
+  try{ renderBrand(); }catch(e){}
+}
+function prefsLoad(uid, done){
+  PREFS_STATE = 'unknown';
+  fetch(prefsUrl() + '?user_id=eq.' + encodeURIComponent(uid) + '&select=prefs', { headers: sbHeaders() })
+    .then(r => {
+      if(r.status === 404){ PREFS_STATE = 'failed'; return null; }
+      if(!r.ok){ PREFS_STATE = 'failed'; return null; }
+      return r.json();
+    })
+    .then(rows => {
+      if(rows === null){ if(done) done(false); return; }
+      if(Array.isArray(rows) && rows.length && rows[0] && rows[0].prefs && typeof rows[0].prefs === 'object'){
+        PREFS_STATE = 'loaded';
+        applyPrefs(rows[0].prefs);
+      } else {
+        /* no copy yet: this account's look becomes what is on the device right now */
+        PREFS_STATE = 'absent';
+        prefsSave();
+      }
+      if(done) done(true);
+    })
+    .catch(() => { PREFS_STATE = 'failed'; if(done) done(false); });
 }
 function setSave(){
   try{ localStorage.setItem(SET_KEY, JSON.stringify(SET)); }catch(e){}
   try{ designSaveScope(); }catch(e){}
+  /* v222: and to the account's own copy on the server, so another browser gets it */
+  try{ prefsSave(); }catch(e){}
 }
 function setSet(k, v){
   SET[k] = v;
@@ -15585,13 +15645,20 @@ function acctSet(v){
      account and must not look like a fresh sign-in. */
   if(arrived){
     try{ activityLog('sign_in'); }catch(e){}
-    /* v220: the look travels with the account, and a new one starts clean */
+    /* v220/v222: the look travels with the account, and a new one starts clean here,
+       then the account's own copy comes back from the server */
     try{ designApplyFor((v.userId || jwtSub(v.token)) || 'guest', false); }catch(e){}
+    try{ prefsLoad((v.userId || jwtSub(v.token)) || ''); }catch(e){}
   }
   /* v220: signing out leaves nothing of that person on the screen, and their look is
      kept under their own account so it is there when they come back */
   if(left){
-    try{ designSaveScope((before && (before.userId || jwtSub(before.token))) || 'guest'); }catch(e){}
+    const gone = (before && (before.userId || jwtSub(before.token))) || 'guest';
+    /* v222: nothing of that account stays on this phone. The account's copy is on the
+       server; the local cache is deleted, not kept. */
+    try{ designForgetScope(gone); }catch(e){}
+    try{ localStorage.removeItem('menhagy.actPing.v1'); }catch(e){}
+    PREFS_STATE = 'unknown';
     try{ designApplyFor('guest', false); }catch(e){}
   }
 }
