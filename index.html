@@ -8651,10 +8651,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.00';
+const APP_VERSION = '4.02';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'be9e13';
+const BUILD_ID = 'dafd77';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -9077,6 +9077,10 @@ function renderBrand(){
   try{ artSync(); }catch(e){}
 }
 /* the tier the server last reported: admin, subscriber or user */
+const TIER_KEY = 'menhagy.tier.v1';
+function rememberTier(t){
+  try{ if(localStorage.getItem(TIER_KEY) !== t) localStorage.setItem(TIER_KEY, t); }catch(e){}
+}
 function tierNow(){
   try{
     /* v135: what the server last said, and nothing else. An admin is not on a plan, so a
@@ -9084,13 +9088,22 @@ function tierNow(){
        has landed yet: that flag used to be the whole gate, and a signed-in admin whose
        check was still in flight saw every locked frame. */
     if(state.roleVerified){
-      if(state.role === 'admin') return 'admin';
-      if(state.role === 'subscriber') return 'subscriber';
+      const t = state.role === 'admin' ? 'admin' : (state.role === 'subscriber' ? 'subscriber' : 'user');
+      rememberTier(t);
+      return t;
     }
     const c = state.capsInfo;
-    if(c && c.unlimited) return 'admin';
-    if(c && c.tier === 'admin') return 'admin';
-    if(c && c.tier) return c.tier;
+    if(c && c.unlimited){ rememberTier('admin'); return 'admin'; }
+    if(c && c.tier === 'admin'){ rememberTier('admin'); return 'admin'; }
+    if(c && c.tier){ rememberTier(c.tier); return c.tier; }
+  }catch(e){}
+  /* v239: nothing has arrived yet, which is the state on every refresh. The last tier the
+     server confirmed is used while the fresh answer is in flight, so a refresh cannot take
+     away a frame he was wearing a second earlier and leave it gone. The real answer still
+     wins the moment it lands, and repaintOnTier puts the app back on it. */
+  try{
+    const last = localStorage.getItem(TIER_KEY);
+    if(last === 'admin' || last === 'subscriber' || last === 'user') return last;
   }catch(e){}
   return 'user';
 }
@@ -9100,6 +9113,11 @@ function tierNow(){
 function repaintOnTier(before){
   try{
     if(tierNow() === before) return;
+    /* v239: the frame the account is wearing depends on the tier too. This used to rebuild the
+       picker only, so after a refresh the frame stayed gone everywhere until something else
+       happened to repaint the app. The whole app is repainted now. */
+    try{ setApply(); }catch(e){}
+    try{ artSync(); }catch(e){}
     const v = document.getElementById('view-settings');
     if(v && v.classList.contains('on') && v.dataset.sec === 'appearance') setOpen('appearance');
   }catch(e){}
@@ -10523,6 +10541,7 @@ const DICT_ADD = {
     'Signed in {when}.': 'مسجّل الدخول {when}.',
     'today': 'النهارده',
     'Could not reach Supabase. Check the project URL and your connection.': 'مش قادر أوصل Supabase. اتأكد من رابط المشروع والاتصال.',
+    'The session has expired. Sign in again to read the accounts.': 'الجلسة انتهت. سجّل الدخول تاني عشان تقرا الحسابات.',
     'Supabase refused the change ({s}).': 'Supabase رفض التغيير ({s}).',
     '{e} is now {t}.': '{e} بقى {t}.',
     'Could not reach Supabase.': 'مش قادر أوصل Supabase.',
@@ -13142,7 +13161,14 @@ function setAdminPanel(){
         try{ rows = JSON.parse(txt); }catch(e){}
         if(!r.ok){
           if(!lean && r.status === 400){ loadAccounts(true); return; }
-          msg.textContent = T('Supabase refused the request ({s}). Check that you ran the tier SQL and that this account is an admin.', { s: r.status }) + (txt ? ' ' + txt.slice(0, 120) : '');
+          /* v238: this printed the server's raw reply, so a stale session showed him a JSON blob
+             with a JWT parse error in it. An expired session gets one plain sentence; any other
+             refusal keeps its short detail. */
+          if(r.status === 401 || r.status === 403){
+            msg.textContent = T('The session has expired. Sign in again to read the accounts.');
+          }else{
+            msg.textContent = T('Supabase refused the request ({s}). Check that you ran the tier SQL and that this account is an admin.', { s: r.status }) + (txt ? ' ' + txt.slice(0, 120) : '');
+          }
           return;
         }
         /* the server is the one that decides this: a non-admin only ever sees their own row back */
@@ -16640,6 +16666,7 @@ function resetAll(){
     try{ localStorage.removeItem(k); }catch(e){}
   }
   try{ localStorage.removeItem(SET_KEY); }catch(e){}
+  try{ localStorage.removeItem(TIER_KEY); }catch(e){}
   SET = Object.assign({}, SET_DEF);
   setApply();
   state.key = ''; state.threads = {}; state.chats = {}; state.profile = {};
