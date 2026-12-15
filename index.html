@@ -7429,7 +7429,7 @@ function sseParts(obj){
   return { parts: parts, cand: cand };
 }
 
-async function callGemini(body, onDelta, metaOut){
+async function callGemini(body, onDelta, metaOut, modelOverride){
   const ctrl = new AbortController();
   state.abortCtrl = ctrl;
   let aborted = false;
@@ -7507,7 +7507,7 @@ async function callGemini(body, onDelta, metaOut){
     res = await withStall(fetch(target, {
       method: 'POST',
       headers: head,
-      body: JSON.stringify(viaServer ? Object.assign({}, body, { model: modelNow(), stream: !!SET.streaming }) : body),
+      body: JSON.stringify(viaServer ? Object.assign({}, body, { model: modelOverride || modelNow(), stream: !!SET.streaming }) : body),
       signal: ctrl.signal
     }), viaServer ? 'no response from the assistant' : 'no response from Google');
   }catch(e){
@@ -7551,6 +7551,22 @@ async function callGemini(body, onDelta, metaOut){
       : (data && data.cap && typeof data.cap === 'object') ? data.cap : null;
     throw { code: 'HTTP', status: res.status, quota: quota.trim(), cap: cap, detail: String(msg).slice(0, 180), raw: String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 300) };
   }
+
+  /* v252: the function can answer 200 with a JSON error instead of a stream, which is what
+     it does when the model itself is overloaded. Read as a stream that body is a silent
+     nothing, so it is named here before the reader ever starts. */
+  try{
+    const ctype = String(res.headers.get('content-type') || '');
+    if(ctype.indexOf('application/json') >= 0){
+      const rawJson = String(await res.text());
+      let data = null; try{ data = JSON.parse(rawJson); }catch(e){ data = null; }
+      if(data && data.error){
+        const busy = /demand|UNAVAILABLE|overload|busy|503/i.test(rawJson);
+        const emsg = (typeof data.error === 'string') ? data.error : (data.error.message || data.error.status || '');
+        throw { code: busy ? 'BUSY' : 'SERVERDOWN', status: res.status, detail: String(emsg).slice(0, 120), raw: rawJson.replace(/\s+/g, ' ').trim().slice(0, 300) };
+      }
+    }
+  }catch(e){ if(e && e.code) throw e; }
 
   if(res.body && res.body.getReader){
     const reader = res.body.getReader();
@@ -7858,16 +7874,20 @@ async function ask(text, mode, sid, onDelta, onNote){
   let lastBackup = '';
   let lastErr = null;
   let retry429 = 0, retry503 = 0, retryStall = 0;
+  /* v252: a lite fallback and a hard deadline, so a busy model cannot leave him waiting */
+  let forceModel = '';
+  const askStart = Date.now();
+  const WAIT_CAP = 45000;
   for(let i = 0; i < tries.length; i++){
     const cfg = tries[i];
     if(onDelta){ try{ onDelta('', true); }catch(e){} }
     const fin = {};
     try{
-      const out = await callGemini(Object.assign({}, head, { generationConfig: cfg }), onDelta, fin);
+      const out = await callGemini(Object.assign({}, head, { generationConfig: cfg }), onDelta, fin, forceModel);
       const p = parseAnswer(out);
-      if(chattyTurn && p.prose && p.prose.trim().length > 1) return { text: out, finish: fin.finish || '', backup: fin.backup || '' };
+      if(chattyTurn && p.prose && p.prose.trim().length > 1) return { text: out, finish: fin.finish || '', backup: fin.backup || forceModel || '' };
       if(p.steps.length || p.data.law || p.data.sub || p.data.res || (p.prose && p.prose.length > 40)){
-        return { text: out, finish: fin.finish || '', backup: fin.backup || (MODEL_FORCE || '') };
+        return { text: out, finish: fin.finish || '', backup: fin.backup || forceModel || (MODEL_FORCE || '') };
       }
       lastText = out;
       lastFinish = fin.finish || '';
@@ -7914,11 +7934,27 @@ async function ask(text, mode, sid, onDelta, onNote){
         await waitNote(2500, s => { if(onNote) onNote(s); });
         i--; continue;
       }
+      /* v252: the main model is still refusing. The lite model gets one turn, and the
+         answer says which model wrote it, because a silent switch is not allowed. */
+      const refused = (err.code === 'HTTP' && (err.status === 503 || err.status === 429 && !err.cap)) || err.code === 'BUSY' || err.code === 'SERVERDOWN';
+      if(refused && !forceModel && Date.now() - askStart < WAIT_CAP){
+        forceModel = 'gemini-flash-lite-latest';
+        if(onNote) onNote('busy');
+        await waitNote(1200, s => { if(onNote) onNote(s); });
+        i--; continue;
+      }
+      /* both models refused: one line, in his language, and the question stays in the box */
+      if(refused) throw { code: 'BUSY', status: err.status };
+      /* v252: past the deadline, say it in one line instead of leaving the composer pending */
+      if(Date.now() - askStart >= WAIT_CAP) throw { code: 'TIMEOUT', status: err.status, detail: 'waited ' + Math.round((Date.now() - askStart) / 1000) + 's' };
       if(err.code === 'NET' || err.code === 'HTTP') throw err;
       if(err.code === 'STALL'){
         /* v223: this used to retry in silence, 25 seconds at a time, so a bad connection
            looked like a dead app. It says what is happening and tries once more. */
         if(onNote) onNote('stall');
+        /* never start a wait that would run past the cap: at 25s in, a second 25s wait is
+           already over the 45s line, so the answer that is there is kept and the wait ends */
+        if(Date.now() - askStart + STALL_MS > WAIT_CAP) throw { code: 'TIMEOUT', partial: err.partial, detail: 'waited ' + Math.round((Date.now() - askStart) / 1000) + 's' };
         if(++retryStall > 1) throw err;
         tries[i + 1] = { temperature: 0.3, topP: 0.9, maxOutputTokens: 900, thinkingConfig: { thinkingBudget: 0 } };
         continue;
@@ -8324,7 +8360,7 @@ async function send(forced){
     if(err && err.daily){ markExhausted(); }
     DIAG.last = { code: (err && err.code) || 'ERR', status: err && err.status, detail: (err && (err.detail || err.raw)) || '' };
     const partial = String((err && err.partial) || '').trim();
-    if(partial && err.code === 'STALL'){
+    if(partial && (err.code === 'STALL' || err.code === 'TIMEOUT')){
       const rec = { role: 'model', text: partial, mode, ts: Date.now(), parsed: parseAnswer(partial), partial: true, q: text };
       pushMsg(sid, rec);
       if(state.active === sid){
@@ -8332,6 +8368,9 @@ async function send(forced){
         scrollDown();
       }
     }else{
+      /* v252: nothing came back, so the question goes back into the composer. He should not
+         have to retype what he already wrote. */
+      try{ if(!inputEl.value.trim() && text){ inputEl.value = text; grow(); } }catch(e){}
       const m = { role: 'err', text: errText(err), detail: errDetail(err), ts: Date.now(), warn: !!(err && err.code === 'BUSY') };
       pushMsg(sid, m);
       if(state.active === sid){
@@ -8736,10 +8775,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.18';
+const APP_VERSION = '4.19';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '8df07c';
+const BUILD_ID = '17fb01';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
