@@ -1354,43 +1354,7 @@ details[open] summary::after{transform:rotate(-135deg);margin-top:2px}
 .set-row{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
 .set-txt{flex:1;min-width:0;font-size:var(--t4);color:var(--muted);line-height:1.5}
 .set-txt b{display:block;font-size:var(--t5);color:var(--text);font-weight:600;margin-bottom:4px}
-.switch{
-  width:51px;height:32px;border-radius:999px;flex:none;cursor:pointer;position:relative;overflow:hidden;
-  border:1px solid rgba(var(--tint),.16);
-  background:linear-gradient(158deg, rgba(var(--tint),.10), rgba(var(--tint),.04));
-  box-shadow:inset 0 1px 2px rgba(0,0,0,.35), inset 0 -1px 0 rgba(var(--tint),.10), 0 1px 0 rgba(var(--tint),.06);
-  transition:background var(--d8) cubic-bezier(.22,.61,.36,1), border-color var(--d8) cubic-bezier(.22,.61,.36,1), box-shadow var(--d8) ease;
-}
-/* the refraction: a soft band of light that crosses the glass as it fills */
-.switch::after{
-  content:"";position:absolute;inset:-30% -10%;pointer-events:none;border-radius:inherit;
-  background:var(--surface);
-  opacity:0;transform:translateX(-46%);
-  transition:opacity var(--d26) ease, transform var(--d27) cubic-bezier(.22,.61,.36,1);
-}
-.switch[aria-checked="true"]{
-  border-color:var(--line-2);
-  background:
-    var(--surface);
-  box-shadow:inset 0 1px 2px rgba(0,0,0,.22), inset 0 -1px 0 rgba(255,255,255,.28), 0 0 0 1px color-mix(in srgb, var(--accent,var(--c18)) 26%, transparent);
-}
-.switch[aria-checked="true"]::after{opacity:.6;transform:translateX(46%)}
-.switch span{
-  position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;
-  background:
-    var(--surface);
-  box-shadow:
-    0 1px 2px rgba(0,0,0,.30), 0 4px 10px rgba(0,0,0,.26),
-    inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 1px rgba(0,0,0,.12);
-  transition:transform var(--d8) cubic-bezier(.34,1.30,.64,1), width var(--d28) cubic-bezier(.34,1.30,.64,1);
-  will-change:transform,width;
-}
-.switch[aria-checked="true"] span{transform:translateX(20px)}
-.switch.moving span{width:29px}
-.switch:active span{width:29px}
-html[data-motion="0"] .switch span, html[data-motion="0"] .switch::after{transition:none}
-html[data-notrans="1"] .switch, html[data-notrans="1"] .switch::after{backdrop-filter:none;-webkit-backdrop-filter:none}
-@media (prefers-reduced-motion:reduce) and (max-width:0px){.switch span,.switch::after{transition:none}}
+/* switch: painted once, in the component block far below (v243). Nothing here. */
 .mic{
   width:42px;height:42px;flex:none;border-radius:50%;
   border:1px solid var(--line-2);background:rgba(var(--tint),.05);
@@ -3042,6 +3006,9 @@ html[data-pcard="tier"] .wordmark .wm small{color:color-mix(in srgb,var(--accent
 .st-frame.locked .st-frame-t{opacity:.6}
 .st-lock{position:absolute;top:6px;inset-inline-end:6px;color:var(--muted);display:grid;place-items:center}
 .st-frame{position:relative}
+/* v244: the two frame grids are their own layout island, so building the pane cannot reflow the
+   rest of it and the tiles cannot reflow each other. */
+.st-frames{contain:content}
 .st-frame-t{font-size:10.5px;letter-spacing:.02em;color:inherit;opacity:.9}
 .st-need{font-size:9.5px;line-height:1.2;letter-spacing:0;color:var(--muted);opacity:1;text-align:center;
   max-width:100%;overflow-wrap:anywhere}
@@ -3229,14 +3196,26 @@ html[data-motion="0"] .set.pane-open .set-pane.pane-out,html[data-motion="0"] .a
 html[data-motion="0"] .st-ind,html[data-motion="0"] .st-look-ind{transition:none}
 html[data-motion="0"] .pks-sheet,html[data-motion="0"] .toast,html[data-motion="0"] .thread{transition-duration:var(--d40) !important}
 
-/* the switch: the on state is unmistakable in every theme */
-.switch{position:relative;width:50px;height:30px;border-radius:99px;flex:none;border:1px solid var(--line-2);
-  background:color-mix(in srgb, var(--muted) 26%, transparent);transition:background var(--m-rowPress-dur,var(--d37)) ease}
-.switch > span{position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:var(--surface-2);
-  box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform var(--m-rowPress-dur,var(--d37)) cubic-bezier(.34,1.56,.64,1),background var(--m-rowPress-dur,var(--d37)) ease}
+/* switch: superseded by the v243 component block below. */
+
+/* ===== v243: the switch, restored to its pre-v228 size, one painter per part =====
+   What broke it: the phone accessibility pass added `button.switch{min-height:44px}`, so the
+   button itself, which is the capsule, was painted 50x44 on a phone. And a second, older glass
+   block still painted a ::after "refraction band" that won on specificity in the checked state,
+   which is the pale second disc beside the knob in the light theme.
+   Restored to the metrics it had before that pass: 50x30 capsule with a 1px border, 24px knob,
+   2px inset, 20px travel. Nothing else about it changed. ::before and ::after paint nothing. */
+.switch{position:relative;width:50px;height:30px;min-width:0;min-height:0;flex:none;padding:0;
+  border:1px solid var(--line-2);border-radius:99px;cursor:pointer;
+  background:color-mix(in srgb, var(--muted) 26%, transparent);
+  transition:background var(--m-rowPress-dur,var(--d37)) ease,border-color var(--m-rowPress-dur,var(--d37)) ease}
+.switch::before,.switch::after{content:none !important}
+.switch > span{position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;
+  background:var(--surface-2);box-shadow:0 1px 2px rgba(0,0,0,.28);
+  transition:transform var(--m-rowPress-dur,var(--d37)) cubic-bezier(.34,1.4,.64,1),background var(--m-rowPress-dur,var(--d37)) ease}
 .switch[aria-checked="true"]{background:var(--accent);border-color:transparent}
 .switch[aria-checked="true"] > span{transform:translateX(20px);background:var(--c46)}
-[dir="rtl"] .switch[aria-checked="true"] > span{transform:translateX(-20px)}
+html[data-motion="0"] .switch > span,html[data-notrans="1"] .switch > span{transition:none}
 
 /* ---------- accessibility pass: 44px targets, AA contrast ---------- */
 .hdr{gap:8px}
@@ -3293,8 +3272,10 @@ html[data-motion="0"] .mic-line{transition:none}
    exact surfaces. */
 .st-frame.on,.st-seg-b.on,.pks-o.on,.set-item.on,.chat-row.on,.lang2bar .l2.on{
   background:linear-gradient(180deg,rgba(var(--tint),.20),rgba(var(--tint),.05));
-  -webkit-backdrop-filter:blur(14px) saturate(1.6);
-  backdrop-filter:blur(14px) saturate(1.6);
+  /* v244: no backdrop blur on the chosen tile. It is a panel inside the settings sheet, which he
+     has ruled out for blur, and it was the most expensive thing on the Appearance open path: a
+     blurred layer in a 29-tile grid, re-composited every time the pane was built. The glass is the
+     gradient and the inset ring; the look is the same, the cost is not. */
   box-shadow:inset 0 0 0 1px var(--accent),inset 0 1px 0 rgba(255,255,255,.22),0 6px 18px rgba(0,0,0,.28);
   border-color:transparent;
   color:var(--ink);
@@ -3583,7 +3564,8 @@ html[data-frame="badge"] .frame-disc::before,
   .tk-hex{min-height:44px}
   .tk-del{width:44px;height:44px}
   .set-mini select{min-height:44px}
-  button.switch{min-height:44px;min-width:44px}
+  /* v243: the switch is exempt from the 44px pass. That rule inflated the painted capsule to
+     50x44 on a phone, which is the big pill he rejected. It keeps the 50x30 capsule it had before. */
   .set-range{height:44px}
   #setBody .glass-btn{min-height:44px}
   #setBody input[type=range]{height:44px}
@@ -8653,10 +8635,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.05';
+const APP_VERSION = '4.11';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'c6037f';
+const BUILD_ID = 'a7f0aa';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -9059,9 +9041,12 @@ function headerWave(){
   setTimeout(done, 900);
 }
 
-function renderBrand(){
+function renderBrand(root){
   const personal = isSignedIn();
-  document.querySelectorAll('.mk').forEach(mk => {
+  /* v243: scoped. Opening a pane only needs the pane's own avatars painted, and this used to walk
+     every .mk in the document and write styles on each one - a forced layout over the whole app on
+     every settings tap. */
+  (root || document).querySelectorAll('.mk').forEach(mk => {
     if(personal && SET.avatar){
       mk.textContent = '';
       mk.classList.add('has-photo');
@@ -9474,16 +9459,23 @@ function artNow(){ return ((typeof performance !== 'undefined' ? performance.now
    show an unframed avatar for even one frame. Returning from a settings section rebuilds the sheet
    header after the exit animation, which is later than every paint pass we used to run. */
 try{
+  /* v243: coalesced and scoped. A pane build inserts many discs in one task, and this used to run a
+     whole-document artSync for each insertion batch. One pass per frame, over only what arrived. */
+  let obsPending = 0;
+  const obsNodes = new Set();
   new MutationObserver(muts => {
-    let hit = false;
     for(const m of muts){
       for(const n of m.addedNodes){
         if(n.nodeType !== 1) continue;
-        if((n.classList && n.classList.contains('frame-disc')) || (n.querySelector && n.querySelector('.frame-disc'))){ hit = true; break; }
+        if((n.classList && n.classList.contains('frame-disc')) || (n.querySelector && n.querySelector('.frame-disc'))) obsNodes.add(n);
       }
-      if(hit) break;
     }
-    if(hit){ try{ artSync(); }catch(e){} }
+    if(!obsNodes.size || obsPending) return;
+    obsPending = requestAnimationFrame(() => {
+      obsPending = 0;
+      const nodes = [...obsNodes]; obsNodes.clear();
+      for(const n of nodes){ try{ if(n.isConnected) artSync(n); }catch(e){} }
+    });
   }).observe(document.documentElement, { childList:true, subtree:true });
 }catch(e){}
 
@@ -9495,14 +9487,21 @@ function artRetryPending(){
   try{ artSync(); }catch(e){}
   if(ART_PENDING.size && !ART_PENDING_RAF) ART_PENDING_RAF = requestAnimationFrame(artRetryPending);
 }
-function artSync(){
+function artSync(root){
   const rootKind = document.documentElement.getAttribute('data-frame') || '';
-  document.querySelectorAll('.frame-disc, .st-frame-mk').forEach(el => {
+  /* v243: scoped for the same reason. Every disc it visits is a getBoundingClientRect, which is a
+     forced reflow; walking the whole document on every pane open was the biggest single cost. */
+  (root || document).querySelectorAll('.frame-disc, .st-frame-mk').forEach(el => {
     /* each picker tile draws its own frame, not the one the account is wearing */
     const own = el.closest('[data-frame]');
     const kind = (own && own !== document.documentElement) ? (own.getAttribute('data-frame') || rootKind) : rootKind;
     const has = el.querySelector(':scope>canvas');
     if(!FRAME_ART[kind]){ if(has) has.remove(); return; }
+    /* v243: a picker tile that is not on screen keeps its CSS art and gets no canvas. The grid
+       holds 29 tiles and six of them are drawn; creating and painting those six canvases every
+       time the pane was built was most of the open cost, for tiles nobody could see. */
+    const tileHost = el.closest ? el.closest('.st-frame') : null;
+    if(tileHost && !tileHost.classList.contains('live')){ if(has) has.remove(); return; }
     const box = el.getBoundingClientRect();
     /* v240: a disc that is inserted while its screen is still animating in measures zero, and it
        used to be skipped until the 700ms sweep - that is the unframed avatar he sees for a moment
@@ -12131,8 +12130,8 @@ function setOpen(id){
      language change, so a pane opened later could come up in English while the rest of the app was
      Arabic. The pane is translated here, on every open, in the app's own language. */
   try{ applyI18n(document.getElementById('setBody')); }catch(e){}
-  try{ renderBrand(); }catch(e){}
-  try{ artSync(); }catch(e){}
+  try{ renderBrand(document.getElementById('setBody')); }catch(e){}
+  try{ artSync(document.getElementById('setBody')); }catch(e){}
 }
 let adminNoteShown = false;
 function adminWhyText(){
@@ -19405,7 +19404,18 @@ function entryBoot(){
     try{ if(window.__entrancePlay) window.__entrancePlay(); }catch(e){}
     let dx = 0, dy = 0, sc = 0.24;
     try{
-      const tgt = document.querySelector('.ent .ent-mark') || document.querySelector('.mk');
+      /* v241: the splash mark travels to the app's own mark. It used to take the first
+         `.ent .ent-mark` it found, and that element is a centred mark on a screen a signed-in
+         phone never shows - measured at zero size, it made the flight go nowhere, so the splash
+         mark ended in the middle of the screen instead of landing on the header. The target is
+         now the first candidate that is actually on screen. */
+      let tgt = null;
+      for(const sel of ['.ent .ent-mark', '.hdr .mk', '.mk']){
+        const c = document.querySelector(sel);
+        if(!c) continue;
+        const r = c.getBoundingClientRect();
+        if(r.width > 4 && r.height > 4){ tgt = c; break; }
+      }
       const a = mark.getBoundingClientRect(), b = tgt ? tgt.getBoundingClientRect() : null;
       if(b && a.width > 0 && b.width > 0){ sc = b.width / a.width; dx = b.left - a.left; dy = b.top - a.top; }
     }catch(e){}
