@@ -2665,6 +2665,11 @@ html[data-arch="quiet"] .msg-tools .tool{font-weight:400}
 /* ---- avatar frames: ten silhouettes and treatments, each visibly different ---- */
 .mk{position:relative}
 .mk::before,.mk::after{content:"";position:absolute;pointer-events:none}
+/* v231: the accent underline belongs to the brand mark, not to the avatar. Inside a framed disc
+   it lay across the frame's own art in the same place for every frame, which is what made every
+   frame read the same at a glance. Inside a disc it now has no height and no paint; the frames
+   that draw their own ::after still do, because their rules come after this one. */
+.frame-disc.mk::after{left:0;right:0;bottom:0;height:0;background:none;box-shadow:none}
 
 html[data-frame] .frame-disc.has-photo{background-color:var(--surface-2)}
 html[data-frame="ring"] .frame-disc{
@@ -3015,8 +3020,12 @@ html[data-pcard="tier"] .wordmark .wm small{color:color-mix(in srgb,var(--accent
 .st-mini{min-height:34px;border-radius:11px;border:1px solid var(--line-2);background:rgba(var(--tint),.06);color:var(--ink);font:inherit;font-size:13.5px}
 .st-mini.quiet{color:var(--muted)}
 .st-frames{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:2px 0 4px}
-.st-frame{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 2px 6px;border-radius:14px;
-  border:1px solid var(--line);background:rgba(var(--tint),.04);color:var(--muted);font:inherit}
+.st-frame{display:flex;flex-direction:column;align-items:center;gap:5px;padding:11px 2px 6px;border-radius:14px;
+  border:1px solid var(--line);background:rgba(var(--tint),.04);color:var(--muted);font:inherit;
+  /* v231: orbits and arabesque paint a halo that reaches 10px out from a 34px disc. The tile now
+     clips and carries the 11px of room that halo needs, so no tile can paint on the one beside it
+     and nothing inside a tile can leave it. */
+  overflow:hidden;isolation:isolate}
 .st-frame.on{border-color:var(--accent);background:rgba(var(--tint),.08)}
 .st-frame.locked{opacity:1}
 .st-frame.locked .st-frame-mk{filter:grayscale(.55);opacity:.45}
@@ -3624,6 +3633,10 @@ html[data-theme="light"] .plan-s{border-color:var(--line-2);box-shadow:inset 0 0
   display:grid;place-items:center;position:relative
 }
 .acct-av.frame-disc{width:46px;height:46px}
+/* v231: the settings header avatar is the profile he sees across the app and was designed at
+   62px, but the account-pane rule above caught it and shrank it to 46, so the header and the
+   pane showed the same size. The header keeps its own size now. */
+.acct-av.sh-av.frame-disc{width:62px;height:62px}
 .st-frame-mk.frame-disc{width:34px;height:34px}
 .st-av-mk.frame-disc{width:52px;height:52px}
 .tab[aria-selected="true"]::before{background:var(--subj,var(--accent))}
@@ -3663,9 +3676,10 @@ html[data-frame="molten"] .frame-disc,html[data-frame="smoke"] .frame-disc{posit
 /* v228c: every drawn frame positions its canvas the same way. This rule used to name only
    sakura and void, so a new drawn frame left its canvas in the flow and it painted at the
    canvas's own pixel size, floating over the pane instead of sitting on the disc. */
-html[data-frame] .frame-disc>canvas{
+html[data-frame] .frame-disc>canvas,html[data-frame] .st-frame-mk>canvas{
   position:absolute;inset:-18%;width:136%;height:136%;pointer-events:none;border-radius:50%;z-index:0}
 html[data-frame] .frame-disc>span,html[data-frame] .frame-disc>img{position:relative;z-index:1}
+html[data-frame] .st-frame-mk>canvas{position:absolute;inset:-18%;width:136%;height:136%;border-radius:50%;pointer-events:none;z-index:0}
 html[data-frame] .frame-disc>.frame-mk-t{position:relative;z-index:2}
 html[data-frame="sakura"] .frame-disc{background:linear-gradient(180deg,rgba(var(--tint),.16),rgba(var(--tint),.06))}
 /* the canvas is the art now: the old gradient stand-ins for these two are gone, not hidden */
@@ -8614,10 +8628,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '3.86';
+const APP_VERSION = '3.90';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '0d600c';
+const BUILD_ID = '08317f';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -8847,6 +8861,12 @@ function setSet(k, v){
      light/dark choice behind his back */
   if(k === 'theme') SET.themePinned = true;
   /* picking a language is a choice, and a choice is honoured on every later load */
+  if(k === 'frame'){
+    /* v229: a canvas left over from the previous frame is cleared the moment the frame
+       changes, so a drawn frame can never sit on top of the one just chosen */
+    try{ document.querySelectorAll('.frame-disc>canvas').forEach(c => { if(c.__kind !== v) c.remove(); }); }catch(e){}
+    try{ artSync(); }catch(e){}
+  }
   if(k === 'lang'){
     SET.langChosen = true; SET.langPicked2 = true;
     /* the language is a site-wide choice: every tab answers in it, so no tab is left
@@ -9400,7 +9420,7 @@ let ART_RAF = 0, ART_LAST = 0;
 
 function artSync(){
   const rootKind = document.documentElement.getAttribute('data-frame') || '';
-  document.querySelectorAll('.frame-disc').forEach(el => {
+  document.querySelectorAll('.frame-disc, .st-frame-mk').forEach(el => {
     /* each picker tile draws its own frame, not the one the account is wearing */
     const own = el.closest('[data-frame]');
     const kind = (own && own !== document.documentElement) ? (own.getAttribute('data-frame') || rootKind) : rootKind;
@@ -9523,23 +9543,38 @@ function drawSakura(c, t){
   /* the thin tail where the big sweep runs out at the upper right */
   inkRibbon(g,R, 5.34, 0.40, R*1.06, R*0.048, 0.66, -1);
 
-  /* petals: big, coral, semi-transparent, overlapping each other and the face */
+  /* petals: they fall. Each one enters above the top of the disc, drifts down past the
+     bottom edge and is immediately replaced at the top, so there is never a moment with
+     none falling. Every petal has its own speed, size, start column and sway, and its
+     phase is staggered, so the fall never reads as a loop that restarts. */
   const PINK=['#ff6f86','#f2546f','#ff8598','#e8475f','#ff97a6'];
-  const P=[[-0.62,-0.72,0.150],[-0.15,-0.86,0.125],[0.28,-0.70,0.170],[0.62,-0.40,0.115],
-           [-0.78,-0.28,0.135],[-0.42,-0.14,0.100],[0.06,-0.34,0.140],[0.48,-0.02,0.095],
-           [-0.30,0.20,0.115],[-0.86,0.10,0.105],[0.22,0.34,0.090],[0.70,-0.66,0.080]];
-  P.forEach(([px,py,sz],i)=>{
-    const wob=Math.sin(t*0.5+i*1.7)*R*0.025, wob2=Math.cos(t*0.42+i*1.1)*R*0.022;
-    const x=px*R+wob, y=py*R+wob2, r=sz*R;
-    g.save(); g.translate(x,y); g.rotate(i*1.31+Math.sin(t*0.3+i)*0.18);
+  const NPET=16;
+  for(let i=0;i<NPET;i++){
+    const seed=i*0.6180339887;
+    const speed=0.10+0.075*((seed*7)%1);          /* turns per second: 0.10 to 0.175 */
+    const phase=((t*speed + seed*3.7) % 1);        /* 0 at the top, 1 past the bottom */
+    const col=(seed*11)%1;
+    const size=R*(0.075+0.075*((seed*5)%1));       /* 0.075R to 0.15R */
+    const swayAmp=R*(0.06+0.10*((seed*13)%1));
+    const swayFreq=0.7+0.9*((seed*17)%1);
+    const x0=(col*2-1)*R*0.86;
+    const x=x0+Math.sin(t*swayFreq+seed*9)*swayAmp;
+    const y=-R*1.12+phase*R*2.30;                  /* enters above, leaves below */
+    if(y>R*1.25) continue;
+    const r=size;
+    g.save(); g.translate(x,y);
+    g.rotate(seed*6.28+Math.sin(t*swayFreq*0.8+seed*5)*0.55);
     const pg=g.createRadialGradient(0,0,r*0.1,0,0,r);
-    const col=PINK[i%PINK.length];
-    pg.addColorStop(0,col); pg.addColorStop(.78,col); pg.addColorStop(1,'rgba(255,255,255,0)');
-    g.globalAlpha=0.60+((i*3)%4)*0.08;
+    const c2=PINK[Math.floor(col*PINK.length)%PINK.length];
+    pg.addColorStop(0,c2); pg.addColorStop(.78,c2); pg.addColorStop(1,'rgba(255,255,255,0)');
+    /* they fade in at the top edge and out at the bottom, so no petal pops */
+    const fade=Math.min(1, Math.min(phase/0.10, (1-phase)/0.12));
+    g.globalAlpha=(0.55+0.35*((seed*19)%1))*Math.max(0,fade);
     g.fillStyle=pg;
     g.beginPath(); g.ellipse(0,0,r,r*0.66,0,0,6.2832); g.fill();
     g.restore();
-  });
+  }
+  g.globalAlpha=1;
   g.restore();
 }
 
@@ -15004,7 +15039,7 @@ function studioBlock(){
     cell.type = 'button';
     cell.setAttribute('data-frame', v);
     cell.setAttribute('aria-label', T(lab) + (locked ? ', ' + T('locked') : ''));
-    const disc = mk('span', 'st-frame-mk frame-disc');
+    const disc = mk('span', 'st-frame-mk');
     disc.textContent = (SET.initial || 'M').slice(0,1).toUpperCase();
     if(typeof isSignedIn === 'function' && isSignedIn() && SET.avatar){ disc.textContent = ''; disc.style.backgroundImage = 'url("' + SET.avatar + '")'; disc.style.backgroundSize = 'cover'; disc.style.backgroundPosition = 'center'; }
     cell.appendChild(disc);
