@@ -3211,24 +3211,64 @@ html[data-motion="0"] .pks-sheet,html[data-motion="0"] .toast,html[data-motion="
 
 /* switch: superseded by the v243 component block below. */
 
-/* ===== v243: the switch, restored to its pre-v228 size, one painter per part =====
-   What broke it: the phone accessibility pass added `button.switch{min-height:44px}`, so the
-   button itself, which is the capsule, was painted 50x44 on a phone. And a second, older glass
-   block still painted a ::after "refraction band" that won on specificity in the checked state,
-   which is the pale second disc beside the knob in the light theme.
-   Restored to the metrics it had before that pass: 50x30 capsule with a 1px border, 24px knob,
-   2px inset, 20px travel. Nothing else about it changed. ::before and ::after paint nothing. */
-.switch{position:relative;width:50px;height:30px;min-width:0;min-height:0;flex:none;padding:0;
-  border:1px solid var(--line-2);border-radius:99px;cursor:pointer;
-  background:color-mix(in srgb, var(--muted) 26%, transparent);
-  transition:background var(--m-rowPress-dur,var(--d37)) ease,border-color var(--m-rowPress-dur,var(--d37)) ease}
-.switch::before,.switch::after{content:none !important}
-.switch > span{position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;
-  background:var(--surface-2);box-shadow:0 1px 2px rgba(0,0,0,.28);
-  transition:transform var(--m-rowPress-dur,var(--d37)) cubic-bezier(.34,1.4,.64,1),background var(--m-rowPress-dur,var(--d37)) ease}
-.switch[aria-checked="true"]{background:var(--accent);border-color:transparent}
-.switch[aria-checked="true"] > span{transform:translateX(20px);background:var(--c46)}
-html[data-motion="0"] .switch > span,html[data-notrans="1"] .switch > span{transition:none}
+/* ===== v251: the switch from v15, back as it was drawn =====
+   He asked for this exact control: the glass capsule, the band of light that crosses it as it
+   fills, and the knob that stretches while it travels. This is v15's design. Three things are
+   changed on purpose, and each one is nameable so he can reject it:
+   1. the band sweeps inside the capsule: the band layer is exactly the capsule's size and only
+      its gradient's position moves, so it can never paint a pale disc beside the knob, which is
+      exactly what broke in the light theme before. Not overflow:hidden, because that would also
+      clip the invisible 44px tap area;
+   2. the travel is 19px and the widest the knob gets is 27px, so even mid-press it cannot reach
+      the capsule's edge: 3 + 19 + 27 = 49, which is the capsule's inner width;
+   3. the 44px tap area lives on ::before, invisible, so the drawn capsule keeps its 51x32 size.
+   The band rides on ::after so the two never fight over one pseudo element. */
+.switch{
+  position:relative;width:51px;height:32px;min-width:0;min-height:0;flex:none;padding:0;
+  border-radius:999px;cursor:pointer;-webkit-appearance:none;appearance:none;
+  touch-action:manipulation;
+  border:1px solid rgba(var(--tint),.16);
+  background:linear-gradient(158deg, rgba(var(--tint),.10), rgba(var(--tint),.04));
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.35), inset 0 -1px 0 rgba(var(--tint),.10), 0 1px 0 rgba(var(--tint),.06);
+  -webkit-backdrop-filter:blur(12px) saturate(1.5);
+  backdrop-filter:blur(12px) saturate(1.5);
+  transition:background 340ms cubic-bezier(.22,.61,.36,1), border-color 340ms cubic-bezier(.22,.61,.36,1), box-shadow 340ms ease;
+}
+.switch:focus-visible{outline:2px solid color-mix(in srgb, var(--accent,var(--c18)) 70%, transparent);outline-offset:3px}
+/* the invisible 44px target: the capsule is 32 tall, so this reaches 6px past it top and bottom */
+.switch::before{
+  content:"";position:absolute;left:0;right:0;pointer-events:auto;
+  top:min(0px,calc((44px - 100%) / -2));
+  bottom:min(0px,calc((44px - 100%) / -2));
+}
+/* the refraction: a band of light that crosses the glass as it fills */
+.switch::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background-image:linear-gradient(112deg, transparent 30%, rgba(255,255,255,.85) 50%, transparent 70%);
+  background-repeat:no-repeat;background-size:200% 100%;background-position:85% 0;
+  opacity:0;
+  transition:opacity 340ms ease, background-position 340ms cubic-bezier(.22,.61,.36,1);
+}
+.switch[aria-checked="true"]{
+  border-color:var(--line-2);
+  background:var(--surface);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.22), inset 0 -1px 0 rgba(255,255,255,.28), 0 0 0 1px color-mix(in srgb, var(--accent,var(--c18)) 26%, transparent);
+}
+.switch[aria-checked="true"]::after{opacity:.6;background-position:15% 0}
+.switch > span{
+  position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;
+  background:radial-gradient(circle at 50% 30%, #ffffff, #f1f3f7 72%);
+  box-shadow:0 1px 2px rgba(0,0,0,.30), 0 4px 10px rgba(0,0,0,.26),
+    inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 1px rgba(0,0,0,.12);
+  transition:transform 340ms cubic-bezier(.34,1.30,.64,1), width 300ms cubic-bezier(.34,1.30,.64,1);
+  will-change:transform,width;
+}
+.switch[aria-checked="true"] > span{transform:translateX(19px)}
+/* the stretch: 25 -> 27 while pressed, still inside the capsule at either end */
+.switch:active > span{width:27px}
+html[data-motion="0"] .switch,html[data-motion="0"] .switch > span,html[data-motion="0"] .switch::after{transition:none}
+html[data-motion="0"] .switch::after{display:none}
+@media (prefers-reduced-motion:reduce){.switch > span,.switch::after{transition:none}.switch::after{display:none}}
 
 /* ===== v246: the buttons look their old size, the target is still 44px =====
    The 44px pass fixed a real problem, small tap targets, by making the controls themselves
@@ -8696,10 +8736,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.17';
+const APP_VERSION = '4.18';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'ed2fdf';
+const BUILD_ID = '8df07c';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -12138,6 +12178,19 @@ function setVoiceMap(c){
    like dead buttons even when they had really wiped the data. */
 let SET_SEC = 'data';
 function refreshPane(){ if(SET_SEC){ try{ setOpen(SET_SEC); }catch(e){} } }
+/* v251: tapping the row's name toggles it too, so the pill is not the only target */
+(function(){
+  const box = document.getElementById('setBody');
+  if(!box) return;
+  box.addEventListener('click', (e)=>{
+    const row = e.target.closest('.st-row, .set-row2');
+    if(!row) return;
+    if(e.target.closest('.switch, input, select, textarea, a, button')) return;
+    const sws = row.querySelectorAll('.switch');
+    if(sws.length !== 1) return;
+    sws[0].click();
+  });
+})();
 function setOpen(id){
   const sec = SECTIONS.find(s => s.id === id) || SECTIONS[0];
   SET_SEC = sec.id;
