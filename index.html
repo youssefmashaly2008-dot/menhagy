@@ -3217,11 +3217,33 @@ html[data-motion="0"] .pks-sheet,html[data-motion="0"] .toast,html[data-motion="
 .switch[aria-checked="true"] > span{transform:translateX(20px);background:var(--c46)}
 html[data-motion="0"] .switch > span,html[data-notrans="1"] .switch > span{transition:none}
 
+/* ===== v246: the buttons look their old size, the target is still 44px =====
+   The 44px pass fixed a real problem, small tap targets, by making the controls themselves
+   bigger: tabs 40 -> 44, the mode chip 34 -> 44, the small text buttons 36 -> 44, the starter
+   rows 43 -> 47, the studio chips and segments +4 to +16. He sees that as oversized buttons and
+   he is right, it is not what he designed.
+   The sizes are back to what they were before the pass. The target is not given up: each of these
+   controls carries an invisible ::after that reaches out to 44px on whichever axis it is short,
+   and no further, so the tap area never shrinks and never overlaps its neighbour.
+   Form fields (the colour inputs, the sliders, the selects) keep their 44px boxes: a pseudo
+   element cannot extend a replaced element, and shrinking them would make them hard to hit. */
+.tab,.mode-chip,.txt-btn,.icon-btn,.starter,.glass-btn,.st-mini,.look-b,.st-seg-b,.pal-clear,.tk-del{position:relative}
+/* The four header buttons sit edge to edge, so their hit areas grow up and down only: 40x44 each.
+   Widening them to 44 as well would make the neighbouring targets overlap by 4px and steal each
+   other's taps, which is a worse bug than a 40px wide target. Every other control reaches 44 on
+   both axes. */
+.hdr .icon-btn::after,.hdr .txt-btn::after{left:0;right:0}
+.tab::after,.mode-chip::after,.txt-btn::after,.icon-btn::after,.starter::after,
+.glass-btn::after,.st-mini::after,.look-b::after,.st-seg-b::after,.pal-clear::after,.tk-del::after{
+  content:"";position:absolute;pointer-events:auto;
+  top:min(0px,calc((44px - 100%) / -2));
+  bottom:min(0px,calc((44px - 100%) / -2));
+  left:min(0px,calc((44px - 100%) / -2));
+  right:min(0px,calc((44px - 100%) / -2));
+}
+
 /* ---------- accessibility pass: 44px targets, AA contrast ---------- */
 .hdr{gap:8px}
-.icon-btn{width:44px;height:44px}
-.txt-btn{height:44px;min-width:44px;padding:0 10px}
-.starter{min-height:44px;padding:12px 2px}
 .wm{min-width:0}
 .wm b{display:block;white-space:nowrap}
 html[data-theme="light"]{--muted:var(--c16);--faint:var(--c19)}
@@ -3233,18 +3255,16 @@ html[data-theme="light"] .eyebrow{color:var(--c16)}
 html[data-theme="light"] .micro{color:var(--c16)}
 html[data-theme="light"] .grade-note{color:var(--c16)}
 html[data-theme="light"] .wm small{color:var(--c16)}
-#btnSci{width:44px;height:44px}
 .hdr{padding-left:14px;padding-right:14px;gap:6px}
 .wm b{font-size:14px;white-space:nowrap}
 .txt-btn{font-size:12px;padding:0 7px}
 .hdr .wave{width:100%;max-width:100%}
-.tab{height:44px;color:var(--muted)}
+.tab{color:var(--muted)}
 .tab[aria-selected="true"]{color:var(--ink)}
 html[data-theme="light"] .tab{color:var(--c16)}
 html[data-theme="light"] .tab[aria-selected="true"]{color:var(--ink)}
-.mode-chip{height:44px}
 .st-wall-actions{display:flex;gap:var(--s2);margin:var(--s2) 0 var(--s3)}
-.st-wall-actions .st-none{flex:1;min-height:44px}
+.st-wall-actions .st-none{flex:1}
 /* the accent wash steps aside for a tab that brings its own colour */
 html.tab-wall .deco{opacity:0 !important}
 /* the voice line: sits above the composer, never inside it, so the composer glass is
@@ -3272,10 +3292,13 @@ html[data-motion="0"] .mic-line{transition:none}
    exact surfaces. */
 .st-frame.on,.st-seg-b.on,.pks-o.on,.set-item.on,.chat-row.on,.lang2bar .l2.on{
   background:linear-gradient(180deg,rgba(var(--tint),.20),rgba(var(--tint),.05));
-  /* v244: no backdrop blur on the chosen tile. It is a panel inside the settings sheet, which he
-     has ruled out for blur, and it was the most expensive thing on the Appearance open path: a
-     blurred layer in a 29-tile grid, re-composited every time the pane was built. The glass is the
-     gradient and the inset ring; the look is the same, the cost is not. */
+  /* v245: the blur is back. v244 had dropped it from this whole group for the Appearance open
+     path, and that is exactly what he saw: the chosen frame, the chosen segment, the chosen row in
+     a sheet and the chosen settings row all went flat. Only the chosen element ever carries it, so
+     it is one blurred layer at a time, and the grid it sits in is contained, which bounds the
+     re-composite. Measured cost of putting it back: see the numbers in the report. */
+  -webkit-backdrop-filter:blur(14px) saturate(1.6);
+  backdrop-filter:blur(14px) saturate(1.6);
   box-shadow:inset 0 0 0 1px var(--accent),inset 0 1px 0 rgba(255,255,255,.22),0 6px 18px rgba(0,0,0,.28);
   border-color:transparent;
   color:var(--ink);
@@ -3562,15 +3585,11 @@ html[data-frame="badge"] .frame-disc::before,
   .tk-chip{width:44px;height:44px}
   .tk-hue{height:44px}
   .tk-hex{min-height:44px}
-  .tk-del{width:44px;height:44px}
   .set-mini select{min-height:44px}
   /* v243: the switch is exempt from the 44px pass. That rule inflated the painted capsule to
      50x44 on a phone, which is the big pill he rejected. It keeps the 50x30 capsule it had before. */
   .set-range{height:44px}
-  #setBody .glass-btn{min-height:44px}
   #setBody input[type=range]{height:44px}
-  .st-seg-b{min-height:44px}
-  .look-b{min-height:44px}
   .look-name{min-height:44px}
   /* the switch keeps its 26px track and gets a 44px hit box around it */
   .tk-toggle .sw{width:44px;height:44px;background:transparent;border:0}
@@ -3638,7 +3657,6 @@ html[data-theme="light"] .plan-s{border-color:var(--line-2);box-shadow:inset 0 0
 .pal-clear{flex:none;font:inherit;font-size:11.5px;padding:6px 10px;border-radius:999px;
   border:1px solid var(--line-2);background:transparent;color:var(--muted)}
 .pal-clear[hidden]{display:none}
-@media (max-width: 480px){ .pal-clear{min-height:44px;padding-inline:14px} }
 
 /* ===== v228: the admin frame set, drawn here =====
    Every one of these is CSS on the one frame-disc component: the picker tile and the profile
@@ -8635,10 +8653,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.11';
+const APP_VERSION = '4.13';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'a7f0aa';
+const BUILD_ID = 'e26950';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
