@@ -1860,6 +1860,45 @@ html.locked .view-body{padding-top:8px}
    by the column, which was clipping the date field out of the account screen */
 .set-body > *{flex:0 0 auto}
 .set-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden}
+/* account activity (admin): one row per account, four stamped facts. On a phone the
+   row stacks; from 720px it becomes a real aligned table. No blur, no shadow. */
+.act-head{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.act-head h3{margin:0;font-size:var(--t5);font-weight:600;color:var(--ink);flex:1}
+.act-bar{display:flex;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+.act-bar input,.act-bar select{flex:1 1 140px;min-width:0;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0 10px;font:inherit;font-size:var(--t4)}
+.act-note{margin:0 0 10px;font-size:var(--t3);color:var(--faint);line-height:1.55}
+.act-note.bad{color:var(--danger)}
+.act-box{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.act-th,.act-row{display:grid;grid-template-columns:1fr;gap:2px;padding:10px 12px}
+.act-th{display:none}
+.act-row + .act-row{border-top:1px solid var(--line)}
+.act-mail{font-size:var(--t4);color:var(--ink);font-weight:500;overflow-wrap:anywhere;direction:ltr;text-align:start}
+.act-cells{display:grid;grid-template-columns:1fr;gap:3px;margin-top:6px}
+.act-cell{display:flex;justify-content:space-between;gap:10px;min-width:0;font-size:var(--t3);color:var(--faint)}
+.act-k{white-space:nowrap}
+.act-v{color:var(--ink);white-space:nowrap}
+.act-v.missing{color:var(--faint);font-style:italic}
+@media (min-width:720px){
+  .act-th{display:grid;grid-template-columns:minmax(160px,1.4fr) repeat(4,minmax(120px,1fr));gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:var(--t3);color:var(--faint)}
+  .act-row{grid-template-columns:minmax(160px,1.4fr) repeat(4,minmax(120px,1fr));gap:10px;align-items:center;padding:9px 12px}
+  .act-cells{display:contents;margin:0}
+  .act-cell{display:block;font-size:var(--t4)}
+  .act-v{white-space:normal}
+  .act-k{display:none}
+  .act-ev{grid-template-columns:minmax(150px,auto) 1fr auto;align-items:center;padding:9px 12px}
+  .act-ev .t{grid-column:1}
+  .act-ev .m{grid-column:2}
+  .act-ev .k{grid-column:3;text-align:end}
+  .act-bar select{flex:0 0 240px}
+}
+.act-evs{margin:0;padding:0;list-style:none}
+.act-ev{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 12px;border-top:1px solid var(--line);font-size:var(--t3)}
+.act-ev:first-child{border-top:0}
+.act-ev .t{color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.act-ev .m{color:var(--faint);overflow-wrap:anywhere;direction:ltr;text-align:start}
+.act-ev .k{grid-column:2;text-align:end;color:var(--muted)}
+.act-ev .m{grid-column:1 / -1}
+.act-sql{width:100%;min-height:120px;max-height:260px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;padding:10px;direction:ltr;text-align:left;resize:vertical}
 .set-card > .set-row2,.set-card > .set-info{padding:13px 16px;border-bottom:1px solid var(--line);margin:0}
 .set-card > .set-row2:last-child,.set-card > .set-info:last-child{border-bottom:0}
 .set-body > .set-info,.set-body > .adm,.set-body > .pal,.set-body > .set-plans,
@@ -6783,6 +6822,10 @@ function grow(){
   const c = document.getElementById('composer');
   /* an attached photo is content: the send button must appear for it on its own */
   if(c) c.classList.toggle('has-text', !!inputEl.value.trim() || !!pending);
+  /* v218: a blank box left the send button live and the tap did nothing at all, so it
+     looked broken. The button is off until there is something to send, and comes back
+     the moment he types. */
+  if(sendBtn) sendBtn.disabled = !!state.busy || !(inputEl.value.trim() || pending);
 }
 
 function resetAt(){
@@ -6946,7 +6989,8 @@ if(_esw) _esw.addEventListener('click', switchModelNow);
 
 function setBusy(b){
   state.busy = b;
-  sendBtn.disabled = b;
+  /* v218: busy off must not re-arm the button on an empty box */
+  sendBtn.disabled = b || !(inputEl.value.trim() || pending);
   document.body.classList.toggle('busy', !!b);
 }
 
@@ -7652,6 +7696,7 @@ async function send(forced){
   }
   const sid = state.active;
   state.inflight = sid;
+  try{ activityLog('active'); }catch(e){}
   let mode = forced || state.mode;
   const said = text || attachPrompt(pending);
   const msg = { role: 'user', text: said, mode, ts: Date.now() };
@@ -8260,10 +8305,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '3.57';
+const APP_VERSION = '3.64';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '23ad61';
+const BUILD_ID = '46c453';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -8378,7 +8423,52 @@ function setLoad(){
   try{ applyThemeKit(true); }catch(e){}
   return s;
 }
-function setSave(){ try{ localStorage.setItem(SET_KEY, JSON.stringify(SET)); }catch(e){} }
+/* ================= whose look is it (v220) =================
+   The theme, the avatar frame, the name on the mark and the rest of the look belong to
+   the person who chose them, not to the phone. Each account keeps its own copy, a guest
+   keeps a guest copy, and signing out puts the screen back to what a brand-new visitor
+   sees. Before this, one account's colours and frame stayed on the signed-out screen
+   and the next account inherited them. */
+const DESIGN_KEYS = ['name','initial','call','avatar','frame','frameColor','frameColours','pcard','arch','looks','look','theme','themeKit','accent','deco','bgtreat','radius','glass','motion','bubble','density','chatFont','wall','wallScope','palette','depth','themeAuto','themePinned'];
+function designScopeUid(){
+  const a = acctGet();
+  return (a && (a.userId || jwtSub(a.token))) || 'guest';
+}
+function designKeyFor(scope){ return 'menhagy.design.' + String(scope || 'guest'); }
+function designDefaults(){
+  const o = {};
+  DESIGN_KEYS.forEach(k => { try{ o[k] = JSON.parse(JSON.stringify(SET_DEF[k] === undefined ? null : SET_DEF[k])); }catch(e){ o[k] = SET_DEF[k]; } });
+  return o;
+}
+function designSnapshot(){
+  const o = {};
+  DESIGN_KEYS.forEach(k => { try{ o[k] = JSON.parse(JSON.stringify(SET[k] === undefined ? null : SET[k])); }catch(e){ o[k] = SET[k]; } });
+  return o;
+}
+function designSaveScope(scope){
+  try{ localStorage.setItem(designKeyFor(scope || designScopeUid()), JSON.stringify(designSnapshot())); }catch(e){}
+}
+/* adopt=true keeps whatever is on the device when this scope has nothing stored yet, so
+   the first load after this build does not wipe the look he already has. */
+function designApplyFor(scope, adopt){
+  let saved = null;
+  try{ saved = JSON.parse(localStorage.getItem(designKeyFor(scope)) || 'null'); }catch(e){ saved = null; }
+  if(!saved && adopt){ designSaveScope(scope); return; }
+  const base = designDefaults();
+  DESIGN_KEYS.forEach(k => {
+    const has = saved && Object.prototype.hasOwnProperty.call(saved, k) && saved[k] !== undefined;
+    SET[k] = has ? saved[k] : base[k];
+  });
+  setSave(); setApply();
+  try{ renderBrand(); }catch(e){}
+}
+function designBoot(){
+  designApplyFor(designScopeUid(), true);
+}
+function setSave(){
+  try{ localStorage.setItem(SET_KEY, JSON.stringify(SET)); }catch(e){}
+  try{ designSaveScope(); }catch(e){}
+}
 function setSet(k, v){
   SET[k] = v;
   /* a theme he picked is his: a skin may change shape and character, never flip the
@@ -9216,6 +9306,35 @@ const DICT = {"ar":{"Thanaweya Amma\u00a0· five subjects\u00a0· worked solutio
    the table above, so the audited block stays exactly as it was. */
 const DICT_ADD = {
   ar: {
+    'Account activity': 'نشاط الحسابات',
+    'Refresh': 'حدّث',
+    'Search by email': 'دوّر بالإيميل',
+    'All accounts': 'كل الحسابات',
+    'Account': 'الحساب',
+    'Created': 'اتعمل',
+    'Last in': 'آخر دخول',
+    'Last out': 'آخر خروج',
+    'Last active': 'آخر نشاط',
+    'not recorded': 'مش مسجّل',
+    'Events': 'الأحداث',
+    'Sign-in': 'دخول',
+    'Sign-out': 'خروج',
+    'Active': 'نشاط',
+    'No accounts yet.': 'لسه مفيش حسابات.',
+    'Nothing matches that search.': 'مفيش حاجة مطابقة للبحث ده.',
+    'Loading…': 'بيحمّل…',
+    'No project is connected on this phone, so there is nothing to read.': 'مفيش مشروع متوصل على التليفون ده، فمفيش حاجة تتقري.',
+    'Only an admin can read this. The server refused the request.': 'الأدمن بس اللي يشوف ده. السيرفر رفض الطلب.',
+    'Could not reach the server.': 'مش قادر أوصل للسيرفر.',
+    'The activity log is not set up on the database yet. Run this once in Supabase, then tap Refresh.': 'سجل النشاط لسه مش متعمل على الداتابيز. شغّل الـ SQL مرة واحدة على Supabase، وبعدين اضغط تحدّث.',
+    'Copy the SQL': 'انسخ الـ SQL',
+    'Copied.': 'اتنسخ.',
+    'Press and hold to copy.': 'اضغط مطوّل عشان تنسخ.',
+    'no email on the account': 'مفيش إيميل على الحساب',
+    'No events recorded yet. They start with the first sign-in after the setup SQL runs.': 'لسه مفيش أحداث مسجّلة. بتبدأ من أول دخول بعد ما الـ SQL يشتغل.',
+    'Who signed in, when they came in and when they left, read from the server. Sign-out and activity are recorded from now on, so nothing from before the setup can be shown.': 'مين دخل، وإمتى جه، وإمتى خرج، والبيانات جاية من السيرفر. الخروج والنشاط بيتسجّلوا من دلوقتي، فمفيش حاجة من قبل الإعداد هتظهر.',
+    'Last active means the last thing the site recorded for that account: a sign-in, or a question sent after the setup.': 'آخر نشاط معناها آخر حاجة الموقع سجّلها للحساب: دخول، أو سؤال اتبعت بعد الإعداد.',
+    'That link is old or not valid any more, so it could not sign you in. Send yourself a new one below and it will work.': 'اللينك ده قديم أو مش صالح خلاص، فمش هيعرف يدخّلك. ابعت لنفسك لينك جديد من تحت وهيبقى تمام.',
     'Answer language': 'لغة الإجابة',
     'Follows the language you write in': 'بتمشي على اللغة اللي بتكتب بيها',
     'This bot answers in Arabic': 'البوت ده بيجاوب بالعربي',
@@ -9400,6 +9519,7 @@ const DICT_ADD = {
     'Google sign-in did not finish. Supabase said: {d}': 'تسجيل الدخول بجوجل مخلصش. Supabase قال: {d}',
   },
   fr: {
+    'That link is old or not valid any more, so it could not sign you in. Send yourself a new one below and it will work.': 'Ce lien est ancien ou n\'est plus valable, la connexion n\'a donc pas pu se faire. Envoyez-vous un nouveau lien ci-dessous et cela marchera.',
     'Third secondary is built: answers follow the syllabus of the branch you pick.': 'La troisième année est en place : les réponses suivent le programme de la section choisie.',
     'Nothing was sent: there is no Gemini key on this phone yet. Add it once in Settings, and your message goes through.': "Rien n'a été envoyé : il n'y a pas encore de clé Gemini sur ce téléphone. Ajoute-la une fois dans Réglages, et ton message part.",
     'Open Settings': 'Ouvrir les réglages',
@@ -9407,6 +9527,7 @@ const DICT_ADD = {
     'The site language now has its own item in Settings.': "La langue de l'application a maintenant son propre réglage."
   },
   de: {
+    'That link is old or not valid any more, so it could not sign you in. Send yourself a new one below and it will work.': 'Dieser Link ist alt oder nicht mehr gültig, die Anmeldung ging deshalb nicht. Schick dir unten einen neuen Link, dann klappt es.',
     'Third secondary is built: answers follow the syllabus of the branch you pick.': 'Die dritte Klasse ist fertig: Die Antworten folgen dem Lehrplan des gewählten Zweigs.',
     'Nothing was sent: there is no Gemini key on this phone yet. Add it once in Settings, and your message goes through.': 'Nichts wurde gesendet: Auf diesem Telefon gibt es noch keinen Gemini-Schlüssel. Füge ihn einmal in den Einstellungen hinzu, dann geht deine Nachricht raus.',
     'Open Settings': 'Einstellungen öffnen',
@@ -9414,6 +9535,7 @@ const DICT_ADD = {
     'The site language now has its own item in Settings.': 'Die Sprache der App hat jetzt einen eigenen Eintrag in den Einstellungen.'
   },
   es: {
+    'That link is old or not valid any more, so it could not sign you in. Send yourself a new one below and it will work.': 'Ese enlace es antiguo o ya no es válido, por eso no se pudo entrar. Envíate uno nuevo abajo y funcionará.',
     'Third secondary is built: answers follow the syllabus of the branch you pick.': 'Tercero está listo: las respuestas siguen el temario de la rama que elijas.',
     'Nothing was sent: there is no Gemini key on this phone yet. Add it once in Settings, and your message goes through.': 'No se envió nada: todavía no hay una clave de Gemini en este teléfono. Añádela una vez en Ajustes y tu mensaje sale.',
     'Open Settings': 'Abrir Ajustes',
@@ -9421,6 +9543,7 @@ const DICT_ADD = {
     'The site language now has its own item in Settings.': 'El idioma de la app tiene ahora su propio apartado en Ajustes.'
   },
   it: {
+    'That link is old or not valid any more, so it could not sign you in. Send yourself a new one below and it will work.': 'Quel link è vecchio o non è più valido, quindi l\'accesso non è riuscito. Mandati un nuovo link qui sotto e funzionerà.',
     'Third secondary is built: answers follow the syllabus of the branch you pick.': 'Il terzo anno è pronto: le risposte seguono il programma dell’indirizzo scelto.',
     'Nothing was sent: there is no Gemini key on this phone yet. Add it once in Settings, and your message goes through.': "Non è stato inviato niente: su questo telefono non c'è ancora una chiave Gemini. Aggiungila una volta in Impostazioni e il messaggio parte.",
     'Open Settings': 'Apri Impostazioni',
@@ -10679,6 +10802,9 @@ const SECTIONS = [
   { id:'plans', group:'Account', label:'Plans', icon:'card', controls:[
     { t:'plans' }
   ]},
+  { id:'activity', group:'Admin', label:'Account activity', icon:'clock', verifiedAdmin:true, controls:[
+    { t:'activity' }
+  ]},
   { id:'adminpanel', group:'Admin', label:'Admin panel', icon:'user', verifiedAdmin:true, controls:[
     { t:'adminpanel' },
     { t:'paycfg' },
@@ -10987,7 +11113,7 @@ function setNav(filter){
     { ids:['appearance', 'language', 'study', 'voice'] },
     { ids:['notify', 'data'] },
     { head:'Comfort and access', ids:['access', 'advanced'] },
-    { head:'Admin', ids:['adminpanel', 'studio', 'connection', 'selftest'], admin:true },
+    { head:'Admin', ids:['activity', 'adminpanel', 'studio', 'connection', 'selftest'], admin:true },
     { head:'', ids:['about'], last:true, label:'Help' }
   ];
   LAYOUT.forEach(grp => {
@@ -14055,6 +14181,310 @@ function applyMotionVars(){
     r.style.setProperty('--m-' + k + '-ease', (MOTION[k].ease || 'ease'));
   }
 }
+/* ================= account activity (admin) =================
+   Who is on the site, when they came in, when they left, when they were last seen.
+   Two sources, and the difference matters: created and last sign-in come from the auth
+   table, which has always existed; sign-out and activity come from our own event log,
+   which starts empty and cannot be back-filled. A value that was never recorded says
+   "not recorded" instead of showing a date that is not true. */
+const ACT_SQL = [
+"-- Menhagy: account activity. Run once in Supabase -> SQL editor, then reload the site.",
+"",
+"create table if not exists public.account_events (",
+"  id bigint generated always as identity primary key,",
+"  user_id uuid not null references auth.users(id) on delete cascade,",
+"  email text,",
+"  kind text not null check (kind in ('sign_in','sign_out','active')),",
+"  at timestamptz not null default now(),",
+"  client text",
+");",
+"",
+"create index if not exists account_events_at_idx on public.account_events (at desc);",
+"create index if not exists account_events_user_idx on public.account_events (user_id, at desc);",
+"",
+"alter table public.account_events enable row level security;",
+"-- no policies on purpose: nobody reads or writes this table directly.",
+"-- the two functions below are the only door, and they check who is asking.",
+"",
+"create or replace function public.mn_is_admin()",
+"returns boolean language sql stable security definer set search_path = public as $fn$",
+"  select exists (select 1 from public.profiles p where p.id = auth.uid() and p.tier = 'admin');",
+"$fn$;",
+"revoke all on function public.mn_is_admin() from public, anon;",
+"grant execute on function public.mn_is_admin() to authenticated;",
+"",
+"create or replace function public.mn_log_event(p_kind text, p_client text default null)",
+"returns void language plpgsql security definer set search_path = public as $fn$",
+"declare v_uid uuid := auth.uid(); v_mail text;",
+"begin",
+"  if v_uid is null then return; end if;",
+"  if p_kind not in ('sign_in','sign_out','active') then",
+"    raise exception 'unknown event kind %', p_kind;",
+"  end if;",
+"  select u.email into v_mail from auth.users u where u.id = v_uid;",
+"  insert into public.account_events (user_id, email, kind, client)",
+"  values (v_uid, v_mail, p_kind, left(coalesce(p_client, ''), 180));",
+"end $fn$;",
+"revoke all on function public.mn_log_event(text,text) from public, anon;",
+"grant execute on function public.mn_log_event(text,text) to authenticated;",
+"",
+"create or replace function public.mn_account_activity(p_limit int default 500)",
+"returns jsonb language plpgsql security definer set search_path = public as $fn$",
+"declare v_out jsonb;",
+"begin",
+"  if not public.mn_is_admin() then",
+"    raise exception 'admin only' using errcode = '42501';",
+"  end if;",
+"  select jsonb_build_object(",
+"    'accounts', coalesce((",
+"      select jsonb_agg(jsonb_build_object(",
+"        'user_id', t.id, 'email', t.mail, 'created_at', t.created_at,",
+"        'last_sign_in', t.last_in, 'last_sign_out', t.last_out, 'last_active', t.last_active",
+"      ) order by t.created_at desc)",
+"      from (",
+"        select u.id, coalesce(u.email,'') as mail, u.created_at,",
+"          greatest(u.last_sign_in_at, (select max(e.at) from public.account_events e where e.user_id = u.id and e.kind = 'sign_in')) as last_in,",
+"          (select max(e.at) from public.account_events e where e.user_id = u.id and e.kind = 'sign_out') as last_out,",
+"          greatest(u.last_sign_in_at, (select max(e.at) from public.account_events e where e.user_id = u.id and e.kind = 'active')) as last_active",
+"        from auth.users u",
+"      ) t",
+"    ), '[]'::jsonb),",
+"    'events', coalesce((",
+"      select jsonb_agg(jsonb_build_object('id', e.id, 'user_id', e.user_id, 'email', coalesce(e.email,''), 'kind', e.kind, 'at', e.at) order by e.at desc)",
+"      from (select * from public.account_events order by at desc limit greatest(1, least(p_limit, 2000))) e",
+"    ), '[]'::jsonb)",
+"  ) into v_out;",
+"  return v_out;",
+"end $fn$;",
+"revoke all on function public.mn_account_activity(int) from public, anon;",
+"grant execute on function public.mn_account_activity(int) to authenticated;"
+].join('\n');
+
+const actState = { loading:false, loaded:false, err:'', accounts:[], events:[], q:'', who:'' };
+
+function actTz(){
+  try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo'; }catch(e){ return 'Africa/Cairo'; }
+}
+function actStamp(iso){
+  if(!iso) return '';
+  const d = new Date(iso);
+  if(isNaN(d.getTime())) return '';
+  try{
+    const loc = String(SET.lang || 'ar') === 'ar' ? 'ar-EG-u-nu-latn' : String(SET.lang || 'en');
+    /* the year only when it is not this year: a full date wraps to three lines on a
+       phone and hides the fact he is looking for */
+    const sameYear = d.getFullYear() === new Date().getFullYear();
+    const opts = { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit', timeZone: actTz() };
+    if(!sameYear) opts.year = 'numeric';
+    return new Intl.DateTimeFormat(loc, opts).format(d);
+  }catch(e){ return d.toISOString().slice(0, 16).replace('T', ' '); }
+}
+function actKindLabel(k){
+  return k === 'sign_in' ? T('Sign-in') : k === 'sign_out' ? T('Sign-out') : T('Active');
+}
+/* one line to the server when something really happened. A failure is silent on
+   purpose: this must never interrupt what he is doing in the app. */
+function activityLog(kind){
+  const a = acctGet();
+  const base = sbBase();
+  if(!a || !a.token || !base || !SET.sbKey) return;
+  if(kind === 'active'){
+    const last = Number(localStorage.getItem('menhagy.actPing.v1') || 0);
+    if(Date.now() - last < 3600000) return;
+    try{ localStorage.setItem('menhagy.actPing.v1', String(Date.now())); }catch(e){}
+  }
+  fetch(base + '/rest/v1/rpc/mn_log_event', {
+    method:'POST',
+    headers: sbHeaders(),
+    body: JSON.stringify({ p_kind: kind, p_client: String((navigator && navigator.userAgent) || '').slice(0, 180) })
+  }).catch(() => {});
+}
+function actLoad(){
+  actState.loading = true; actState.err = ''; actPaint();
+  const base = sbBase();
+  if(!base || !SET.sbKey){ actState.loading = false; actState.err = 'nobase'; actPaint(); return; }
+  fetch(base + '/rest/v1/rpc/mn_account_activity', {
+    method:'POST', headers: sbHeaders(), body: JSON.stringify({ p_limit: 500 })
+  }).then(r => {
+    if(r.status === 404){ actState.err = 'missing'; return null; }
+    if(!r.ok){ actState.err = 'denied'; return null; }
+    return r.json();
+  }).then(j => {
+    if(j && typeof j === 'object'){
+      actState.accounts = Array.isArray(j.accounts) ? j.accounts : [];
+      actState.events = Array.isArray(j.events) ? j.events : [];
+      actState.loaded = true;
+    }
+  }).catch(() => { actState.err = 'net'; })
+    .then(() => { actState.loading = false; actPaint(); });
+}
+function actPaint(){
+  const host = document.getElementById('actBody');
+  if(!host) return;
+  const sel = document.getElementById('actWho');
+  if(sel){
+    const keep = sel.value;
+    sel.innerHTML = '';
+    const all = document.createElement('option');
+    all.value = ''; all.textContent = T('All accounts');
+    sel.appendChild(all);
+    actState.accounts.forEach(a => {
+      const o = document.createElement('option');
+      o.value = a.user_id; o.textContent = a.email || a.user_id;
+      sel.appendChild(o);
+    });
+    sel.value = (keep && actState.accounts.some(a => a.user_id === keep)) ? keep : '';
+    actState.who = sel.value;
+  }
+  host.innerHTML = '';
+  const add = (cls, txt) => {
+    const d = document.createElement('p');
+    d.className = cls;
+    if(txt) d.textContent = txt;
+    host.appendChild(d);
+    return d;
+  };
+  if(actState.loading){ add('act-note', T('Loading…')); return; }
+  if(actState.err === 'nobase'){ add('act-note bad', T('No project is connected on this phone, so there is nothing to read.')); return; }
+  if(actState.err === 'denied'){ add('act-note bad', T('Only an admin can read this. The server refused the request.')); return; }
+  if(actState.err === 'net'){ add('act-note bad', T('Could not reach the server.')); return; }
+  if(actState.err === 'missing'){
+    add('act-note bad', T('The activity log is not set up on the database yet. Run this once in Supabase, then tap Refresh.'));
+    const box = document.createElement('div');
+    box.className = 'act-box';
+    const ta = document.createElement('textarea');
+    ta.className = 'act-sql'; ta.readOnly = true; ta.spellcheck = false; ta.value = ACT_SQL;
+    const bar = document.createElement('div');
+    bar.className = 'act-bar'; bar.style.padding = '10px'; bar.style.margin = '0';
+    const cp = document.createElement('button');
+    cp.type = 'button'; cp.className = 'btn btn-ghost'; cp.textContent = T('Copy the SQL');
+    const msg = document.createElement('span');
+    msg.className = 'act-note'; msg.style.margin = '0';
+    cp.addEventListener('click', () => {
+      const done = () => { msg.textContent = T('Copied.'); };
+      const bad = () => { try{ ta.focus(); ta.select(); }catch(e){} msg.textContent = T('Press and hold to copy.'); };
+      try{ navigator.clipboard.writeText(ACT_SQL).then(done, bad); }catch(e){ bad(); }
+    });
+    bar.appendChild(cp); bar.appendChild(msg);
+    box.appendChild(ta); box.appendChild(bar);
+    host.appendChild(box);
+    return;
+  }
+  if(!actState.accounts.length){ add('act-note', T('No accounts yet.')); return; }
+  const q = String(actState.q || '').trim().toLowerCase();
+  const who = actState.who;
+  const match = x => (!who || x.user_id === who) && (!q || String(x.email || '').toLowerCase().indexOf(q) >= 0);
+  const accounts = actState.accounts.filter(match);
+  const events = actState.events.filter(match);
+  const th = document.createElement('div');
+  th.className = 'act-th';
+  [T('Account'), T('Created'), T('Last in'), T('Last out'), T('Last active')].forEach(l => {
+    const c = document.createElement('div'); c.textContent = l; th.appendChild(c);
+  });
+  const sum = document.createElement('div');
+  sum.className = 'act-box';
+  sum.appendChild(th);
+  if(!accounts.length){
+    const p = document.createElement('p');
+    p.className = 'act-note'; p.style.padding = '12px'; p.style.margin = '0';
+    p.textContent = T('Nothing matches that search.');
+    sum.appendChild(p);
+  }
+  accounts.forEach(a => {
+    const row = document.createElement('div');
+    row.className = 'act-row';
+    const mail = document.createElement('div');
+    mail.className = 'act-mail';
+    mail.textContent = a.email || T('no email on the account');
+    row.appendChild(mail);
+    const cells = document.createElement('div');
+    cells.className = 'act-cells';
+    [['Created', 'created_at'], ['Last in', 'last_sign_in'], ['Last out', 'last_sign_out'], ['Last active', 'last_active']].forEach(pair => {
+      const cell = document.createElement('div');
+      cell.className = 'act-cell';
+      const kn = document.createElement('span');
+      kn.className = 'act-k'; kn.textContent = T(pair[0]) + ':';
+      const vn = document.createElement('span');
+      vn.className = 'act-v';
+      const stamp = actStamp(a[pair[1]]);
+      if(stamp){ vn.textContent = stamp; }
+      else { vn.textContent = T('not recorded'); vn.classList.add('missing'); }
+      cell.appendChild(kn); cell.appendChild(vn);
+      cells.appendChild(cell);
+    });
+    row.appendChild(cells);
+    sum.appendChild(row);
+  });
+  host.appendChild(sum);
+  const h = document.createElement('div');
+  h.className = 'act-head'; h.style.marginTop = '18px';
+  const ht = document.createElement('h3');
+  ht.textContent = T('Events');
+  h.appendChild(ht);
+  host.appendChild(h);
+  const evBox = document.createElement('div');
+  evBox.className = 'act-box';
+  if(!events.length){
+    const p = document.createElement('p');
+    p.className = 'act-note'; p.style.padding = '12px'; p.style.margin = '0';
+    p.textContent = actState.events.length
+      ? T('Nothing matches that search.')
+      : T('No events recorded yet. They start with the first sign-in after the setup SQL runs.');
+    evBox.appendChild(p);
+  } else {
+    const ul = document.createElement('ul');
+    ul.className = 'act-evs';
+    events.slice(0, 300).forEach(e => {
+      const li = document.createElement('li');
+      li.className = 'act-ev';
+      const tt = document.createElement('span');
+      tt.className = 't'; tt.textContent = actStamp(e.at) || T('not recorded');
+      const mm = document.createElement('span');
+      mm.className = 'm'; mm.textContent = e.email || '';
+      const kk = document.createElement('span');
+      kk.className = 'k'; kk.textContent = actKindLabel(e.kind);
+      li.appendChild(tt); li.appendChild(mm); li.appendChild(kk);
+      ul.appendChild(li);
+    });
+    evBox.appendChild(ul);
+  }
+  host.appendChild(evBox);
+}
+function activityBlock(){
+  const wrap = document.createElement('div');
+  const head = document.createElement('div');
+  head.className = 'act-head';
+  const rf = document.createElement('button');
+  rf.type = 'button'; rf.className = 'btn btn-ghost'; rf.textContent = T('Refresh');
+  rf.addEventListener('click', () => actLoad());
+  head.appendChild(rf);
+  wrap.appendChild(head);
+  const lead = document.createElement('p');
+  lead.className = 'act-note';
+  lead.textContent = T('Who signed in, when they came in and when they left, read from the server. Sign-out and activity are recorded from now on, so nothing from before the setup can be shown.')
+    + ' ' + T('Last active means the last thing the site recorded for that account: a sign-in, or a question sent after the setup.');
+  wrap.appendChild(lead);
+  const bar = document.createElement('div');
+  bar.className = 'act-bar';
+  const q = document.createElement('input');
+  q.type = 'search'; q.id = 'actQ'; q.placeholder = T('Search by email'); q.value = actState.q || '';
+  q.addEventListener('input', () => { actState.q = q.value; actPaint(); });
+  const sel = document.createElement('select');
+  sel.id = 'actWho';
+  const all = document.createElement('option');
+  all.value = ''; all.textContent = T('All accounts');
+  sel.appendChild(all);
+  sel.addEventListener('change', () => { actState.who = sel.value; actPaint(); });
+  bar.appendChild(q); bar.appendChild(sel);
+  wrap.appendChild(bar);
+  const body = document.createElement('div');
+  body.id = 'actBody';
+  wrap.appendChild(body);
+  if(!actState.loaded && !actState.loading){ actPaint(); setTimeout(() => actLoad(), 0); }
+  else actPaint();
+  return wrap;
+}
+
 function setControl(c){
   if(c.when && !c.when()) return null;
   if(c.t === 'info') return setInfo(c);
@@ -14062,6 +14492,7 @@ function setControl(c){
   if(c.t === 'studio') return studioBlock();
   if(c.t === 'palette') return setPaletteControl();
   if(c.t === 'adminpanel') return setAdminPanel();
+  if(c.t === 'activity') return activityBlock();
   if(c.t === 'paycfg') return payCfgBlock();
   if(c.t === 'claims') return claimsBlock();
   if(c.t === 'buy') return buyBlock();
@@ -15145,7 +15576,24 @@ function acctGet(){
   try{ const v = JSON.parse(localStorage.getItem(ACCT_KEY) || 'null'); return v && typeof v === 'object' ? v : null; }catch(e){ return null; }
 }
 function acctSet(v){
+  const before = acctGet();
+  const arrived = !!(v && v.token && !(before && before.token));
+  const left = !v && !!(before && before.token);
+  if(arrived){ try{ designSaveScope((before && (before.userId || jwtSub(before.token))) || 'guest'); }catch(e){} }
   try{ if(v) localStorage.setItem(ACCT_KEY, JSON.stringify(v)); else localStorage.removeItem(ACCT_KEY); }catch(e){}
+  /* a real arrival: signed out before, signed in now. A token refresh keeps the
+     account and must not look like a fresh sign-in. */
+  if(arrived){
+    try{ activityLog('sign_in'); }catch(e){}
+    /* v220: the look travels with the account, and a new one starts clean */
+    try{ designApplyFor((v.userId || jwtSub(v.token)) || 'guest', false); }catch(e){}
+  }
+  /* v220: signing out leaves nothing of that person on the screen, and their look is
+     kept under their own account so it is there when they come back */
+  if(left){
+    try{ designSaveScope((before && (before.userId || jwtSub(before.token))) || 'guest'); }catch(e){}
+    try{ designApplyFor('guest', false); }catch(e){}
+  }
 }
 function jwtSub(t){
   try{
@@ -15226,6 +15674,7 @@ function acctBackendReady(){
 /* Signs out on this phone. Conversations, profile, plans and settings are untouched. */
 function acctSignOut(){
   const a = acctGet();
+  try{ activityLog('sign_out'); }catch(e){}
   if(a && a.mode === 'supabase' && a.token && SET.sbUrl){
     fetch(String(SET.sbUrl).replace(/\/+$/, '') + '/auth/v1/logout', {
       method: 'POST',
@@ -15612,7 +16061,9 @@ function authFromUrl(){
   const q = new URLSearchParams(query);
   const bad = h.get('error_description') || q.get('error_description') || h.get('error') || q.get('error');
   if(bad){
-    AUTH_NOTE = T('Sign-in came back with a problem: {d}. Try again.', { d: String(bad).slice(0, 120) });
+    /* v215: an old or denied link used to land on the chat with no word anywhere. It now
+       says, on the account screen, that the link is old and that a new one can be sent. */
+    AUTH_NOTE = T('That link is old or not valid any more, so it could not sign you in. Send yourself a new one below and it will work.');
     authCleanUrl();
     return false;
   }
@@ -16237,7 +16688,9 @@ function paintGuest(){
   const out0 = document.getElementById('guestOut');
   if(out0 && out0.dataset.closed === '1'){ out0.dataset.closed = ''; out0.innerHTML = ''; }
   lab.textContent = left > 0 ? T('{n} of {c} left today', { n: left, c: GUEST_CAP }) : T('No questions left today');
-  go.disabled = left <= 0 || state.guestBusy;
+  /* v217: a blank box used to leave the button live and the tap did nothing at all, so
+     the trial looked broken. The button is off until there is something to send. */
+  go.disabled = left <= 0 || state.guestBusy || !String(inp.value || '').trim();
   inp.disabled = left <= 0;
   if(left <= 0){
     const out = document.getElementById('guestOut');
@@ -16392,6 +16845,13 @@ document.getElementById('guestClose').addEventListener('click', () => {
   keepEntrance();
 });
 document.getElementById('guestGo').addEventListener('click', guestAsk);
+/* v217: keep the button honest as he types, without repainting the whole panel */
+document.getElementById('guestIn').addEventListener('input', () => {
+  const go = document.getElementById('guestGo'), inp = document.getElementById('guestIn');
+  if(!go || !inp || state.guestBusy) return;
+  if(state.guestTrial === 'off' || state.guestTrial === 'unknown' || guestLeftNow() <= 0) return;
+  go.disabled = !inp.value.trim();
+});
 document.getElementById('guestIn').addEventListener('keydown', e => {
   if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); guestAsk(); }
 });
@@ -16425,6 +16885,10 @@ function authPanel(onChange){
   function say(node, text, bad){
     node.textContent = text || '';
     node.style.color = bad ? 'var(--danger)' : 'var(--muted)';
+    /* v216: on a phone this line sat under the button and could land below the fold or
+       behind the keyboard, so a refusal could happen where he could not see it. It now
+       brings itself into view whenever it has something to say. */
+    if(text){ try{ node.scrollIntoView({ block: 'center' }); }catch(e){} }
   }
   let built = false, ui = null;
   /* v80: the panel is built once and the mode is a class toggle. Rebuilding the whole
@@ -16588,8 +17052,10 @@ function authPanel(onChange){
     const go = el('button', 'btn btn-ghost auth-go');
     go.type = 'submit';
     const msg = el('p', 'auth-msg');
-    form.appendChild(go);
+    /* v216: the message sits above the button, right under the fields it is about, so it
+       is on screen when the button is tapped instead of past the bottom edge. */
     form.appendChild(msg);
+    form.appendChild(go);
 
     const forgot = el('button', 'auth-link', T('Forgot your password?'));
     forgot.type = 'button';
@@ -16642,15 +17108,16 @@ function authPanel(onChange){
       }
       const email = String(ui.em.value || '').trim();
       const pass = String(ui.pw.value || '');
-      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ say(ui.msg, T('Type a valid email address.'), true); return; }
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ try{ ui.em.focus(); }catch(e){} say(ui.msg, T('Type a valid email address.'), true); return; }
       if(pass.length < 8){
         const missing = [];
         if(!/[a-z]/.test(pass) || !/[A-Z]/.test(pass)) missing.push(T('a capital and a small letter'));
         if(!/[0-9]/.test(pass)) missing.push(T('a number'));
+        try{ ui.pw.focus(); }catch(e){}
         say(ui.msg, T('Use at least 8 characters.') + (missing.length ? ' ' + T('Missing: {m}.', { m: missing.join(', ') }) : ''), true);
         return;
       }
-      if(mode === 'up' && ui.pw2.value !== pass){ say(ui.msg, T('The two passwords do not match.'), true); return; }
+      if(mode === 'up' && ui.pw2.value !== pass){ try{ ui.pw2.focus(); }catch(e){} say(ui.msg, T('The two passwords do not match.'), true); return; }
       const code = '';
       busy = true; ui.go.disabled = true;
       say(ui.msg, mode === 'up' ? T('Creating the account…') : T('Signing in…'));
@@ -17526,7 +17993,13 @@ function authReturn(){
   if(!err && !at) return false;
   /* the fragment is single use: strip it so a reload cannot replay it */
   try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
-  if(err){ AUTH_MSG = authReturnText(err, desc); return true; }
+  if(err){
+    /* v215: an old or denied link used to strip its hash and say nothing anywhere, so he
+       landed in the app with no idea why. It now says it plainly, in his language, and
+       the account screen opens with the button that sends a fresh link. */
+    AUTH_MSG = T('That link is old or not valid any more, so it could not sign you in. Send yourself a new one below and it will work.');
+    return true;
+  }
   let email = '';
   try{
     const part = String(at).split('.')[1] || '';
@@ -17604,6 +18077,7 @@ function openAuth(){
 
 /* settings boot + keyboard shortcuts */
 setInit();
+try{ designBoot(); }catch(e){ console.error('design boot: ' + (e && e.message)); }
 try{ setTimeout(flushPendingName, 2500); }catch(e){}
 try{ localiseStatics(); }catch(e){}
 /* a provider sign-in lands here with the session in the URL */
@@ -17775,6 +18249,7 @@ setTimeout(entPlay, 1500);
   if(t){ t.setAttribute('dir', 'ltr'); t.textContent = APP_VERSION + ' · ' + BUILD_ID; }
 })();
 const cameBackFromAuth = authReturn();
+try{ if(cameBackFromAuth && AUTH_MSG){ openAuth(); } }catch(e){}
 /* came back from the provider with no session and no stated reason: say it plainly */
 try{
   if(cameBackFromAuth && !AUTH_MSG && sessionStorage.getItem('mnGoogleTry')){
@@ -17783,6 +18258,7 @@ try{
   sessionStorage.removeItem('mnGoogleTry');
 }catch(e){}
 if(acctGet() && acctGet().token) syncAccountFacts();
+try{ activityLog('active'); }catch(e){}
 try{ if(acctGet() && acctGet().token) acctArmKeepAlive(); }catch(e){}
 try{ abBallSync(); }catch(e){}
 state.exhausted = Number(localStorage.getItem('menhagy.exhausted.v1') || 0) || 0;
