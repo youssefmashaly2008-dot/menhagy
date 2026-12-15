@@ -8397,13 +8397,21 @@ async function send(forced){
     if(err && err.daily){ markExhausted(); }
     DIAG.last = { code: (err && err.code) || 'ERR', status: err && err.status, detail: (err && (err.detail || err.raw)) || '' };
     const partial = String((err && err.partial) || '').trim();
-    if(partial && (err.code === 'STALL' || err.code === 'TIMEOUT')){
+    /* v255: whatever arrived is kept, whatever cut the stream. A dropped connection used to
+       throw the partial away and leave only an error card; now the part that arrived stays
+       on screen, one sentence says the rest did not come back, and the question goes back
+       into the composer in both branches. */
+    if(partial){
       const rec = { role: 'model', text: partial, mode, ts: Date.now(), parsed: parseAnswer(partial), partial: true, q: text };
       pushMsg(sid, rec);
       if(state.active === sid){
         threadEl.appendChild(messageNode(rec));
         scrollDown();
       }
+      const cutNote = { role: 'note', text: T('The answer stopped early: the rest did not come back. Tap Send again if you need the rest.'), ts: Date.now() };
+      pushMsg(sid, cutNote);
+      if(state.active === sid){ threadEl.appendChild(messageNode(cutNote)); scrollDown(); }
+      try{ if(!inputEl.value.trim() && text){ inputEl.value = text; grow(); } }catch(e){}
     }else{
       /* v252: nothing came back, so the question goes back into the composer. He should not
          have to retype what he already wrote. */
@@ -8812,10 +8820,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.21';
+const APP_VERSION = '4.22';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '0d1a5a';
+const BUILD_ID = '9a8bc4';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
