@@ -5404,6 +5404,24 @@ var CHEM_RE = /(?:\d+(?:\.\d+)?)?(?:[A-Z][a-z]?\d*|\([A-Za-z0-9]+\)\d*)+/g;
 /* Arabic LETTERS only: the Arabic-Indic digits sit in the same Unicode block, and a range
    that included them cut a formula in half at ٣س٢. */
 const ARL = /[\u0621-\u064A\u0671-\u06D3]/;
+/* v253: a formula the model wrote without dollars and without a ^ was read as prose, so an
+   Arabic sentence reordered its signs: "KE = ½ m v² = ½ × 2 × 25 = 25 J." came out with the
+   equals signs in the wrong places and could not be checked. A run now counts as maths when
+   it carries a maths signal (an operator, a fraction, a superscript, a root, a percent, a
+   degree) and something to operate on. A Latin word on its own, like DNA inside an Arabic
+   sentence, has neither and stays prose. */
+const MATH_SIGNAL = /[=+\-\u2212*\u00d7\u00f7\u22c5^_<>\u2248\u2264\u2265\u00b1\u221a%\u00b0\u2032\u2033\u00bd\u00bc\u00be\u2153\u2154\u00b2\u00b3\u00b9\u2070-\u2079]/;
+const MATH_OPERAND = /[0-9A-Za-z\u00b2\u00b3\u00b9\u2070-\u2079\u00bd\u00bc\u00be\u2153\u2154\u03b1-\u03c9\u0391-\u03a9]/;
+/* the wide rule only runs while a right-to-left answer is being built. In an English
+   paragraph there is no reordering to undo, and treating a whole English sentence as maths
+   would put it through the formula formatter. */
+let RTL_PROSE = false;
+function isMathRun(t){
+  const s = String(t == null ? '' : t);
+  if(/\\[A-Za-z]|[\^_]/.test(s)) return true;
+  if(!RTL_PROSE) return false;
+  return MATH_SIGNAL.test(s) && MATH_OPERAND.test(s);
+}
 function splitMath(s){
   const segs = [];
   const push = (txt, isMath) => {
@@ -5419,7 +5437,7 @@ function splitMath(s){
     const m = /^([\s:\u060C,.;\u061B]*)([\s\S]*?)([\s:\u060C,.;\u061B]*)$/.exec(run);
     const head = m ? m[1] : '', body = m ? m[2] : run, tail = m ? m[3] : '';
     if(head) push(head, false);
-    if(body) push(body, /\\[A-Za-z]|[\^_]/.test(body));
+    if(body) push(body, isMathRun(body));
     if(tail) push(tail, false);
     run = '';
   };
@@ -5450,6 +5468,12 @@ function plainEsc(t){
          line instead, which is also what the block rules ask the model for. */
       const big = /\\[A-Za-z]/.test(g.s) && (g.s.trim().length >= 16
         || /\\(?:frac|dfrac|tfrac|sqrt|over|sum|int|lim|prod)(?![A-Za-z])/.test(g.s));
+      /* v253: a plain inline run, no LaTeX and no superscript, is escaped and isolated but
+         not sent through the formula formatter. Running "(...)/2a" through it built a
+         two-storey fraction that doubled the height of an Arabic line for no gain; as
+         isolated text the slash reads as a slash and the order is still right. */
+      const plain = !/\\[A-Za-z]|[\^_]/.test(g.s);
+      if(plain && !big) return '<span class="mth" dir="ltr">' + esc(g.s) + '</span>';
       return '<span class="mth' + (big ? ' mth-block' : '') + '" dir="ltr">' + mathHTML(g.s) + '</span>';
     }
     return esc(g.s).replace(/\*\*([^*\n]{1,140})\*\*/g, '<strong>$1</strong>');
@@ -6984,7 +7008,9 @@ function messageNode(m, subjOverride){
     prose.dir = answerDir(proseSid, proseQ);
     /* v170: a bot message that has just landed types itself in, word by word */
     if(m && m.fresh) setTimeout(function(){ try{ animateWords(prose, 12); }catch(e){} }, 0);
+    RTL_PROSE = (prose.dir === 'rtl');
     prose.innerHTML = proseHTML(p.prose);
+    RTL_PROSE = false;
     el.appendChild(prose);
   }
   const landCard = (n) => { if(n && !m.partial) n.classList.add('land'); return n; };
@@ -8198,13 +8224,24 @@ async function send(forced){
           livePara.className = 'ph-p';
           liveBody.appendChild(livePara);
         }
-        const delta = same ? String(u.s).slice(String(prev.s).length) : String(u.s);
-        const word = delta.replace(/^\s+/, '');
-        if(delta !== word) livePara.appendChild(document.createTextNode(' '));
-        const sp = document.createElement('span');
-        sp.className = 'wd';
-        sp.textContent = word;
-        livePara.appendChild(sp);
+        /* v254: the same maths detection the finished answer uses, so a formula keeps its
+           order while it is still arriving instead of jumping right when the answer lands.
+           An unclosed $$ block is already held back by streamSafe, so nothing is ever
+           half-formatted; a plain run is isolated and read left to right. */
+        const full = String(u.s);
+        if(liveBody.dir === 'rtl' && MATH_SIGNAL.test(full) && MATH_OPERAND.test(full)){
+          RTL_PROSE = true;
+          livePara.innerHTML = plainEsc(full);
+          RTL_PROSE = false;
+        }else{
+          const delta = same ? String(u.s).slice(String(prev.s).length) : String(u.s);
+          const word = delta.replace(/^\s+/, '');
+          if(delta !== word) livePara.appendChild(document.createTextNode(' '));
+          const sp = document.createElement('span');
+          sp.className = 'wd';
+          sp.textContent = word;
+          livePara.appendChild(sp);
+        }
       }
       liveShown++;
     }
@@ -8775,10 +8812,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.19';
+const APP_VERSION = '4.21';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '17fb01';
+const BUILD_ID = '0d1a5a';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
