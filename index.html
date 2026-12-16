@@ -8975,10 +8975,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.28';
+const APP_VERSION = '4.29';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'b27d35';
+const BUILD_ID = '19e9df';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -11881,6 +11881,10 @@ DICT.ar['The free trial is not live yet'] = 'التجربة المجانية ل�
 DICT.en['The free trial is not live yet'] = 'The free trial is not live yet';
 DICT.ar['No connection. Press send to try again.'] = 'مفيش اتصال. اضغط إرسال وحاول تاني.';
 DICT.en['No connection. Press send to try again.'] = 'No connection. Press send to try again.';
+DICT.ar['The server did not answer in time. Nothing was used from your three.'] = 'السيرفر مردّش في الوقت. مفيش حاجة اتخصمت من التلاتة.';
+DICT.en['The server did not answer in time. Nothing was used from your three.'] = 'The server did not answer in time. Nothing was used from your three.';
+DICT.ar['The answer did not arrive. Nothing was used from your three.'] = 'الإجابة مجتش. مفيش حاجة اتخصمت من التلاتة.';
+DICT.en['The answer did not arrive. Nothing was used from your three.'] = 'The answer did not arrive. Nothing was used from your three.';
 DICT.ar['The free trial is not switched on yet, so there are no free questions right now.'] = 'التجربة المجانية لسه متشغلتش، فمفيش أسئلة مجانية دلوقتي.';
 DICT.en['The free trial is not switched on yet, so there are no free questions right now.'] = 'The free trial is not switched on yet, so there are no free questions right now.';
 DICT.ar['Two ways in, both free to start:'] = 'قدامك طريقين، والاتنين مجانيين في الأول:';
@@ -18599,6 +18603,23 @@ function paintGuest(){
     }
   }
 }
+/* v266: give the take back when a send produced no answer. If the refund itself cannot
+   get through, the id is kept, so pressing send again is the same take on the server and
+   not a second one. */
+async function guestRefund(){
+  const rid = state.guestRid;
+  if(!rid) return false;
+  try{
+    const r = await fetch(askUrl(), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: String(SET.sbKey || '') },
+      body: JSON.stringify({ guest: true, refund: true, rid })
+    });
+    const j = await r.json().catch(() => null);
+    if(j && j.refunded === true){ state.guestRid = null; return true; }
+  }catch(e){}
+  return false;
+}
 async function guestAsk(){
   const inp = document.getElementById('guestIn');
   const out = document.getElementById('guestOut');
@@ -18609,18 +18630,27 @@ async function guestAsk(){
      fired its own request */
   state.guestBusy = true;
   paintGuest();
+  /* one send, one id: every retry of this question carries the same one */
+  if(!state.guestRid) state.guestRid = 'g-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
   const verdict = await guestTrialProbe();
   if(verdict !== 'live'){ state.guestBusy = false; paintGuest(); return; }
   if(guestLeftNow() <= 0){ state.guestBusy = false; paintGuest(); return; }
   paintGuest();
   out.dataset.done = '';
   out.innerHTML = '<p class="micro">' + esc(T('Thinking…')) + '</p>';
+  const ac = new AbortController();
+  let firstByte = false;
+  /* a real deadline: the panel must not sit on «Thinking» for ever */
+  const stallTimer = setTimeout(() => { try{ ac.abort(); }catch(e){} }, 20000);
+  const allTimer = setTimeout(() => { try{ ac.abort(); }catch(e){} }, 70000);
   try{
     const res = await fetch(askUrl(), {
       method: 'POST',
+      signal: ac.signal,
       headers: { 'Content-Type': 'application/json', apikey: String(SET.sbKey || '') },
       body: JSON.stringify({
         guest: true,
+        rid: state.guestRid,
         model: modelNow(),
         systemInstruction: { parts: [{ text: langHead('guest', 'ask', text) + '\n\n' + BASE_RULES + '\n\n' + BLOCK_RULES + langTail('guest', 'ask', text) }] },
         contents: [{ role: 'user', parts: [{ text: text }] }]
@@ -18658,6 +18688,7 @@ async function guestAsk(){
         for(;;){
           const chunk = await reader.read();
           if(chunk.done) break;
+          if(!firstByte){ firstByte = true; clearTimeout(stallTimer); }
           buf += dec.decode(chunk.value, { stream: true });
           const lines = buf.split('\n');
           buf = lines.pop() || '';
@@ -18703,23 +18734,32 @@ async function guestAsk(){
     /* a failure is not a question: the counter only moves when an answer arrived */
     if(answer.trim()){
       if(serverLeft != null){ guestSetLeft(serverLeft); } else { guestUse(); }
-    }else if(j && j.error && (j.error.message || typeof j.error === 'string')){
-      answer = T('The site could not answer that right now.') + (sbSafe(j.error.message || j.error) ? ' (' + sbSafe(j.error.message || j.error) + ')' : '');
+      state.guestRid = null;
+    }else{
+      /* nothing came back: put the take back and say so plainly */
+      clearTimeout(stallTimer); clearTimeout(allTimer);
+      await guestRefund();
+      answer = T('The answer did not arrive. Nothing was used from your three.');
     }
-    if(!answer) answer = T('The site could not answer that right now.');
     /* v160: the same answer node the thread uses. This path built its own card, with the
        direction hard-coded to Arabic and no solution card at all, so a guest saw a different
        app from the one a signed-in student sees. */
     out.innerHTML = '';
     out.appendChild(messageNode({ role: 'model', text: answer }, { id: 'guest', label: '', color: SET.accent || '' }));
   }catch(e){
-    /* the same error state the thread shows, without the retry that needs a thread */
+    clearTimeout(stallTimer); clearTimeout(allTimer);
+    const aborted = (e && (e.name === 'AbortError' || /abort/i.test(String(e.message || ''))));
+    await guestRefund();
     out.innerHTML = '';
-    const n = messageNode({ role: 'err', text: T('Could not reach the server. Check the connection and try again.') });
+    const n = messageNode({ role: 'err', text: aborted
+      ? T('The server did not answer in time. Nothing was used from your three.')
+      : T('Could not reach the server. Check the connection and try again.') });
     const again = n.querySelector('.st-act');
     if(again) again.remove();
     out.appendChild(n);
+    out.dataset.done = '1';
   }
+  clearTimeout(stallTimer); clearTimeout(allTimer);
   state.guestBusy = false;
   paintGuest();
   /* v226: a guest gets the trial and nothing else. When the three are used up the
