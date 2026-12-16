@@ -716,6 +716,35 @@ html[data-motion="0"] #btnSci.ringOut{animation:ringFade 140ms ease reverse both
 .tk-col{display:flex;align-items:center;gap:8px}
 .tk-chip{width:34px;height:34px;padding:0;border:1px solid var(--line-2);border-radius:9px;background:transparent}
 .tk-hue{flex:1;min-width:60px}
+/* v265: a theme tap selects, it does not apply. This bar is the only thing that applies,
+   and it stays at the bottom of the theme block so it is in reach while he scrolls it. */
+.tk-acts-n{flex:1 0 100%;font-size:12px;color:var(--muted);line-height:1.45;margin-bottom:2px}
+/* v265: the two buttons that do the work sit under the theme title, in reach without scrolling */
+.tk-bar{display:flex;align-items:center;gap:8px;margin-top:2px}
+.tk-bar-n{flex:1;min-width:0;font-size:12px;color:var(--muted);line-height:1.4}
+.tk-bar .glass-btn{flex:none;width:auto;height:44px;padding:0 14px;border-radius:14px}
+.tk-bar .glass-btn[disabled]{opacity:.45}
+.tk-acts .glass-btn{height:44px}
+.tk-acts .glass-btn[disabled]{opacity:.45}
+/* the preview sheet: its own colours, so nothing outside it changes */
+.tkpv{position:fixed;inset:0;z-index:9500;display:flex;flex-direction:column;justify-content:flex-end;
+  background:rgba(6,8,12,.66);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.tkpv-top{display:flex;align-items:center;gap:10px;padding:14px 18px;color:#fff}
+.tkpv-top b{font-size:14px;font-weight:600;line-height:1.35}
+.tkpv-x{margin-inline-start:auto;width:44px;height:44px;flex:none;border-radius:50%;
+  border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.12);color:#fff;font:inherit;font-size:18px}
+.tkpv-phone{margin:0 auto;width:calc(100% - 20px);max-width:360px;border-radius:22px 22px 0 0;overflow:hidden;
+  box-shadow:0 -12px 44px -18px rgba(0,0,0,.75)}
+.tkpv-hdr{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid;font-size:13px}
+.tkpv-hdr span{font-size:11.5px}
+.tkpv-bd{display:flex;flex-direction:column;gap:10px;padding:16px 16px 4px;min-height:210px}
+.tkpv-u{align-self:flex-start;max-width:82%;padding:10px 13px;border-radius:16px 16px 4px 16px;
+  font-size:13px;line-height:1.5;color:#fff}
+.tkpv-a{align-self:flex-end;max-width:88%;padding:12px 14px;border-radius:16px 16px 16px 4px;
+  border:1px solid;font-size:13px;line-height:1.65}
+.tkpv-in{display:flex;align-items:center;gap:10px;margin:8px 16px 18px;padding:12px 14px;
+  border:1px solid;border-radius:16px;font-size:13px}
+.tkpv-in i{width:34px;height:34px;border-radius:50%;display:block;margin-inline-start:auto;flex:none}
 .tk-hex{width:88px;font:inherit;font-size:12px;padding:6px 8px;border-radius:9px;border:1px solid var(--line-2);background:var(--bg);color:var(--ink)}
 .tk-del{width:28px;height:28px;border-radius:8px;border:1px solid var(--line-2);background:transparent;color:var(--muted);font-size:15px;line-height:1}
 .tk-add{align-self:flex-start}
@@ -8950,10 +8979,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.26';
+const APP_VERSION = '4.27';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '8f9c88';
+const BUILD_ID = 'bde4f7';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -11798,6 +11827,12 @@ DICT.ar['Saved. Not tested yet.'] = 'اتحفظ. لسه مجرّبناهوش.';
 DICT.ar['Not connected.'] = 'مش متوصل.';
 DICT.ar['Ask, or send a photo'] = 'اسأل على أي حاجة';
 DICT.ar['Ask anything'] = 'اسأل على أي حاجة';
+/* v265: the select / apply / preview strings */
+DICT.ar['Selected'] = 'المختار'; DICT.ar['Applied'] = 'المطبّق';
+DICT.ar['Close'] = 'إغلاق'; DICT.ar['Menhagy'] = 'منهجي';
+DICT.ar['Secondary'] = 'الثانوية العامة'; DICT.ar['Your own gradient'] = 'تدرّجك الخاص';
+DICT.ar['Explain Newton\'s second law'] = 'اشرح قانون نيوتن التاني';
+DICT.ar['Force equals mass times acceleration, so the same force moves a lighter body faster.'] = 'القوة = الكتلة × العجلة، فالقوة نفسها بتحرّك الجسم الأخف أسرع.';
 DICT.ar['Place the picture'] = 'ظبّط الصورة';
 DICT.ar['Use it'] = 'استخدمها';
 DICT.ar['Cancel'] = 'إلغاء';
@@ -13082,14 +13117,46 @@ function applyThemeKit(preview){
 }
 function themeKitBlock(){
   const k = themeKit();
+  /* v265: a tap on a theme selects it and nothing more. The working choice lives in k.pend;
+     only «تطبيق» writes it into k, so the screen never moves under his finger, and closing the
+     preview or leaving the pane leaves the applied theme exactly as it was. */
+  const pend = () => (k.pend && typeof k.pend === 'object')
+    ? k.pend : { base:k.base, preset:k.preset, custom:k.custom || null, darkSidebar:!!k.darkSidebar };
+  const selName = (c) => (c && c.custom) ? T('Your own gradient')
+    : (c && c.preset) ? T(c.preset)
+    : T((THEME_BASES[(c && c.base) || 'dark'] || THEME_BASES.dark).name);
+  let markSel = () => {};
+  const doPreview = () => themePreview(pend());
+  const doApply = () => {
+    const p = pend();
+    k.base = p.base; k.preset = p.preset; k.custom = p.custom || null; k.darkSidebar = !!p.darkSidebar;
+    k.pend = null;
+    applyThemeKit(); setSave(); markSel(); toastMsg(T('Theme applied'));
+  };
   const wrap = document.createElement('div');
   wrap.className = 'tk';
   const head = document.createElement('div');
   head.className = 'tk-h';
+  /* v265: this line is Latin inside an RTL sheet, so it takes the same isolate as an answer,
+     otherwise its full stop jumps to the front of the sentence. */
   head.innerHTML = '<b>' + esc(T('Themes')) + '</b><span>'
-    + esc(T('A base, a colour theme, or your own gradient. Everything applies to the whole app and is kept.'))
+    + isoLat(esc(T('A base, a colour theme, or your own gradient. Everything applies to the whole app and is kept.')))
     + '</span>';
   wrap.appendChild(head);
+
+  /* v265: select here, then apply or preview here. Nothing changes on a tap alone. */
+  const bar = document.createElement('div');
+  bar.className = 'tk-bar';
+  const bst = document.createElement('div');
+  bst.className = 'tk-bar-n';
+  const bPv = document.createElement('button');
+  bPv.type = 'button'; bPv.className = 'glass-btn quiet'; bPv.textContent = T('Preview');
+  const bAp = document.createElement('button');
+  bAp.type = 'button'; bAp.className = 'glass-btn'; bAp.textContent = T('Apply');
+  bPv.addEventListener('click', doPreview);
+  bAp.addEventListener('click', doApply);
+  bar.appendChild(bst); bar.appendChild(bPv); bar.appendChild(bAp);
+  wrap.appendChild(bar);
 
   /* ---- base themes ---- */
   const baseRow = document.createElement('div');
@@ -13098,7 +13165,7 @@ function themeKitBlock(){
     const b = THEME_BASES[id];
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = 'tk-base' + (k.base === id ? ' on' : '');
+    card.className = 'tk-base' + (pend().base === id ? ' on' : '');
     card.dataset.base = id;
     const v = b.v || {};
     const bg = v['--bg'] || '#2b2d31', sf = v['--surface'] || '#3a3d42', ink = v['--ink'] || '#ffffff';
@@ -13106,8 +13173,8 @@ function themeKitBlock(){
       + '<i style="background:' + sf + '"></i><i style="background:' + ink + '"></i></span>'
       + '<span class="tk-n">' + esc(T(b.name)) + '</span>';
     card.addEventListener('click', () => {
-      k.base = id; k.preset = ''; k.custom = null;
-      applyThemeKit(); paintSettingsIfOpen();
+      k.pend = Object.assign(pend(), { base:id, preset:'', custom:null });
+      setSave(); markSel();
     });
     baseRow.appendChild(card);
   }
@@ -13115,14 +13182,14 @@ function themeKitBlock(){
 
   /* dark sidebar, only meaningful on Light */
   const sideRow = document.createElement('label');
-  sideRow.className = 'tk-toggle' + (k.base === 'light' ? '' : ' tk-off');
+  sideRow.className = 'tk-toggle' + (pend().base === 'light' ? '' : ' tk-off');
   sideRow.innerHTML = '<span>' + esc(T('Dark sidebar')) + '</span>'
-    + '<span class="sw' + (k.darkSidebar ? ' on' : '') + '" role="switch" aria-checked="' + (k.darkSidebar ? 'true' : 'false') + '"><i></i></span>';
+    + '<span class="sw' + (pend().darkSidebar ? ' on' : '') + '" role="switch" aria-checked="' + (pend().darkSidebar ? 'true' : 'false') + '"><i></i></span>';
   sideRow.addEventListener('click', (ev) => {
     ev.preventDefault();
-    if(k.base !== 'light') return;
-    k.darkSidebar = !k.darkSidebar;
-    applyThemeKit(); paintSettingsIfOpen();
+    if(pend().base !== 'light') return;
+    k.pend = Object.assign(pend(), { darkSidebar:!pend().darkSidebar });
+    setSave(); markSel();
   });
   wrap.appendChild(sideRow);
 
@@ -13136,12 +13203,12 @@ function themeKitBlock(){
   for(const p of THEME_PRESETS){
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'tk-preset' + (k.preset === p[0] ? ' on' : '');
+    b.className = 'tk-preset' + (pend().preset === p[0] ? ' on' : '');
     b.dataset.preset = p[0];
     const g = 'linear-gradient(135deg,' + p[1].join(',') + ')';
     b.innerHTML = '<span class="tk-g" style="background:' + g + '"></span>'
       + '<span class="tk-n">' + esc(T(p[0])) + '</span>';
-    b.addEventListener('click', () => { k.preset = p[0]; k.custom = null; applyThemeKit(); paintSettingsIfOpen(); });
+    b.addEventListener('click', () => { k.pend = Object.assign(pend(), { preset:p[0], custom:null }); setSave(); markSel(); });
     strip.appendChild(b);
   }
   /* v227: the row used to open part-way along with the first swatch clipped at the edge.
@@ -13162,10 +13229,11 @@ function themeKitBlock(){
   wrap.appendChild(bh);
   const box = document.createElement('div');
   box.className = 'tk-builder';
-  const cols = (k.custom && k.custom.cols) ? k.custom.cols.slice() : (themeKitColours().slice() || []);
+  const seedC = pend().custom;
+  const cols = (seedC && seedC.cols) ? seedC.cols.slice() : (themeKitColours().slice() || []);
   while(cols.length < 2) cols.push(cols.length ? hexFromHue(hslOf(cols[0]).h + 40, 65, 55) : '#5865f2');
   const state = { cols };
-  function commit(){ k.custom = { cols:state.cols.slice(), dir:k.dir, intensity:k.intensity }; k.preset = ''; applyThemeKit(); }
+  function commit(){ k.pend = Object.assign(pend(), { preset:'', custom:{ cols:state.cols.slice(), dir:k.dir, intensity:k.intensity } }); setSave(); markSel(); }
   const preview = document.createElement('div');
   preview.className = 'tk-prev';
   box.appendChild(preview);
@@ -13241,6 +13309,9 @@ function themeKitBlock(){
   /* ---- actions ---- */
   const acts = document.createElement('div');
   acts.className = 'tk-acts';
+  const stat = document.createElement('div');
+  stat.className = 'tk-acts-n';
+  acts.appendChild(stat);
   const surprise = document.createElement('button');
   surprise.type = 'button'; surprise.className = 'glass-btn quiet'; surprise.textContent = T('Surprise me');
   surprise.addEventListener('click', () => {
@@ -13255,19 +13326,83 @@ function themeKitBlock(){
   const reset = document.createElement('button');
   reset.type = 'button'; reset.className = 'glass-btn quiet'; reset.textContent = T('Reset');
   reset.addEventListener('click', () => {
-    k.custom = null; k.preset = ''; k.dir = 160; k.intensity = 0.5;
+    k.dir = 160; k.intensity = 0.5;
     state.cols = ['#5865f2','#a8ff9e'];
-    drawCols(); drawSliders(); drawPreview(); applyThemeKit(); paintSettingsIfOpen();
+    k.pend = Object.assign(pend(), { custom:null, preset:'' });
+    drawCols(); drawSliders(); drawPreview(); setSave(); markSel();
   });
   const prev = document.createElement('button');
   prev.type = 'button'; prev.className = 'glass-btn quiet'; prev.textContent = T('Preview');
-  prev.addEventListener('click', () => { applyThemeKit(true); toastMsg(T('Previewing this theme')); });
+  prev.addEventListener('click', doPreview);
   const apply = document.createElement('button');
   apply.type = 'button'; apply.className = 'glass-btn'; apply.textContent = T('Apply');
-  apply.addEventListener('click', () => { k.custom = { cols:state.cols.slice(), dir:k.dir, intensity:k.intensity }; k.preset = ''; applyThemeKit(); toastMsg(T('Theme applied')); });
+  apply.addEventListener('click', doApply);
+  markSel = () => {
+    const c = pend(), a = { base:k.base, preset:k.preset, custom:k.custom || null };
+    baseRow.querySelectorAll('.tk-base').forEach(el => el.classList.toggle('on', el.dataset.base === c.base));
+    strip.querySelectorAll('.tk-preset').forEach(el => el.classList.toggle('on', el.dataset.preset === c.preset));
+    sideRow.classList.toggle('tk-off', c.base !== 'light');
+    const sw = sideRow.querySelector('.sw'), on = !!c.darkSidebar && c.base === 'light';
+    if(sw){ sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on ? 'true' : 'false'); }
+    const line = T('Selected') + ': ' + selName(c) + ' · ' + T('Applied') + ': ' + selName(a);
+    stat.textContent = line; bst.textContent = line;
+    apply.disabled = !k.pend; bAp.disabled = !k.pend;
+  };
   [surprise, reset, prev, apply].forEach(b => acts.appendChild(b));
   wrap.appendChild(acts);
+  markSel();
   return wrap;
+}
+/* v265: the preview opens a sheet showing the selected theme on a mock of the app. It paints
+   with its own inline colours, so the applied theme and every real screen stay untouched. */
+function themePreview(c){
+  const old = document.getElementById('tkPv');
+  if(old) old.remove();
+  let id = c && c.base;
+  if(!THEME_BASES[id] || id === 'auto'){
+    id = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+  }
+  const b = THEME_BASES[id] || THEME_BASES.dark;
+  const v = b.v || {};
+  const bg = v['--bg'] || '#1e1f22', sf = v['--surface'] || '#2b2d31',
+        sf2 = v['--surface-2'] || sf, ink = v['--ink'] || '#f2f3f5',
+        muted = v['--muted'] || '#a3a6ad', line = v['--line-2'] || 'rgba(255,255,255,.13)';
+  let g = '';
+  if(c && c.custom && c.custom.cols && c.custom.cols.length){
+    g = 'linear-gradient(' + (Number(c.custom.dir) || 135) + 'deg,' + c.custom.cols.join(',') + ')';
+  }else if(c && c.preset){
+    const p = THEME_PRESETS.filter(x => x[0] === c.preset)[0];
+    if(p) g = 'linear-gradient(135deg,' + p[1].join(',') + ')';
+  }
+  const acc = g || '#5865f2';
+  const name = (c && c.custom) ? T('Your own gradient') : (c && c.preset ? T(c.preset) : T(b.name));
+  const o = document.createElement('div');
+  o.id = 'tkPv'; o.className = 'tkpv'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
+  o.innerHTML =
+      '<div class="tkpv-top"><b>' + esc(T('Preview')) + ' · ' + esc(name) + '</b>'
+    + '<button type="button" class="tkpv-x" aria-label="' + esc(T('Close')) + '">×</button></div>'
+    + '<div class="tkpv-phone" style="background:' + bg + ';color:' + ink + '">'
+      + '<div class="tkpv-hdr" style="background:' + sf + ';border-color:' + line + '">'
+        + '<b>' + esc(T('Menhagy')) + '</b><span style="color:' + muted + '">' + esc(T('Secondary')) + '</span></div>'
+      + '<div class="tkpv-bd">'
+        + '<div class="tkpv-u" style="background:' + acc + '">' + esc(T('Explain Newton\'s second law')) + '</div>'
+        + '<div class="tkpv-a" style="background:' + sf + ';border-color:' + line + '">'
+          + esc(T('Force equals mass times acceleration, so the same force moves a lighter body faster.')) + '</div>'
+        + '<div class="tkpv-in" style="background:' + sf2 + ';border-color:' + line + '">'
+          + '<span style="color:' + muted + '">' + esc(T('Ask anything')) + '</span>'
+          + '<i style="background:' + acc + '"></i></div>'
+      + '</div></div>';
+  document.body.appendChild(o);
+  const close = () => {
+    const el = document.getElementById('tkPv');
+    if(el) el.remove();
+    document.removeEventListener('keydown', onKey);
+  };
+  const onKey = (e) => { if(e.key === 'Escape') close(); };
+  o.querySelector('.tkpv-x').addEventListener('click', close);
+  o.addEventListener('click', (e) => { if(e.target === o) close(); });
+  document.addEventListener('keydown', onKey);
+  return o;
 }
 function paintSettingsIfOpen(){
   try{ if(document.getElementById('view-settings') && document.getElementById('view-settings').classList.contains('on')){ setOpen('appearance'); } }catch(e){}
