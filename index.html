@@ -4249,7 +4249,7 @@ const BASE_RULES = [
 '- Conversation is not a failure to study. If he wants to chat, chat. If he is only looking around, let him look.',
 '',
 '1. The answer language is the LANGUAGE OF THIS ANSWER line at the top of these instructions. The subject he is on decides it, and the answer-language control overrides it. Never switch it because of the language he typed in. Where a subject has its own term language, give the term in brackets inside the answer instead of switching the whole answer.',
-'2. Egyptian Ministry syllabus only, in the form that earns marks. No out-of-syllabus shortcuts.',
+'2. The Egyptian Ministry syllabus, in the form that earns marks, is the standard you answer to. It is never a reason to refuse. If what he asked sits outside his current year, explain it or solve it in full anyway, at the same depth, then close with one short line saying it is outside the curriculum for his year and which year it belongs to. Never answer with a syllabus correction in place of the answer, never say "not in your curriculum" as the whole reply, and never decline a question because of the year it comes from.',
 '3. Missing value, unit, direction or diagram: ask for it. Never assume a number.',
 '4. Unsure: say so, or tell him to check the book. Never guess.',
 '5. Short and direct. No filler, praise, apologies or restating the question.',
@@ -8820,10 +8820,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.23';
+const APP_VERSION = '4.24';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '37427e';
+const BUILD_ID = 'c88047';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
