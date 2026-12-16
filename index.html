@@ -458,7 +458,7 @@ html[dir="rtl"] .tabs{
   padding:12px 20px 4px;
 }
 .mode-chip{
-  display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 8px 0 8px;
+  display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 8px 0 8px;
   border-radius:999px;border:1px solid var(--line-2);
   background:rgba(var(--tint),.045);
   color:var(--ink);font:inherit;font-size:12.5px;font-weight:500;letter-spacing:.005em;
@@ -1603,6 +1603,14 @@ a{transition:color var(--d6) var(--ease),opacity var(--d6) var(--ease)}
 .g-btn span{font-weight:600}
 .acct-sep{font-size:11.5px;color:var(--faint);text-align:center;margin:12px 0 8px;letter-spacing:.04em}
 .acct-swap{display:block;width:100%;margin:10px 0 0;padding:10px;background:transparent;border:0;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
+.ph-tbl{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:10px 0;border:1px solid var(--line);border-radius:10px;background:color-mix(in srgb,var(--surface) 72%,transparent)}
+.ph-tbl table{border-collapse:collapse;width:100%;font-size:12.5px;line-height:1.55;table-layout:auto}
+.ph-tbl th,.ph-tbl td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top;overflow-wrap:break-word;word-break:normal;hyphens:none;unicode-bidi:plaintext}
+.ph-tbl thead th{font-weight:600;color:var(--ink);background:color-mix(in srgb,var(--tint) 6%,transparent);white-space:nowrap}
+.ph-tbl tbody tr:last-child td{border-bottom:0}
+.ph-tbl td{color:var(--ink)}
+.earlier{display:block;width:calc(100% - 24px);margin:10px 12px 14px;height:40px;border-radius:var(--r-ctl);border:1px solid var(--line);background:var(--surface);color:var(--muted);font-size:12.5px}
+.earlier:active{transform:scale(.995)}
 .authwin{z-index:60}
 /* v261: a short fade under the auth header, so anything still scrolling past reads as
    continuing above the card instead of being sliced at the border */
@@ -5479,6 +5487,16 @@ function splitMath(s){
   flush();
   return segs;
 }
+/* v264: a Latin run inside an Arabic sentence put its full stop on the left («.After the
+   table»). Each Latin run now gets its own bidi isolate, so . ? ! and a closing bracket
+   stay attached to the run that owns them. Tags are split off first, so no markup is wrapped. */
+const LATRUN = /[A-Za-z0-9\u00C0-\u024F](?:[A-Za-z0-9\u00C0-\u024F \t.,:;!?'"()\[\]{}\/\-+%°×&#@_=*]*[A-Za-z0-9\u00C0-\u024F%°)\]?!.,:;]|)/g;
+function isoLat(html){
+  return String(html).split(/(<[^>]*>)/).map(function(part, i){
+    if(i % 2) return part;
+    return part.replace(LATRUN, function(m){ return '<bdi dir="ltr">' + m + '</bdi>'; });
+  }).join('');
+}
 function plainEsc(t){
   const clean = String(t == null ? '' : t).replace(/\\\\\s/g, ' ').replace(/\\\s/g, ' ').replace(/\\[!,;:]/g, '');
   return splitMath(clean).map(function(g){
@@ -5496,7 +5514,7 @@ function plainEsc(t){
       if(plain && !big) return '<span class="mth" dir="ltr">' + esc(g.s) + '</span>';
       return '<span class="mth' + (big ? ' mth-block' : '') + '" dir="ltr">' + mathHTML(g.s) + '</span>';
     }
-    return esc(g.s).replace(/\*\*([^*\n]{1,140})\*\*/g, '<strong>$1</strong>');
+    return isoLat(esc(g.s).replace(/\*\*([^*\n]{1,140})\*\*/g, '<strong>$1</strong>'));
   }).join('');
 }
 function chemSeg(seg){
@@ -6817,6 +6835,33 @@ function proseHTML(text){
       out += '<div class="ph-eq"><span class="mth" dir="ltr">' + mathHTML(buf.trim()) + '</span></div>';
       continue;
     }
+    /* v263: a markdown table is a table. The model writes them and the app used to print the
+       pipes as text. Any run of lines that starts and ends with a pipe becomes one table, and a
+       separator row under the first line marks that line as the header. A run that is still
+       arriving (one row, no separator yet) is a table too, so a streaming answer never flashes
+       raw pipes. */
+    if(/^\|/.test(s)){
+      flush();
+      let j = i;
+      const rows = [];
+      while(j < lines.length && /^\|/.test(lines[j].trim())){ rows.push(lines[j].trim()); j++; }
+      i = j - 1;
+      const cellsOf = t => t.replace(/^\|/, '').replace(/\|$/, '').split('|').map(x => x.trim());
+      const isSep = t => /^[\s:|-]+$/.test(t.replace(/^\|/, '').replace(/\|$/, '')) && t.indexOf('-') >= 0;
+      const head = cellsOf(rows[0]);
+      const body = (rows.length > 1 && isSep(rows[1])) ? rows.slice(2) : rows.slice(1);
+      let html = '<div class="ph-tbl"><table>';
+      if(head.some(x => x)) html += '<thead><tr>' + head.map(x => '<th>' + rich(x) + '</th>').join('') + '</tr></thead>';
+      html += '<tbody>';
+      for(const r of body){
+        const cs = cellsOf(r);
+        if(cs.every(x => !x)) continue;
+        html += '<tr>' + cs.map(x => '<td>' + rich(x) + '</td>').join('') + '</tr>';
+      }
+      html += '</tbody></table></div>';
+      out += html;
+      continue;
+    }
     const st = s.match(/^(\d{1,2})[.)]\s+(.*)$/);
     if(st){ flush(); out += '<div class="ph-step"><i>' + st[1] + '</i><span>' + rich(st[2]) + '</span></div>'; continue; }
     const bu = s.match(/^[-\u2022]\s+(.*)$/);
@@ -7115,8 +7160,58 @@ function renderThread(){
   }
   const list = threadOf(state.active);
   if(!list.length){ emptyState(); threadEl.scrollTop = 0; stick = true; syncFade(); return; }
-  for(const m of list) threadEl.appendChild(messageNode(m));
+  /* v262: only the newest window is built. A table answer costs about 148 nodes, so a thread
+     of 200 of them used to build 29,700 nodes and block the main thread for 385ms before the
+     first paint. The rest arrives as he scrolls up, without moving what he is reading. */
+  winFrom = Math.max(0, list.length - WIN_INIT);
+  winList = list;
+  if(winFrom > 0) threadEl.appendChild(earlierNode(winFrom));
+  for(let i = winFrom; i < list.length; i++) threadEl.appendChild(messageNode(list[i]));
   scrollDown(true);
+  /* a late layout (fonts, a table settling) can leave the newest message a few pixels short of
+     the bottom; follow once more while he is still at the bottom */
+  setTimeout(() => { try{ if(stick) scrollDown(); }catch(e){} }, 160);
+  syncFade();
+}
+
+/* ================= v262: the thread grows upward on demand ================= */
+const WIN_INIT = 24;   /* messages built on open */
+const WIN_STEP = 24;   /* messages added each time he reaches the top */
+let winFrom = 0;       /* index of the oldest message currently built */
+let winList = null;    /* the exact array that window was built from */
+let winBusy = false;
+
+function earlierNode(from){
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'earlier';
+  b.textContent = T('{n} earlier messages', { n: from });
+  b.addEventListener('click', () => loadEarlier());
+  return b;
+}
+function loadEarlier(){
+  if(winBusy) return;
+  /* the window belongs to the list it was built from: resolving the thread again here could
+     hand back a different chat and throw on a missing message */
+  const list = (winList && winList.length) ? winList : threadOf(state.active);
+  if(winFrom <= 0 || !list || !list.length) return;
+  winBusy = true;
+  try{
+    const before = threadEl.scrollHeight;
+    const prevFrom = Math.max(0, winFrom - WIN_STEP);
+    const btn = threadEl.querySelector('.earlier');
+    if(btn) btn.remove();
+    const frag = document.createDocumentFragment();
+    for(let i = prevFrom; i < winFrom; i++) frag.appendChild(messageNode(list[i]));
+    threadEl.insertBefore(frag, threadEl.firstChild);
+    winFrom = prevFrom;
+    if(winFrom > 0) threadEl.insertBefore(earlierNode(winFrom), threadEl.firstChild);
+    /* no jump: the content above grew by exactly this much, so the scroll offset grows with it
+       and the line he was reading stays under his thumb */
+    threadEl.scrollTop += (threadEl.scrollHeight - before);
+  }catch(e){} finally { winBusy = false; }
+  stick = nearBottom();
+  syncFade();
 }
 
 let stick = true;
@@ -7126,6 +7221,8 @@ threadEl.addEventListener('scroll', () => {
   stick = nearBottom();
   /* v204: the top fade appears only while something is scrolled under the top edge */
   threadEl.classList.toggle('fade-top', threadEl.scrollTop > 2);
+  /* v262: reaching the top brings the previous window in, before he can overscroll into nothing */
+  if(threadEl.scrollTop < 48 && winFrom > 0 && !winBusy) loadEarlier();
 }, { passive: true });
 
 /* Only follow the newest message while he is reading near the bottom.
@@ -8853,10 +8950,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.25';
+const APP_VERSION = '4.26';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '42939b';
+const BUILD_ID = '8f9c88';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -11693,7 +11790,9 @@ Object.assign(DICT.en, {
   'Follow the skin':'Follow the skin','Colour':'Colour'
 });
 /* v261: the admin-only Appearance row was still English in an Arabic screen */
-DICT.ar['Admin panel button'] = 'زر لوحة الإدارة';
+DICT.ar['Admin panel button'] = 'زر لوحة الإدارة'
+DICT.ar['{n} earlier messages'] = '{n} رسالة أقدم'
+DICT.ar['Loading the earlier messages…'] = 'بيجيب الرسايل الأقدم…';
 DICT.ar['The floating button that opens the admin panel. Hiding it leaves the panel in Settings.'] = 'الزر الطاير اللي بيفتح لوحة الإدارة. لما تخفيه، اللوحة تفضل في الإعدادات.';
 DICT.ar['Saved. Not tested yet.'] = 'اتحفظ. لسه مجرّبناهوش.';
 DICT.ar['Not connected.'] = 'مش متوصل.';
