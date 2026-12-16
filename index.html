@@ -239,12 +239,6 @@ body[data-deco="soft"] .deco span:nth-child(3){width:360px;height:240px;left:8%;
 body[data-deco="noise"] .deco{opacity:.13;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E")}
 
-/* corner: one soft light, high in the corner */
-  background-image:radial-gradient(72% 52% at 6% -12%, color-mix(in srgb, var(--surface) 96%, var(--accent) 26%), transparent 76%)}
-
-  border:1.5px solid color-mix(in srgb, var(--ink) 30%, transparent)}
-  border-color:color-mix(in srgb, var(--ink) 16%, transparent)}
-
 /* with a treatment on, the full-screen panel lets 8% of it through so the page
    still reads as one surface */
 /* a treatment or a decoration is only worth having if it reaches the page, so the
@@ -2144,6 +2138,8 @@ html[data-motion="0"] .app::after{transition:none;opacity:0}
 .guest-out{margin-top:14px}
 .guest-out .card{margin-top:0}
 #view-guest .view-body{padding-bottom:40px}
+#guestOut{font-family:var(--sans)}
+#guestOut :not(.mono,.mono *,math,math *){font-family:inherit}
 
 /* ============================================================================
    v91 design layer: everything raised around two things that stay exactly as
@@ -8979,10 +8975,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.27';
+const APP_VERSION = '4.28';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'bde4f7';
+const BUILD_ID = 'b27d35';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -11883,6 +11879,8 @@ DICT.en['All tabs'] = 'All tabs';
 DICT.ar['كل التابات'] = 'كل التابات';
 DICT.ar['The free trial is not live yet'] = 'التجربة المجانية لسه مش شغالة';
 DICT.en['The free trial is not live yet'] = 'The free trial is not live yet';
+DICT.ar['No connection. Press send to try again.'] = 'مفيش اتصال. اضغط إرسال وحاول تاني.';
+DICT.en['No connection. Press send to try again.'] = 'No connection. Press send to try again.';
 DICT.ar['The free trial is not switched on yet, so there are no free questions right now.'] = 'التجربة المجانية لسه متشغلتش، فمفيش أسئلة مجانية دلوقتي.';
 DICT.en['The free trial is not switched on yet, so there are no free questions right now.'] = 'The free trial is not switched on yet, so there are no free questions right now.';
 DICT.ar['Two ways in, both free to start:'] = 'قدامك طريقين، والاتنين مجانيين في الأول:';
@@ -18489,7 +18487,7 @@ function guestSetLeft(n){
    no question, and then says what is actually true: the real count when the trial is
    live, and the honest next step when it is not. */
 function guestTrialProbe(){
-  if(state.guestTrial && state.guestTrial !== 'unknown') return Promise.resolve(state.guestTrial);
+  if(state.guestTrial && state.guestTrial !== 'unknown' && state.guestTrial !== 'net') return Promise.resolve(state.guestTrial);
   if(state.guestProbe) return state.guestProbe;
   state.guestProbe = (async () => {
     let verdict = 'off';
@@ -18501,8 +18499,9 @@ function guestTrialProbe(){
       });
       /* 401 or 403 means the function has no guest branch yet: there is no trial */
       verdict = (res.status === 401 || res.status === 403) ? 'off' : 'live';
-    }catch(e){ verdict = 'off'; }
+    }catch(e){ verdict = 'net'; }
     state.guestTrial = verdict;
+    state.guestProbe = null;
     try{ paintGuest(); }catch(e){}
     return verdict;
   })();
@@ -18564,6 +18563,12 @@ function paintGuest(){
     go.disabled = true;
     inp.disabled = true;
     guestClosed();
+    return;
+  }
+  if(state.guestTrial === 'net'){
+    lab.textContent = T('No connection. Press send to try again.');
+    inp.disabled = false;
+    go.disabled = state.guestBusy || !String(inp.value || '').trim();
     return;
   }
   if(waiting){
