@@ -409,7 +409,9 @@ html[dir="rtl"] .tabs{
 [dir="rtl"] .mth-block{text-align:right}
 .tab{
   position:relative;flex:0 0 auto;scroll-snap-align:center;white-space:nowrap;
-  height:40px;padding:0 8px;
+  /* v258: 44 tall, the same tap floor every other control in the app keeps; the strip
+     used to be 43 and clipped the tab's touch box to 43. */
+  height:44px;padding:0 8px;
   font-size:var(--t4);font-weight:500;
   color:var(--faint);
   transition:color var(--d7) var(--ease);
@@ -418,7 +420,7 @@ html[dir="rtl"] .tabs{
 .tab[aria-selected="true"]{color:var(--ink)}
 .tab{z-index:1}
 .pill{
-  position:absolute;left:0;top:5px;height:30px;width:0;box-sizing:border-box;
+  position:absolute;left:0;top:7px;height:30px;width:0;box-sizing:border-box;
   border-radius:999px;pointer-events:none;z-index:0;
   /* the glass is the enhancement, not the only thing holding the shape: on a device
      where backdrop-filter cannot composite inside a masked scroller the pill used to
@@ -1602,6 +1604,10 @@ a{transition:color var(--d6) var(--ease),opacity var(--d6) var(--ease)}
 .acct-sep{font-size:11.5px;color:var(--faint);text-align:center;margin:12px 0 8px;letter-spacing:.04em}
 .acct-swap{display:block;width:100%;margin:10px 0 0;padding:10px;background:transparent;border:0;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
 .authwin{z-index:60}
+/* v261: a short fade under the auth header, so anything still scrolling past reads as
+   continuing above the card instead of being sliced at the border */
+.authwin .view-hdr{position:relative}
+.authwin .view-hdr::after{content:"";position:absolute;left:0;right:0;top:100%;height:10px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
 .authwin .view-body{padding-top:4px}
 .authwin .acct-top{margin-top:4px}
 
@@ -1620,7 +1626,7 @@ a{transition:color var(--d6) var(--ease),opacity var(--d6) var(--ease)}
 .look-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .look-seg{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
 .look-b{padding:8px 12px;border-radius:999px;border:1px solid var(--line-2);background:transparent;color:var(--muted);
-  font:inherit;font-size:12.5px;cursor:pointer;min-height:36px}
+  font:inherit;font-size:12.5px;cursor:pointer;min-height:44px}  /* v260: the 44 tap floor */
 .look-b.on{border-color:var(--accent);color:var(--ink);background:color-mix(in srgb, var(--accent) 14%, transparent)}
 .look-saved{display:flex;flex-direction:column;gap:8px}
 .look-save-row{display:flex;gap:8px}
@@ -3746,12 +3752,21 @@ html[data-frame] .frame-disc>span,html[data-frame] .frame-disc>img{position:rela
 html[data-frame] .st-frame-mk>canvas{position:absolute;inset:-18%;width:136%;height:136%;border-radius:50%;pointer-events:none;z-index:0}
 /* v240: the letter inside a drawn disc is absolutely centred, never a flow item. As a relative
    span it could land under the disc and read as a stray grey dot whenever the disc was rebuilt. */
-html[data-frame] .frame-disc>.frame-mk-t{position:absolute;inset:0;display:grid;place-items:center;z-index:2;pointer-events:none}
+html[data-frame] .frame-disc>.frame-mk-t,html[data-frame] .st-frame-mk>.frame-mk-t{position:absolute;inset:0;display:grid;place-items:center;z-index:2;pointer-events:none}
 html[data-frame="sakura"] .frame-disc{background:linear-gradient(180deg,rgba(var(--tint),.16),rgba(var(--tint),.06))}
 /* the canvas is the art now: the old gradient stand-ins for these two are gone, not hidden */
 html[data-frame="sakura"] .frame-disc::before,html[data-frame="sakura"] .frame-disc::after,
 html[data-frame="void"] .frame-disc::before,html[data-frame="void"] .frame-disc::after{content:none}
 
+/* v261: these frames paint their own dark disc, so the letter on top has to be light in
+   both themes; without this the avatar letter vanished on a light screen. */
+html[data-frame="sakura"] .frame-disc>.frame-mk-t,.st-frame[data-frame="sakura"] .st-frame-mk>.frame-mk-t,
+html[data-frame="void"] .frame-disc>.frame-mk-t,.st-frame[data-frame="void"] .st-frame-mk>.frame-mk-t,
+html[data-frame="meteor"] .frame-disc>.frame-mk-t,.st-frame[data-frame="meteor"] .st-frame-mk>.frame-mk-t,
+html[data-frame="moonbreak"] .frame-disc>.frame-mk-t,.st-frame[data-frame="moonbreak"] .st-frame-mk>.frame-mk-t,
+html[data-frame="molten"] .frame-disc>.frame-mk-t,.st-frame[data-frame="molten"] .st-frame-mk>.frame-mk-t,
+html[data-frame="smoke"] .frame-disc>.frame-mk-t,.st-frame[data-frame="smoke"] .st-frame-mk>.frame-mk-t,
+html[data-frame="eclipse"] .frame-disc>.frame-mk-t,.st-frame[data-frame="eclipse"] .st-frame-mk>.frame-mk-t{color:#f4f7fc !important;text-shadow:0 1px 3px rgba(0,0,0,.45)}
 html[data-frame="aurora"] .frame-disc{background:radial-gradient(circle at 50% 40%, #10303a 0%, #0b1f2a 60%, #06121a 100%)}
 html[data-frame="aurora"] .frame-disc::before{
   content:"";position:absolute;inset:-5px;border-radius:50%;pointer-events:none;
@@ -5185,6 +5200,11 @@ function cleanVal(v){
 
 const isoOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const WD = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+/* v259: one place for a localised "20 نوفمبر" / "20 Nov" date, so the history cards, the
+   mistakes list and the planner's day headers cannot drift apart again. */
+const MO_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const MO_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function dayMonth(d){ return d.getDate() + ' ' + (langOf(SET.lang).rtl ? MO_AR : MO_EN)[d.getMonth()]; }
 const SUBJ_NAME = { ar:'Arabic', en:'English', math:'Maths', phy:'Physics', chem:'Chemistry', break:'Break', other:'Other' };
 
 const planKey = it => it.date + '|' + it.start + '|' + it.sid;
@@ -6570,7 +6590,8 @@ function planCard(){
     const d = new Date(date + 'T00:00');
     const head = document.createElement('div');
     head.className = 'plan-day';
-    const label = date === today ? T('Today') : (date === isoOf(new Date(Date.now() + 864e5)) ? T('Tomorrow') : T(WD[d.getDay()]) + ' · ' + date.slice(5));
+    /* v259: «الأحد · 20 نوفمبر», not the old bare «الأحد · 12-20» month-day fragment. */
+    const label = date === today ? T('Today') : (date === isoOf(new Date(Date.now() + 864e5)) ? T('Tomorrow') : T(WD[d.getDay()]) + ' · ' + dayMonth(d));
     head.textContent = label;
     wrap.appendChild(head);
     for(const it of days[date]){
@@ -8471,6 +8492,17 @@ function openView(id){
   document.querySelectorAll('.view.on').forEach(o => { if(o !== v) o.classList.remove('on'); });
   if(!v.classList.contains('on')){ HIST.push({ t:'view', id:id }); histPush(); }
   v.classList.remove('out'); v.classList.add('on');
+  /* v261: the auth card used to open already scrolled 313px down, so its first line was cut in
+     half under the header. Opening it starts at the top, every time. */
+  if(id === 'view-auth'){
+    try{
+      const ab = document.getElementById('authBody');
+      if(ab){
+        ab.scrollTop = 0;
+        requestAnimationFrame(() => { try{ ab.scrollTop = 0; }catch(e){} });
+      }
+    }catch(e){}
+  }
 }
 function notePane(){
   const w = document.getElementById('view-settings');
@@ -8595,8 +8627,9 @@ function relDay(ts){
   if(diff <= 0) return T('Today');
   if(diff === 1) return T('Yesterday');
   if(diff < 7) return T('{n} days ago', { n: diff });
-  const mo = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  return d.getDate() + ' ' + mo[d.getMonth()];
+  /* v258: an Arabic interface prints Arabic month names. v259: through dayMonth, so the
+     planner's day headers use the same form. Before this an older chat read "6 Dec". */
+  return dayMonth(d);
 }
 
 function plural(n, one, many){ return n + ' ' + (n === 1 ? one : many); }
@@ -8820,10 +8853,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.24';
+const APP_VERSION = '4.25';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'c88047';
+const BUILD_ID = '42939b';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -9177,7 +9210,7 @@ function setApply(){
     r.style.setProperty('--frRingDot', frSVG("<circle cx='50' cy='50' r='46' fill='none' stroke='" + inkHex(fcA) + "' stroke-width='8' stroke-dasharray='1 7' stroke-linecap='round'/>"));
   }
   /* the shadow behind that letter is the opposite tone, so a mid grey fill still separates */
-  r.style.setProperty('--frInkShadow', fcLum > 0.179 ? 'rgba(255,255,255,.55)' : 'rgba(0,0,0,.5)');
+  r.style.setProperty('--frInkShadow', fcLum > 0.179 ? artInk(.40) : 'rgba(0,0,0,.5)');
   r.setAttribute('data-pcard', SET.pcard || 'plain');
   r.classList.toggle('no-glass', !SET.glass || SET.noTrans);
   r.classList.toggle('no-motion', !SET.motion);
@@ -9635,7 +9668,11 @@ function colourSheet(titleText, current, onPick, groups, opts){
    His reference frames are brush ink and churning light, so these two are drawn on a canvas
    inside the disc instead of faked with gradients. Same component for the picker tile and the
    profile avatar, so the tile is a still of the very same drawing the avatar animates. */
-const FRAME_ART = { sakura: 1, void: 1, meteor: 1, moonbreak: 1, molten: 1, smoke: 1 };
+/* v261: every frame except plain draws on the canvas, so the avatar always wears the frame
+   even where CSS art is invisible; plain stays a bare disc. */
+const FRAME_ART = { ring:1, squircle:1, dots:1, foil:1, gold:1, glow:1, hex:1, sparkle:1, orbits:1,
+  embers:1, crescent:1, arabesque:1, plasma:1, badge:1, spin:1, petals:1, crown:1, confetti:1,
+  sakura:1, void:1, aurora:1, eclipse:1, pulse:1, sand:1, meteor:1, moonbreak:1, molten:1, smoke:1 };
 const ART_CANVASES = new Set();
 let ART_RAF = 0, ART_LAST = 0;
 /* v236: one clock for every drawn frame. A canvas used to start its own time at creation and its
@@ -9686,6 +9723,17 @@ function artSync(root){
     const own = el.closest('[data-frame]');
     const kind = (own && own !== document.documentElement) ? (own.getAttribute('data-frame') || rootKind) : rootKind;
     const has = el.querySelector(':scope>canvas');
+    /* v259: wrapped before the off-screen early return - a tile that is not live gets no canvas,
+       and it used to keep a bare text node, so the light-letter rule never reached it */
+    /* the letter stays above the art: the drawn frames paint an opaque disc, so a bare text
+       node would sit under the canvas and disappear */
+    if(!el.querySelector(':scope>.frame-mk-t')){
+      const txt=[...el.childNodes].filter(n=>n.nodeType===3&&n.nodeValue.trim()).map(n=>n.nodeValue).join('').trim();
+      if(txt){
+        [...el.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove());
+        const sp=document.createElement('span'); sp.className='frame-mk-t'; sp.textContent=txt; el.appendChild(sp);
+      }
+    }
     if(!FRAME_ART[kind]){ if(has) has.remove(); return; }
     /* v243: a picker tile that is not on screen keeps its CSS art and gets no canvas. The grid
        holds 29 tiles and six of them are drawn; creating and painting those six canvases every
@@ -9700,15 +9748,6 @@ function artSync(root){
     el.__artTries = 0; ART_PENDING.delete(el);
     let c = has;
     if(!c){ c = document.createElement('canvas'); c.setAttribute('aria-hidden','true'); el.appendChild(c); }
-    /* the letter stays above the art: the drawn frames paint an opaque disc, so a bare text
-       node would sit under the canvas and disappear */
-    if(!el.querySelector(':scope>.frame-mk-t')){
-      const txt=[...el.childNodes].filter(n=>n.nodeType===3&&n.nodeValue.trim()).map(n=>n.nodeValue).join('').trim();
-      if(txt){
-        [...el.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove());
-        const sp=document.createElement('span'); sp.className='frame-mk-t'; sp.textContent=txt; el.appendChild(sp);
-      }
-    }
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     const px = Math.max(40, Math.round(box.width * 1.36 * dpr));
     let resized = false;
@@ -9727,13 +9766,370 @@ function artSync(root){
   if(ART_PENDING.size && !ART_PENDING_RAF) ART_PENDING_RAF = requestAnimationFrame(artRetryPending);
 }
 
+/* ---- v261: every frame in the list now draws itself -------------------------------
+   Only six frames had a canvas painter, so the rest fell back to CSS that was invisible
+   on the real avatar, and the ones he saw were flat rings. Each frame below is drawn at
+   the same radius as the existing six: R = S/2.72, centre S/2, with 36% of the canvas
+   left free around the disc for halos, petals and crowns. Every design is readable at
+   34px and distinct from its neighbours in silhouette, not only in colour. */
+const ART_LIGHT = () => (document.documentElement.getAttribute('data-theme') === 'light');
+
+/* v261: a neutral stroke has to read on a white tile as well as on a black one */
+function artInk(a){ return (document.documentElement.getAttribute('data-theme') === 'light')
+  ? 'rgba(64,76,94,' + a + ')' : 'rgba(206,220,240,' + a + ')'; }
+function artSetup(c){
+  const g = c.getContext('2d'); if(!g) return null;
+  const S = c.width, R = S/2.72;
+  g.clearRect(0,0,S,S);
+  g.save(); g.translate(S/2, S/2);
+  return {g, S, R};
+}
+function artRing(g, R, w, style, dash){
+  g.save();
+  g.strokeStyle = style; g.lineWidth = w;
+  if(dash) g.setLineDash(dash);
+  g.beginPath(); g.arc(0,0,R,0,6.2832); g.stroke();
+  g.restore();
+}
+function artArc(g, R, a0, a1, w, style){
+  g.save();
+  g.strokeStyle = style; g.lineWidth = w; g.lineCap = 'round';
+  g.beginPath(); g.arc(0,0,R,a0,a1); g.stroke();
+  g.restore();
+}
+function artDotRing(g, R, n, size, style, phase){
+  g.save(); g.fillStyle = style;
+  for(let i=0;i<n;i++){
+    const a = phase + i*6.2832/n;
+    g.beginPath(); g.arc(Math.cos(a)*R, Math.sin(a)*R, size, 0, 6.2832); g.fill();
+  }
+  g.restore();
+}
+function artStar4(g, x, y, r, style){
+  g.save(); g.fillStyle = style; g.beginPath();
+  g.moveTo(x, y-r);
+  g.quadraticCurveTo(x+r*0.16, y-r*0.16, x+r, y);
+  g.quadraticCurveTo(x+r*0.16, y+r*0.16, x, y+r);
+  g.quadraticCurveTo(x-r*0.16, y+r*0.16, x-r, y);
+  g.quadraticCurveTo(x-r*0.16, y-r*0.16, x, y-r);
+  g.fill(); g.restore();
+}
+function artPetal(g, R, a, len, wid, fill){
+  g.save(); g.rotate(a);
+  g.fillStyle = fill;
+  g.beginPath();
+  g.moveTo(0, -R*0.96);
+  g.bezierCurveTo(wid, -R*(0.96+len*0.55), wid*0.55, -R*(0.96+len), 0, -R*(0.96+len));
+  g.bezierCurveTo(-wid*0.55, -R*(0.96+len), -wid, -R*(0.96+len*0.55), 0, -R*0.96);
+  g.fill(); g.restore();
+}
+function artPoly(g, R, sides, rot, w, style){
+  g.save(); g.strokeStyle = style; g.lineWidth = w; g.lineJoin = 'round';
+  g.beginPath();
+  for(let i=0;i<sides;i++){
+    const a = rot + i*6.2832/sides;
+    const x = Math.cos(a)*R, y = Math.sin(a)*R;
+    if(i) g.lineTo(x,y); else g.moveTo(x,y);
+  }
+  g.closePath(); g.stroke(); g.restore();
+}
+
+function drawRing(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  const glow = g.createRadialGradient(0,0,R*0.9, 0,0,R*1.3);
+  glow.addColorStop(0,'rgba(150,190,255,.22)'); glow.addColorStop(1,'rgba(150,190,255,0)');
+  g.fillStyle = glow; g.beginPath(); g.arc(0,0,R*1.3,0,6.2832); g.fill();
+  artRing(g, R, R*0.085, artInk(.95));
+  artRing(g, R*0.995, R*0.02, artInk(.40));
+  g.restore();
+}
+function drawSquircle(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  const r = R*1.0, k = R*0.42;
+  g.save(); g.strokeStyle=artInk(.92); g.lineWidth=R*0.085; g.lineJoin='round';
+  g.beginPath();
+  g.moveTo(-r+k,-r); g.lineTo(r-k,-r); g.quadraticCurveTo(r,-r,r,-r+k);
+  g.lineTo(r,r-k); g.quadraticCurveTo(r,r,r-k,r);
+  g.lineTo(-r+k,r); g.quadraticCurveTo(-r,r,-r,r-k);
+  g.lineTo(-r,-r+k); g.quadraticCurveTo(-r,-r,-r+k,-r);
+  g.closePath(); g.stroke(); g.restore();
+}
+function drawDots(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  artDotRing(g, R*1.02, 24, R*0.052, artInk(.95), 0);
+  artRing(g, R*0.90, R*0.02, artInk(.35));
+  g.restore();
+}
+function drawFoil(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  const gr = g.createLinearGradient(-R,-R,R,R);
+  gr.addColorStop(0,'#8f9bb0'); gr.addColorStop(.28,'#eef3fa'); gr.addColorStop(.52,'#9aa6ba');
+  gr.addColorStop(.74,'#f6f9fd'); gr.addColorStop(1,'#7d8899');
+  artRing(g, R, R*0.13, gr);
+  artArc(g, R*1.0, -2.5, -0.6, R*0.03, 'rgba(255,255,255,.85)');
+  artArc(g, R*1.0, 0.7, 2.2, R*0.03, 'rgba(255,255,255,.6)');
+  g.restore();
+}
+function drawGoldArt(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  const gr = g.createLinearGradient(-R,-R,R,R);
+  gr.addColorStop(0,'#8a5f12'); gr.addColorStop(.3,'#f4d47a'); gr.addColorStop(.55,'#c99a2e');
+  gr.addColorStop(.78,'#ffe9a8'); gr.addColorStop(1,'#7d5510');
+  artRing(g, R, R*0.13, gr);
+  artDotRing(g, R*1.0, 3, R*0.055, 'rgba(255,240,190,.95)', -1.2);
+  g.restore();
+}
+function drawGlow(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  const pulse = 1 + Math.sin(t*1.1)*0.035;
+  const gr = g.createRadialGradient(0,0,R*0.86, 0,0,R*1.34*pulse);
+  gr.addColorStop(0,'rgba(126,196,255,.30)');
+  gr.addColorStop(.55,'rgba(126,196,255,.14)');
+  gr.addColorStop(1,'rgba(126,196,255,0)');
+  g.fillStyle=gr; g.beginPath(); g.arc(0,0,R*1.34*pulse,0,6.2832); g.fill();
+  artRing(g, R, R*0.05, 'rgba(180,224,255,.85)');
+  g.restore();
+}
+function drawHex(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  artPoly(g, R*1.06, 6, -Math.PI/2, R*0.085, artInk(.95));
+  artPoly(g, R*0.86, 6, -Math.PI/2, R*0.02, artInk(.35));
+  g.restore();
+}
+function drawSparkleArt(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  artRing(g, R*0.99, R*0.045, artInk(.75));
+  for(let i=0;i<3;i++){
+    const a = -1.9 + i*2.1 + Math.sin(t*0.8 + i)*0.12;
+    const rr = R*1.12;
+    artStar4(g, Math.cos(a)*rr, Math.sin(a)*rr, R*(0.15 + i*0.03), artInk(.95));
+  }
+  g.restore();
+}
+function drawOrbits(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  g.save(); g.strokeStyle=artInk(.9); g.lineWidth=R*0.055;
+  for(const rot of [-0.5, 0.75]){
+    g.save(); g.rotate(rot + Math.sin(t*0.4)*0.04);
+    g.beginPath(); g.ellipse(0,0,R*1.16, R*0.62, 0, 0, 6.2832); g.stroke(); g.restore();
+  }
+  g.restore();
+  artDotRing(g, R*1.16, 1, R*0.075, artInk(.95), t*0.7);
+  g.restore();
+}
+function drawEmbers(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  artRing(g, R*1.0, R*0.03, 'rgba(255,150,80,.35)');
+  for(let i=0;i<9;i++){
+    const a = -1.35 + i*0.30;
+    const rise = (t*0.16 + i*0.11) % 1;
+    const rr = R*(1.02 + rise*0.30);
+    const al = 0.9*(1-rise);
+    g.save(); g.fillStyle='rgba(255,'+(150+Math.round(60*rise))+',90,'+al.toFixed(3)+')';
+    g.beginPath(); g.arc(Math.cos(a)*rr, Math.sin(a)*rr, R*0.045*(1-rise*0.5), 0, 6.2832); g.fill(); g.restore();
+  }
+  g.restore();
+}
+function drawCrescent(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  g.save();
+  g.strokeStyle=artInk(.92); g.lineWidth=R*0.075; g.lineCap='round';
+  g.beginPath(); g.arc(0,0,R*1.02, -2.45, 2.45); g.stroke();
+  g.strokeStyle='rgba(150,190,255,.55)'; g.lineWidth=R*0.035;
+  g.beginPath(); g.arc(0,0,R*0.86, -2.1, 2.1); g.stroke();
+  g.restore();
+  artStar4(g, Math.cos(-0.6)*R*1.05, Math.sin(-0.6)*R*1.05, R*0.10, artInk(.9));
+  g.restore();
+}
+function drawArabesque(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  g.save(); g.strokeStyle=artInk(.9); g.lineWidth=R*0.045; g.lineCap='round';
+  for(let i=0;i<8;i++){
+    const a = i*6.2832/8;
+    g.save(); g.rotate(a);
+    g.beginPath(); g.moveTo(0,-R*0.94);
+    g.quadraticCurveTo(R*0.30, -R*1.16, 0, -R*1.34);
+    g.stroke(); g.restore();
+  }
+  g.restore();
+  artRing(g, R*0.94, R*0.025, artInk(.55));
+  g.restore();
+}
+function drawPlasma(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  const spin = t*0.35;
+  const gr = g.createConicGradient ? g.createConicGradient(spin, 0, 0) : null;
+  g.save();
+  if(gr){
+    gr.addColorStop(0,'#67e8f9'); gr.addColorStop(.25,'#818cf8'); gr.addColorStop(.5,'#f472b6');
+    gr.addColorStop(.75,'#fbbf24'); gr.addColorStop(1,'#67e8f9');
+    g.strokeStyle = gr;
+  } else g.strokeStyle='rgba(150,180,255,.9)';
+  g.lineWidth = R*0.14; g.beginPath(); g.arc(0,0,R,0,6.2832); g.stroke();
+  g.restore();
+  g.save(); g.globalAlpha=.35; g.filter='blur(' + (R*0.10).toFixed(1) + 'px)';
+  if(gr){ g.strokeStyle=gr; } else g.strokeStyle='rgba(150,180,255,.9)';
+  g.lineWidth=R*0.20; g.beginPath(); g.arc(0,0,R,0,6.2832); g.stroke(); g.restore();
+  g.restore();
+}
+function drawBadge(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  artRing(g, R, R*0.075, artInk(.95));
+  g.save(); g.fillStyle='#e8b23c';
+  g.beginPath(); g.arc(R*0.72, R*0.72, R*0.17, 0, 6.2832); g.fill();
+  g.fillStyle='rgba(30,33,38,.9)';
+  g.beginPath(); g.arc(R*0.72, R*0.72, R*0.07, 0, 6.2832); g.fill();
+  g.restore();
+  g.restore();
+}
+function drawSpin(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  g.save(); g.rotate(t*0.9);
+  artRing(g, R, R*0.09, artInk(.95), [R*0.55, R*0.42]);
+  artRing(g, R*0.90, R*0.02, artInk(.35));
+  g.restore();
+  g.restore();
+}
+function drawPetals(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  for(let i=0;i<6;i++) artPetal(g, R, i*6.2832/6 + Math.sin(t*0.35)*0.05, 0.30, R*0.26, 'rgba(246,168,196,.95)');
+  artRing(g, R*0.99, R*0.05, 'rgba(246,168,196,.85)');
+  g.restore();
+}
+function drawCrownArt(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  artRing(g, R, R*0.05, artInk(.85));
+  g.save();
+  g.fillStyle = '#f2c14e';
+  const w = R*0.52, base = -R*0.92, h = R*0.46;
+  g.beginPath();
+  g.moveTo(-w, base);
+  g.lineTo(-w*0.55, base-h*0.72);
+  g.lineTo(-w*0.18, base-h*0.16);
+  g.lineTo(0, base-h);
+  g.lineTo(w*0.18, base-h*0.16);
+  g.lineTo(w*0.55, base-h*0.72);
+  g.lineTo(w, base);
+  g.closePath(); g.fill();
+  g.fillStyle='rgba(255,240,190,.95)';
+  for(const dx of [-w*0.55, 0, w*0.55]){ g.beginPath(); g.arc(dx, base - h*(dx?0.72:1), R*0.05, 0, 6.2832); g.fill(); }
+  g.restore();
+  g.restore();
+}
+function drawConfetti(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  const cols=['#f472b6','#60a5fa','#fbbf24','#34d399','#a78bfa'];
+  for(let i=0;i<11;i++){
+    const a = i*2.399 + t*0.18;
+    const rr = R*(1.06 + ((i*0.37)%0.26));
+    g.save(); g.translate(Math.cos(a)*rr, Math.sin(a)*rr); g.rotate(a*1.7 + t*0.5);
+    g.fillStyle = cols[i%cols.length];
+    g.fillRect(-R*0.055, -R*0.028, R*0.11, R*0.056);
+    g.restore();
+  }
+  artRing(g, R*0.99, R*0.025, artInk(.40));
+  g.restore();
+}
+function drawSandArt(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  /* a drifting dune band: two soft gold arcs with a dense grain of specks over them */
+  g.save();
+  const band = g.createRadialGradient(0,0,R*0.86, 0,0,R*1.16);
+  band.addColorStop(0,'rgba(236,206,150,0)');
+  band.addColorStop(.5,'rgba(236,206,150,.22)');
+  band.addColorStop(1,'rgba(236,206,150,0)');
+  g.fillStyle=band; g.beginPath(); g.arc(0,0,R*1.16,0,6.2832); g.fill();
+  g.restore();
+  g.save();
+  for(let i=0;i<64;i++){
+    const a = i*2.399 + Math.sin(t*0.25 + i)*0.05;
+    const rr = R*(0.99 + ((i*0.137)%0.20));
+    const al = 0.55 + 0.45*((i*0.29)%1);
+    g.fillStyle='rgba(250,226,176,'+al.toFixed(2)+')';
+    g.beginPath(); g.arc(Math.cos(a)*rr, Math.sin(a)*rr, R*(0.018 + 0.014*((i*0.61)%1)), 0, 6.2832); g.fill();
+  }
+  g.restore();
+  artRing(g, R*0.955, R*0.03, 'rgba(240,212,160,.85)');
+  g.restore();
+}
+function drawAurora(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  g.save(); g.lineCap='round';
+  const bands=[['rgba(64,224,180,.85)',0.0],['rgba(120,150,255,.75)',0.9],['rgba(220,120,255,.55)',1.7]];
+  for(const [col,ph] of bands){
+    g.strokeStyle=col; g.lineWidth=R*0.10;
+    g.beginPath();
+    for(let i=0;i<=36;i++){
+      const a = -2.5 + i*(5.0/36);
+      const wob = Math.sin(a*2.2 + t*0.6 + ph)*R*0.10;
+      const rr = R*1.02 + wob;
+      const x = Math.cos(a)*rr, y = Math.sin(a)*rr;
+      if(i) g.lineTo(x,y); else g.moveTo(x,y);
+    }
+    g.stroke();
+  }
+  g.restore();
+  g.restore();
+}
+function drawEclipse(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  const corona = g.createRadialGradient(0,0,R*0.95, 0,0,R*1.30);
+  corona.addColorStop(0,'rgba(255,236,190,.55)');
+  corona.addColorStop(.45,'rgba(255,210,150,.18)');
+  corona.addColorStop(1,'rgba(255,210,150,0)');
+  g.fillStyle=corona; g.beginPath(); g.arc(0,0,R*1.30,0,6.2832); g.fill();
+  g.save(); g.fillStyle='rgba(14,16,22,.96)'; g.beginPath(); g.arc(0,0,R*0.995,0,6.2832); g.fill(); g.restore();
+  g.save(); g.strokeStyle='rgba(255,244,214,.95)'; g.lineWidth=R*0.035;
+  g.beginPath(); g.arc(0,0,R*1.01, -2.9, 0.35); g.stroke();
+  g.strokeStyle='rgba(255,244,214,.55)'; g.lineWidth=R*0.018;
+  g.beginPath(); g.arc(0,0,R*1.10, -2.2, -0.1); g.stroke();
+  g.restore();
+  g.restore();
+}
+function drawPulseArt(c,t){
+  const s = artSetup(c); if(!s) return; const {g,R} = s;
+  const ph = (t*0.55) % 1;
+  for(let k=0;k<2;k++){
+    const p = (ph + k*0.5) % 1;
+    const rr = R*(1.0 + p*0.34);
+    const al = 0.85*(1-p);
+    g.save(); g.strokeStyle='rgba(255,110,140,'+al.toFixed(3)+')'; g.lineWidth=R*(0.075*(1-p*0.6));
+    g.beginPath(); g.arc(0,0,rr,0,6.2832); g.stroke(); g.restore();
+  }
+  artRing(g, R*0.99, R*0.06, 'rgba(255,110,140,.95)');
+  g.restore();
+}
+
 function artDraw(c, t){
-  if(c.__kind === 'sakura') drawSakura(c, t);
-  else if(c.__kind === 'void') drawVoid(c, t);
-  else if(c.__kind === 'meteor') drawMeteor(c, t);
-  else if(c.__kind === 'moonbreak') drawMoonbreak(c, t);
-  else if(c.__kind === 'molten') drawGold(c, t);
-  else if(c.__kind === 'smoke') drawSmoke(c, t);
+  const k = c.__kind;
+  if(k === 'sakura') drawSakura(c, t);
+  else if(k === 'void') drawVoid(c, t);
+  else if(k === 'meteor') drawMeteor(c, t);
+  else if(k === 'moonbreak') drawMoonbreak(c, t);
+  else if(k === 'molten') drawGold(c, t);
+  else if(k === 'smoke') drawSmoke(c, t);
+  else if(k === 'ring') drawRing(c, t);
+  else if(k === 'squircle') drawSquircle(c, t);
+  else if(k === 'dots') drawDots(c, t);
+  else if(k === 'foil') drawFoil(c, t);
+  else if(k === 'gold') drawGoldArt(c, t);
+  else if(k === 'glow') drawGlow(c, t);
+  else if(k === 'hex') drawHex(c, t);
+  else if(k === 'sparkle') drawSparkleArt(c, t);
+  else if(k === 'orbits') drawOrbits(c, t);
+  else if(k === 'embers') drawEmbers(c, t);
+  else if(k === 'crescent') drawCrescent(c, t);
+  else if(k === 'arabesque') drawArabesque(c, t);
+  else if(k === 'plasma') drawPlasma(c, t);
+  else if(k === 'badge') drawBadge(c, t);
+  else if(k === 'spin') drawSpin(c, t);
+  else if(k === 'petals') drawPetals(c, t);
+  else if(k === 'crown') drawCrownArt(c, t);
+  else if(k === 'confetti') drawConfetti(c, t);
+  else if(k === 'sand') drawSandArt(c, t);
+  else if(k === 'aurora') drawAurora(c, t);
+  else if(k === 'eclipse') drawEclipse(c, t);
+  else if(k === 'pulse') drawPulseArt(c, t);
 }
 
 function artFrame(ts){
@@ -9802,66 +10198,34 @@ function drawSakura(c, t){
   const S=c.width, R=S/2.72;
   g.clearRect(0,0,S,S);
   g.save(); g.translate(S/2,S/2);
-  /* a broad soft pink watercolour wash over the upper left half, behind the ink */
-  const wash=g.createRadialGradient(-R*0.30,-R*0.42,R*0.10, -R*0.18,-R*0.30,R*1.18);
-  wash.addColorStop(0,'rgba(255,198,212,.46)');
-  wash.addColorStop(.45,'rgba(255,176,196,.34)');
-  wash.addColorStop(.75,'rgba(255,158,184,.18)');
-  wash.addColorStop(1,'rgba(255,150,180,0)');
-  g.fillStyle=wash;
-  g.beginPath(); g.ellipse(-R*0.18,-R*0.26,R*1.10,R*1.02,0,0,6.2832); g.fill();
-  /* only a soft vignette on the disc, no fill */
-  g.save(); g.strokeStyle='rgba(255,240,244,.20)'; g.lineWidth=R*0.05;
-  g.shadowColor='rgba(255,220,230,.5)'; g.shadowBlur=R*0.18;
-  g.beginPath(); g.arc(0,0,R*0.95,0,6.2832); g.stroke(); g.restore();
-
-  /* v235: this line turned the whole ink layer with time - a full turn every 224 seconds - so
-     the heavy sweep drifted round the disc and read as upside down depending on when he opened
-     the pane, and never matched the still in the picker. The ink is fixed to its designed
-     orientation at every moment and on every surface. The petals keep falling. */
-  /* one heavy sweep: thick at the lower left, up the left side, across the top, thinning out
-     toward the upper right. The right and bottom right are left bare, as in his frame. */
-  inkRibbon(g,R, 2.52, 2.90, R*1.03, R*0.185, 0.13, +1);
-  /* a second, thinner stroke crossing inside near the top */
-  inkRibbon(g,R, 3.78, 1.35, R*0.78, R*0.105, 0.51, 0);
-  /* a short one at the lower left */
-  inkRibbon(g,R, 2.34, 0.52, R*0.96, R*0.080, 0.83, 0);
-  /* the thin tail where the big sweep runs out at the upper right */
-  inkRibbon(g,R, 5.34, 0.40, R*1.06, R*0.048, 0.66, -1);
-
-  /* petals: they fall. Each one enters above the top of the disc, drifts down past the
-     bottom edge and is immediately replaced at the top, so there is never a moment with
-     none falling. Every petal has its own speed, size, start column and sway, and its
-     phase is staggered, so the fall never reads as a loop that restarts. */
+  /* v260: the pink wash stays at the rim. It used to sit over the upper left of the face and
+     read as one smudge across the letter. */
+  const wash=g.createRadialGradient(0,0,R*0.62, 0,0,R*1.16);
+  wash.addColorStop(0,'rgba(255,170,192,0)');
+  wash.addColorStop(.58,'rgba(255,176,198,.30)');
+  wash.addColorStop(1,'rgba(255,150,180,.10)');
+  g.fillStyle=wash; g.beginPath(); g.arc(0,0,R*1.16,0,6.2832); g.fill();
+  /* the ink: two thin arcs that follow the rim, never crossing the middle */
+  inkRibbon(g,R, 2.62, 2.66, R*0.93, R*0.115, 0.13, +1);
+  inkRibbon(g,R, 5.42, 0.72, R*0.98, R*0.070, 0.66, -1);
+  /* petals: twelve, orbiting in a band between 0.78R and 1.00R, each drifting at its own slow
+     speed, so the blossom sits around the rim and the letter stays clear */
   const PINK=['#ff6f86','#f2546f','#ff8598','#e8475f','#ff97a6'];
-  const NPET=16;
-  for(let i=0;i<NPET;i++){
+  for(let i=0;i<12;i++){
     const seed=i*0.6180339887;
-    const speed=0.10+0.075*((seed*7)%1);          /* turns per second: 0.10 to 0.175 */
-    const phase=((t*speed + seed*3.7) % 1);        /* 0 at the top, 1 past the bottom */
-    const col=(seed*11)%1;
-    const size=R*(0.075+0.075*((seed*5)%1));       /* 0.075R to 0.15R */
-    const swayAmp=R*(0.06+0.10*((seed*13)%1));
-    const swayFreq=0.7+0.9*((seed*17)%1);
-    const x0=(col*2-1)*R*0.86;
-    const x=x0+Math.sin(t*swayFreq+seed*9)*swayAmp;
-    const y=-R*1.12+phase*R*2.30;                  /* enters above, leaves below */
-    if(y>R*1.25) continue;
-    const r=size;
-    g.save(); g.translate(x,y);
-    g.rotate(seed*6.28+Math.sin(t*swayFreq*0.8+seed*5)*0.55);
+    const a=i/12*6.2832+seed*1.7+t*(0.06+0.05*((seed*7)%1))*(i%2?1:-1);
+    const rad=R*(0.79+0.19*((seed*5)%1));
+    const x=Math.cos(a)*rad, y=Math.sin(a)*rad;
+    const r=R*(0.072+0.042*((seed*11)%1));
+    g.save(); g.translate(x,y); g.rotate(a+seed*2.4+Math.sin(t*0.5+seed*6)*0.35);
+    const c2=PINK[i%PINK.length];
     const pg=g.createRadialGradient(0,0,r*0.1,0,0,r);
-    const c2=PINK[Math.floor(col*PINK.length)%PINK.length];
-    pg.addColorStop(0,c2); pg.addColorStop(.78,c2); pg.addColorStop(1,'rgba(255,255,255,0)');
-    /* they fade in at the top edge and out at the bottom, so no petal pops */
-    const fade=Math.min(1, Math.min(phase/0.10, (1-phase)/0.12));
-    g.globalAlpha=(0.55+0.35*((seed*19)%1))*Math.max(0,fade);
-    g.fillStyle=pg;
-    g.beginPath(); g.ellipse(0,0,r,r*0.66,0,0,6.2832); g.fill();
+    pg.addColorStop(0,c2); pg.addColorStop(.72,c2); pg.addColorStop(1,'rgba(255,255,255,0)');
+    g.globalAlpha=0.72+0.24*((seed*19)%1);
+    g.fillStyle=pg; g.beginPath(); g.ellipse(0,0,r,r*0.62,0,0,6.2832); g.fill();
     g.restore();
   }
-  g.globalAlpha=1;
-  g.restore();
+  g.globalAlpha=1; g.restore();
 }
 
 /* ---- four admin decorations, drawn as art rather than gradients ---- */
@@ -9891,6 +10255,12 @@ function drawMeteor(c, t){
     g.beginPath(); g.arc(x,y,R*0.006,0,6.2832);
     g.fillStyle='rgba(255,255,255,'+(0.15+0.35*Math.abs(Math.sin(i*3.1+t*0.6))).toFixed(2)+')'; g.fill();
   }
+  /* v260: the letter sits on a clean patch of sky, so no streak or star runs through it */
+  const scrim=g.createRadialGradient(0,0,R*0.06, 0,0,R*0.52);
+  scrim.addColorStop(0,'rgba(6,10,20,.90)');
+  scrim.addColorStop(.62,'rgba(6,10,20,.62)');
+  scrim.addColorStop(1,'rgba(6,10,20,0)');
+  g.fillStyle=scrim; g.beginPath(); g.arc(0,0,R*0.52,0,6.2832); g.fill();
   g.restore(); g.restore();
 }
 function drawMoonbreak(c, t){
@@ -9898,26 +10268,34 @@ function drawMoonbreak(c, t){
   const S=c.width, R=S/2.72;
   g.clearRect(0,0,S,S); g.save(); g.translate(S/2,S/2);
   const sky=g.createRadialGradient(0,-R*0.2,R*0.1,0,0,R);
-  sky.addColorStop(0,'#141c2c'); sky.addColorStop(1,'#080c16');
+  sky.addColorStop(0,'#101826'); sky.addColorStop(1,'#06090f');
   g.fillStyle=sky; g.beginPath(); g.arc(0,0,R*0.985,0,6.2832); g.fill();
-  const mx=-R*0.16, my=-R*0.14, mr=R*0.60;
-  const mg=g.createRadialGradient(mx-mr*0.3,my-mr*0.35,mr*0.1, mx,my,mr);
-  mg.addColorStop(0,'#fdfefe'); mg.addColorStop(.6,'#e2ecf5'); mg.addColorStop(1,'#b9cbdb');
-  g.beginPath(); g.arc(mx,my,mr,0,6.2832); g.fillStyle=mg;
-  g.shadowColor='rgba(220,240,255,.75)'; g.shadowBlur=R*0.22; g.fill(); g.shadowBlur=0;
-  /* the fracture: a jagged crack across the moon with a dark gap behind it */
+  /* v260: the moon is in shadow. It used to be a white ball behind the letter; a dark face with
+     a bright limb and a glowing break reads the same and keeps the letter legible. */
+  const mr=R*0.80;
+  const face=g.createRadialGradient(-mr*0.35,-mr*0.40,mr*0.10, 0,0,mr);
+  face.addColorStop(0,'#28323f'); face.addColorStop(.55,'#161d28'); face.addColorStop(1,'#0a0e15');
+  g.beginPath(); g.arc(0,0,mr,0,6.2832); g.fillStyle=face; g.fill();
+  g.save();
+  g.strokeStyle='rgba(236,244,255,.90)'; g.lineWidth=R*0.045; g.lineCap='round';
+  g.shadowColor='rgba(214,236,255,.85)'; g.shadowBlur=R*0.22;
+  g.beginPath(); g.arc(0,0,mr,-2.55,1.05); g.stroke();
+  g.restore();
+  g.save();
+  g.shadowColor='rgba(190,225,255,.95)'; g.shadowBlur=R*0.16;
   g.beginPath();
-  let px=mx-mr*0.95, py=my-mr*0.25;
+  let px=-mr*0.92, py=-mr*0.52;
   g.moveTo(px,py);
-  for(let i=1;i<=7;i++){
-    px+=mr*0.28; py+=(i%2?1:-1)*mr*0.16+Math.sin(i*2.1)*mr*0.05;
+  for(let i=1;i<=6;i++){
+    px+=mr*0.30; py+=(i%2?1:-1)*mr*0.15+Math.sin(i*2.1)*mr*0.04;
     g.lineTo(px,py);
   }
-  g.strokeStyle='rgba(12,20,34,.85)'; g.lineWidth=R*0.045; g.lineJoin='miter'; g.stroke();
-  /* dust drifting off the break */
+  g.strokeStyle='rgba(226,240,255,.70)'; g.lineWidth=R*0.030; g.lineJoin='miter'; g.stroke();
+  g.strokeStyle='rgba(255,255,255,.95)'; g.lineWidth=R*0.012; g.stroke();
+  g.restore();
   for(let i=0;i<16;i++){
     const ph=(t*0.18+i*0.09)%1;
-    const x=mx+R*(0.1+0.5*ph)*Math.cos(i*2.4), y=my+R*(0.1+0.5*ph)*Math.sin(i*2.4);
+    const x=R*(0.1+0.5*ph)*Math.cos(i*2.4), y=R*(0.1+0.5*ph)*Math.sin(i*2.4);
     g.beginPath(); g.arc(x,y,R*(0.008+0.010*(1-ph)),0,6.2832);
     g.fillStyle='rgba(232,242,252,'+(0.7*(1-ph)).toFixed(2)+')'; g.fill();
   }
@@ -9983,270 +10361,41 @@ function drawSmoke(c, t){
       g.fillStyle=rg; g.beginPath(); g.arc(x,y,rr,0,6.2832); g.fill();
     }
   }
+  /* v260: the wisps thin out over the face, so the letter keeps a dark clean patch */
+  const scrim=g.createRadialGradient(0,0,R*0.05, 0,0,R*0.50);
+  scrim.addColorStop(0,'rgba(8,10,13,.90)');
+  scrim.addColorStop(.60,'rgba(8,10,13,.64)');
+  scrim.addColorStop(1,'rgba(8,10,13,0)');
+  g.fillStyle=scrim; g.beginPath(); g.arc(0,0,R*0.50,0,6.2832); g.fill();
   g.restore();
 }
 function drawVoid(c, t){
   const g=c.getContext('2d'); if(!g) return;
   const S=c.width, R=S/2.72;
-  g.clearRect(0,0,S,S);
-  g.save(); g.translate(S/2,S/2);
-  /* the navy disc, darker at the edges */
-  const disc=g.createRadialGradient(0,-R*0.28,R*0.08, 0,0,R);
-  disc.addColorStop(0,'#28486d'); disc.addColorStop(.42,'#17395c');
-  disc.addColorStop(.76,'#112542'); disc.addColorStop(1,'#07101e');
+  g.clearRect(0,0,S,S); g.save(); g.translate(S/2,S/2);
+  /* v260: empty space, not an object sitting on the face. A near-black disc that falls away
+     into a deeper middle, one thin cold rim, and distant stars kept off the centre. The white
+     mass this frame used to draw is gone: it read as a snowball and covered the letter. */
+  const disc=g.createRadialGradient(0,-R*0.10,R*0.05, 0,0,R);
+  disc.addColorStop(0,'#05070d'); disc.addColorStop(.62,'#080d18');
+  disc.addColorStop(.92,'#0d1626'); disc.addColorStop(1,'#132036');
   g.fillStyle=disc; g.beginPath(); g.arc(0,0,R*0.985,0,6.2832); g.fill();
-  /* the blue-white light the mass throws around the whole rim */
-  const outer=g.createRadialGradient(0,-R*0.18,R*0.55, 0,-R*0.10,R*1.45);
-  outer.addColorStop(0,'rgba(200,226,255,.17)');
-  outer.addColorStop(.62,'rgba(150,196,255,.08)');
-  outer.addColorStop(1,'rgba(120,170,255,0)');
-  g.fillStyle=outer; g.beginPath(); g.arc(0,0,R*1.45,0,6.2832); g.fill();
+  const hole=g.createRadialGradient(0,0,R*0.02, 0,0,R*0.74);
+  hole.addColorStop(0,'rgba(0,0,0,.92)'); hole.addColorStop(.55,'rgba(0,0,0,.58)');
+  hole.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=hole; g.beginPath(); g.arc(0,0,R*0.74,0,6.2832); g.fill();
   g.save();
-  g.strokeStyle='rgba(212,236,255,.85)'; g.lineWidth=R*0.05;
-  g.shadowColor='rgba(175,215,255,1)'; g.shadowBlur=R*0.40;
-  g.beginPath(); g.arc(0,0,R*0.975,0,6.2832); g.stroke();
-  g.strokeStyle='rgba(246,252,255,.65)'; g.lineWidth=R*0.018;
-  for(const [a0,a1] of [[-2.6,-1.7],[-0.4,0.5],[1.9,2.9]]){
-    g.beginPath(); g.arc(0,0,R*0.985,a0,a1); g.stroke();
-  }
+  g.shadowColor='rgba(150,196,255,.85)'; g.shadowBlur=R*0.30;
+  g.strokeStyle='rgba(198,222,255,.60)'; g.lineWidth=R*0.030;
+  g.beginPath(); g.arc(0,0,R*0.965,0,6.2832); g.stroke();
   g.restore();
-
-  /* the churning mass: soft white light piled across the top and left, spilling over the rim,
-     with hard bright cores and a ragged, dripping lower edge */
-  const soft=(x,y,r,al)=>{
-    const rg=g.createRadialGradient(x,y,0,x,y,r);
-    rg.addColorStop(0,'rgba(255,255,255,'+al+')');
-    rg.addColorStop(.55,'rgba(250,253,255,'+(al*0.92).toFixed(2)+')');
-    rg.addColorStop(.82,'rgba(226,240,255,'+(al*0.35).toFixed(2)+')');
-    rg.addColorStop(1,'rgba(200,226,255,0)');
-    g.fillStyle=rg; g.beginPath(); g.arc(x,y,r,0,6.2832); g.fill();
-  };
-  g.save();
-  /* Shattered light, not a cloud. The mass is built from thin sharp white shards radiating
-     outward with the interior mostly dark, so the white reads as light through gaps. */
-  const CX=-R*0.30, CY=-R*0.46;
-  const shard=(x,y,ang,len,wid,alpha)=>{
-    const ux=Math.cos(ang), uy=Math.sin(ang), nx=-uy, ny=ux;
-    g.beginPath();
-    g.moveTo(x+nx*wid, y+ny*wid);
-    g.lineTo(x+ux*len, y+uy*len);
-    g.lineTo(x-nx*wid, y-ny*wid);
-    g.closePath();
-    g.fillStyle='rgba(255,255,255,'+alpha+')';
-    g.shadowColor='rgba(214,238,255,.85)'; g.shadowBlur=R*0.05;
-    g.fill();
-  };
-  /* a small cool glow around the break, kept tight so the disc stays dark elsewhere */
-  const halo=g.createRadialGradient(CX,CY,R*0.04, CX,CY,R*0.58);
-  halo.addColorStop(0,'rgba(200,228,255,.13)');
-  halo.addColorStop(.55,'rgba(140,186,255,.05)');
-  halo.addColorStop(1,'rgba(120,170,255,0)');
-  g.fillStyle=halo; g.beginPath(); g.arc(CX,CY,R*0.58,0,6.2832); g.fill();
-
-  /* The body: one large irregular white mass across the top half and down the left side,
-     built first at full coverage, then its edge chewed. Not a ball with rays. */
-  const BODY=[[-0.86,0.20],[-0.98,-0.10],[-0.99,-0.55],[-0.80,-0.86],[-0.45,-1.00],
-              [0.00,-1.03],[0.46,-0.88],[0.72,-0.62],[0.76,-0.50],[0.52,-0.44],
-              [0.20,-0.36],[-0.10,-0.28],[-0.44,-0.12],[-0.70,0.04]];
-  const jag=(k)=>0.5+0.5*Math.sin(k*12.9898+t*0.30)*Math.sin(k*78.233+1.7);
-  const path=[], norms=[];
-  for(let i=0;i<BODY.length;i++){
-    const a0=BODY[i], a1=BODY[(i+1)%BODY.length];
-    const dx=a1[0]-a0[0], dy=a1[1]-a0[1], seg=Math.hypot(dx,dy)||1;
-    const steps=Math.max(2,Math.round(seg*5));
-    for(let k=0;k<steps;k++){
-      const f=k/steps;
-      const x=a0[0]+dx*f, y=a0[1]+dy*f;
-      const nx=-dy/seg, ny=dx/seg;
-      let d=(jag(path.length*1.7)-0.5)*0.115+(jag(path.length*0.7)-0.5)*0.045
-            +(jag(path.length*4.3)-0.5)*0.030;
-      if(y>-0.34) d*=1.7;
-      path.push([x+nx*d, y+ny*d]); norms.push([nx,ny]);
-    }
+  for(let i=0;i<22;i++){
+    const a=i*2.399+t*0.03, rad=R*(0.52+0.40*((i*0.618)%1));
+    const x=Math.cos(a)*rad, y=Math.sin(a)*rad;
+    const r=R*(0.006+0.007*((i*0.37)%1));
+    g.beginPath(); g.arc(x,y,r,0,6.2832);
+    g.fillStyle='rgba(226,240,255,'+(0.25+0.45*Math.abs(Math.sin(i*1.7+t*0.5))).toFixed(2)+')'; g.fill();
   }
-  g.beginPath();
-  path.forEach((q,i)=>{ const px=q[0]*R, py=q[1]*R; i?g.lineTo(px,py):g.moveTo(px,py); });
-  g.closePath();
-  const bodyFill=g.createLinearGradient(-R*0.9,-R*0.95, R*0.6, R*0.25);
-  bodyFill.addColorStop(0,'rgba(255,255,255,.98)');
-  bodyFill.addColorStop(.55,'rgba(250,253,255,.95)');
-  bodyFill.addColorStop(1,'rgba(216,236,255,.86)');
-  g.fillStyle=bodyFill; g.shadowColor='rgba(206,232,255,.85)'; g.shadowBlur=R*0.09; g.fill();
-
-  /* the edge: short fine spikes that follow the contour of the body, never rays from a centre */
-  g.shadowColor='rgba(214,238,255,.8)'; g.shadowBlur=R*0.04;
-  for(let i=0;i<path.length;i++){
-    const q=path[i], n=norms[i];
-    if(q[1]>0.10) continue;
-    const len=(0.035+0.075*Math.abs(Math.sin(i*1.9+t*0.35)))*R;
-    const wid=(0.008+0.008*Math.abs(Math.sin(i*3.3)))*R;
-    const bx=q[0]*R, by=q[1]*R;
-    const tx=bx+n[0]*len, ty=by+n[1]*len;
-    const px=-n[1], py=n[0];
-    g.beginPath();
-    g.moveTo(bx+px*wid, by+py*wid); g.lineTo(tx,ty); g.lineTo(bx-px*wid, by-py*wid);
-    g.closePath();
-    g.fillStyle='rgba(255,255,255,'+(0.60+0.38*Math.abs(Math.sin(i*2.1)))+')'; g.fill();
-  }
-
-  /* blue-grey shading inside the body so it is not a flat white dome */
-  for(let i=0;i<11;i++){
-    const cx=(-0.80+0.17*i)*R, cy=(-0.80+0.24*Math.abs(Math.sin(i*2.1)))*R;
-    const rr=(0.09+0.13*Math.abs(Math.sin(i*1.3)))*R;
-    const sh=g.createRadialGradient(cx,cy,0,cx,cy,rr);
-    sh.addColorStop(0,'rgba(118,148,186,'+(0.34+0.26*Math.abs(Math.sin(i*1.9))).toFixed(2)+')');
-    sh.addColorStop(1,'rgba(132,160,194,0)');
-    g.fillStyle=sh; g.shadowBlur=0; g.beginPath(); g.arc(cx,cy,rr,0,6.2832); g.fill();
-  }
-  /* torn strips hanging off the lower edge of the body */
-  for(let i=0;i<7;i++){
-    const q=path[(i*17+9)%path.length], n=norms[(i*17+9)%path.length];
-    if(q[1]<-0.25) continue;
-    const bx=q[0]*R, by=q[1]*R;
-    const len=(0.06+0.10*Math.abs(Math.sin(i*2.3)))*R;
-    const wid=(0.018+0.016*Math.abs(Math.sin(i*1.7)))*R;
-    g.beginPath();
-    g.moveTo(bx-wid,by); g.lineTo(bx+wid,by);
-    g.lineTo(bx+wid*0.15, by+len);
-    g.closePath();
-    g.fillStyle='rgba(248,252,255,.9)'; g.shadowColor='rgba(210,236,255,.8)'; g.shadowBlur=R*0.05; g.fill();
-  }
-
-  /* detached fragments breaking away from the edge, so the border is not one continuous line */
-  for(let i=0;i<11;i++){
-    const q=path[(i*13)%path.length], n=norms[(i*13)%path.length];
-    const off=(0.06+0.09*Math.abs(Math.sin(i*2.3)))*R;
-    const cx=q[0]*R+n[0]*off, cy=q[1]*R+n[1]*off;
-    const sz=(0.014+0.020*Math.abs(Math.sin(i*1.7)))*R;
-    g.beginPath();
-    for(let k=0;k<4;k++){
-      const aa=k*1.5708+i*1.1, rad=sz*(0.5+0.8*Math.abs(Math.sin(i*2.9+k*2.1)));
-      const qx=cx+Math.cos(aa)*rad, qy=cy+Math.sin(aa)*rad;
-      k?g.lineTo(qx,qy):g.moveTo(qx,qy);
-    }
-    g.closePath();
-    g.fillStyle='rgba(250,253,255,'+(0.6+0.35*Math.abs(Math.sin(i*2.5)))+')';
-    g.shadowColor='rgba(210,236,255,.8)'; g.shadowBlur=R*0.05; g.fill();
-  }
-
-  /* the boundary band: the solid body stops short and the rest of the transition is scattered
-     pieces of different sizes with navy showing between them, fading outward */
-  const bx0=0.80, by0=-0.48, bx1=-0.90, by1=0.22;
-  const bdx=bx1-bx0, bdy=by1-by0, blen=Math.hypot(bdx,bdy);
-  const bnx=-bdy/blen, bny=bdx/blen;
-  for(let i=0;i<54;i++){
-    const r1=((i*0.6180339887)%1), r2=((i*0.7548776662)%1), r3=((i*0.3819660113)%1);
-    const t=r1, off=(r2*0.46-0.14)*R;
-    const cx=(bx0+bdx*t)*R+bnx*off+Math.sin(i*2.3)*R*0.015;
-    const cy=(by0+bdy*t)*R+bny*off+Math.cos(i*1.9)*R*0.015;
-    const sz=(0.007+0.072*r3*r3)*R;
-    const fade=1-Math.max(0,off)/(0.32*R);
-    g.beginPath();
-    const nv=3+(i%3);
-    for(let k=0;k<nv;k++){
-      const aa=k*(6.2832/nv)+i*1.3, rad=sz*(0.35+1.15*Math.abs(Math.sin(i*3.3+k*2.1)));
-      const qx=cx+Math.cos(aa)*rad, qy=cy+Math.sin(aa)*rad*0.9;
-      k?g.lineTo(qx,qy):g.moveTo(qx,qy);
-    }
-    g.closePath();
-    g.fillStyle='rgba(250,253,255,'+(0.12+0.86*Math.max(0,fade)).toFixed(2)+')';
-    g.shadowBlur=0; g.fill();
-  }
-
-  /* the fringe: dozens of separate white pieces along the boundary, navy showing between
-     them, alpha fading outward so the white dissolves into the disc instead of stopping */
-  for(let i=0;i<92;i++){
-    const q=path[(i*7)%path.length], n=norms[(i*7)%path.length];
-    if(q[1]>0.20) continue;
-    const r1=((i*0.6180339887)%1), r2=((i*0.7548776662)%1);
-    const off=(0.015+0.20*r1)*R;
-    const cx=q[0]*R+n[0]*off+Math.sin(i*3.1)*R*0.02;
-    const cy=q[1]*R+n[1]*off+Math.cos(i*2.7)*R*0.02;
-    const sz=(0.013+0.045*r2)*R;
-    const fade=1-off/(0.24*R);
-    g.beginPath();
-    for(let k=0;k<3;k++){
-      const aa=k*2.0944+i*1.7, rad=sz*(0.55+0.9*Math.abs(Math.sin(i*2.9+k*2.3)));
-      const qx=cx+Math.cos(aa)*rad, qy=cy+Math.sin(aa)*rad;
-      k?g.lineTo(qx,qy):g.moveTo(qx,qy);
-    }
-    g.closePath();
-    g.fillStyle='rgba(252,254,255,'+(0.10+0.86*Math.max(0,fade)).toFixed(2)+')';
-    g.shadowColor='rgba(210,236,255,.8)'; g.shadowBlur=R*0.035; g.fill();
-  }
-  /* narrow white fingers pushing out of the edge into the navy */
-  for(let i=0;i<24;i++){
-    const q=path[(i*11+5)%path.length], n=norms[(i*11+5)%path.length];
-    if(q[1]>0.05) continue;
-    const len=(0.05+0.11*Math.abs(Math.sin(i*1.9)))*R;
-    const wid=(0.010+0.012*Math.abs(Math.sin(i*3.1)))*R;
-    const bx=q[0]*R, by=q[1]*R;
-    const px=-n[1], py=n[0];
-    g.beginPath();
-    g.moveTo(bx+px*wid,by+py*wid);
-    g.lineTo(bx+n[0]*len+px*wid*0.15, by+n[1]*len+py*wid*0.15);
-    g.lineTo(bx-px*wid,by-py*wid);
-    g.closePath();
-    g.fillStyle='rgba(255,255,255,'+(0.45+0.45*Math.abs(Math.sin(i*2.3)))+')'; g.fill();
-  }
-
-  /* lighter patches so the white is not one flat tone */
-  for(let i=0;i<8;i++){
-    const cx=(-0.72+0.20*i)*R, cy=(-0.66+0.18*Math.abs(Math.sin(i*2.6)))*R;
-    const rr=(0.06+0.09*Math.abs(Math.sin(i*1.4)))*R;
-    const lg=g.createRadialGradient(cx,cy,0,cx,cy,rr);
-    lg.addColorStop(0,'rgba(255,255,255,.55)'); lg.addColorStop(1,'rgba(255,255,255,0)');
-    g.fillStyle=lg; g.shadowBlur=0; g.beginPath(); g.arc(cx,cy,rr,0,6.2832); g.fill();
-  }
-  /* a few small irregular dark holes inside the body, not big angular chevrons */
-  for(let i=0;i<6;i++){
-    const cx=(-0.62+0.26*i+Math.sin(i*2.3)*0.08)*R, cy=(-0.62+0.22*Math.abs(Math.sin(i*1.7)))*R;
-    const sz=(0.030+0.028*Math.abs(Math.sin(i*2.6)))*R;
-    g.beginPath();
-    for(let k=0;k<6;k++){
-      const aa=k*1.0472+i*0.7, rad=sz*(0.40+0.9*Math.abs(Math.sin(i*3.1+k*2.3)));
-      const qx=cx+Math.cos(aa)*rad, qy=cy+Math.sin(aa)*rad*0.85;
-      k?g.lineTo(qx,qy):g.moveTo(qx,qy);
-    }
-    g.closePath();
-    g.fillStyle='rgba(10,24,44,.90)'; g.shadowBlur=0; g.fill();
-  }
-  /* two small bright cores only; the rest is glow */
-  for(let i=0;i<2;i++){
-    const cx=CX+R*0.05*(i?1:-1), cy=CY-R*0.08+i*R*0.05;
-    g.beginPath(); g.arc(cx,cy,R*0.024,0,6.2832);
-    g.fillStyle='rgba(255,255,255,1)'; g.shadowColor='rgba(255,255,255,1)'; g.shadowBlur=R*0.16; g.fill();
-  }
-  /* thin vertical drips running down the left edge, tapering */
-  for(let i=0;i<5;i++){
-    const dx=-R*(0.86-0.05*i), top=R*(0.10+i*0.09)+Math.sin(t*0.6+i)*R*0.015;
-    const len=R*(0.16+0.14*Math.abs(Math.sin(i*2.3)));
-    g.beginPath();
-    g.moveTo(dx-R*0.010, top);
-    g.lineTo(dx+R*0.010, top);
-    g.lineTo(dx, top+len);
-    g.closePath();
-    g.fillStyle='rgba(248,252,255,.82)'; g.shadowColor='rgba(200,230,255,.8)'; g.shadowBlur=R*0.07; g.fill();
-  }
-  /* small sharp chips separated from the mass, mostly to the left */
-  for(let i=0;i<8;i++){
-    const cx=-R*(0.88+0.34*((i*7%9)/9)), cy=-R*0.34+(i*0.11)*R;
-    const cr=R*(0.014+0.020*((i*5%7)/7));
-    g.beginPath();
-    g.moveTo(cx, cy-cr);
-    g.lineTo(cx+cr*0.7, cy+cr*0.5);
-    g.lineTo(cx-cr*0.6, cy+cr*0.3);
-    g.closePath();
-    g.fillStyle='rgba(246,251,255,.9)'; g.shadowColor='rgba(200,230,255,.9)'; g.shadowBlur=R*0.05; g.fill();
-  }
-  /* sparks breaking off */
-  for(let i=0;i<18;i++){
-    const ph=((t*0.28+i*0.163)%1), a=-3.05+((i*0.41)%1)*3.2;
-    const rr=R*(0.60+ph*0.72);
-    g.beginPath(); g.arc(Math.cos(a)*rr, Math.sin(a)*rr*0.82-R*0.12, Math.max(1,R*0.014*(1-ph*0.6)),0,6.2832);
-    g.fillStyle='rgba(236,246,255,'+((1-ph)*0.9).toFixed(2)+')'; g.shadowBlur=0; g.fill();
-  }
-  g.restore();
   g.restore();
 }
 
@@ -10256,20 +10405,29 @@ setInterval(() => { try{ artSync(); }catch(e){} }, 700);
 /* v228: one list, used by the picker and by the gate that decides what may render.
    A decoration that needs the admin account is never drawn for anyone else, whatever the
    stored flag says, because this check runs before anything is painted. */
+/* v261: every frame carries its own English name in the fifth column, so an English
+   interface can never print an Arabic frame name again. frameLabel() also falls back to
+   the capitalised id if a future frame is added without one, instead of leaking Arabic. */
 const FRAME_LIST = [
-  ['plain','بدون','free'],['ring','حلقة','free'],['squircle','مربع ناعم','free'],['dots','منقّط','free'],
-  ['foil','فضي','sub'],['gold','ذهبي','sub'],['glow','متوهج','sub'],['hex','سداسي','sub'],['sparkle','لمعة','sub'],
-  ['orbits','مدار','sub'],['embers','شرار','sub'],['crescent','قمر','sub'],['arabesque','زخرفة','sub'],['plasma','بلازما','sub'],
-  ['badge','شارة','admin'],['spin','دوّار','admin'],['petals','ورد','admin'],['crown','تاج','admin'],['confetti','كونفيتي','admin'],
+  ['plain','بدون','free',false,'None'],['ring','حلقة','free',false,'Ring'],['squircle','مربع ناعم','free',false,'Squircle'],['dots','منقّط','free',false,'Dotted'],
+  ['foil','فضي','sub',false,'Silver'],['gold','ذهبي','sub',false,'Gold'],['glow','متوهج','sub',false,'Glow'],['hex','سداسي','sub',false,'Hex'],['sparkle','لمعة','sub',false,'Sparkle'],
+  ['orbits','مدار','sub',false,'Orbits'],['embers','شرار','sub',false,'Embers'],['crescent','قمر','sub',false,'Crescent'],['arabesque','زخرفة','sub',false,'Arabesque'],['plasma','بلازما','sub',false,'Plasma'],
+  ['badge','شارة','admin',false,'Badge'],['spin','دوّار','admin',false,'Spin'],['petals','ورد','admin',false,'Petals'],['crown','تاج','admin',false,'Crown'],['confetti','كونفيتي','admin',false,'Confetti'],
   /* the two newest admin frames follow the admin-panel rule: not listed at all for anyone
      else, rather than listed and locked. The fourth field means "hidden unless allowed". */
-  ['sakura','ساكورا','admin',true],['void','الفراغ اللانهائي','admin',true],
-  ['aurora','شفق','admin',true],['eclipse','كسوف','admin',true],
-  ['pulse','نبض','admin',true],['sand','رمل','admin',true],
+  ['sakura','ساكورا','admin',true,'Sakura'],['void','الفراغ اللانهائي','admin',true,'Void'],
+  ['aurora','شفق','admin',true,'Aurora'],['eclipse','كسوف','admin',true,'Eclipse'],
+  ['pulse','نبض','admin',true,'Pulse'],['sand','رمل','admin',true,'Sand'],
   /* the four decorations from the Discord shop, drawn the same way as the rest of the art */
-  ['meteor','نيازك','admin',true],['moonbreak','قمر مكسور','admin',true],
-  ['molten','ذهب مذاب','admin',true],['smoke','دخان','admin',true]
+  ['meteor','نيازك','admin',true,'Meteor'],['moonbreak','قمر مكسور','admin',true,'Moonbreak'],
+  ['molten','ذهب مذاب','admin',true,'Molten gold'],['smoke','دخان','admin',true,'Smoke']
 ];
+/* one place that decides what a frame is called in the current language */
+function frameLabel(e){
+  if(!e) return '';
+  if(SET.lang === 'en') return e[4] || (e[0].charAt(0).toUpperCase() + e[0].slice(1));
+  return T(e[1]);
+}
 function frameOkNow(v){
   const e = FRAME_LIST.find(x => x[0] === v);
   if(!e) return true;                       /* an unknown value falls back to plain */
@@ -11534,6 +11692,9 @@ Object.assign(DICT.en, {
   'كونفيتي':'Confetti','ورد':'Petals','تاج':'Crown',
   'Follow the skin':'Follow the skin','Colour':'Colour'
 });
+/* v261: the admin-only Appearance row was still English in an Arabic screen */
+DICT.ar['Admin panel button'] = 'زر لوحة الإدارة';
+DICT.ar['The floating button that opens the admin panel. Hiding it leaves the panel in Settings.'] = 'الزر الطاير اللي بيفتح لوحة الإدارة. لما تخفيه، اللوحة تفضل في الإعدادات.';
 DICT.ar['Saved. Not tested yet.'] = 'اتحفظ. لسه مجرّبناهوش.';
 DICT.ar['Not connected.'] = 'مش متوصل.';
 DICT.ar['Ask, or send a photo'] = 'اسأل على أي حاجة';
@@ -13061,7 +13222,9 @@ function setPaletteControl(){
     return row;
   }
   wrap.appendChild(segRow('Background', [['flat','Flat'],['lift','Lift'],['haze','Haze'],['vignette','Vignette']], 'bgtreat'));
-  wrap.appendChild(segRow('Decoration', [['none','Off'],['soft','Soft forms'],['noise','Noise']], 'deco'));
+  /* v260: the no-decoration chip said «مقفول» (locked) because it reused the switch word 'Off'.
+     It now uses the same word as the Design studio's own list, «بدون» / None. */
+  wrap.appendChild(segRow('Decoration', [['none','None'],['soft','Soft forms'],['noise','Noise']], 'deco'));
 
   const savedBox = document.createElement('div');
   savedBox.className = 'look-saved';
@@ -15428,7 +15591,8 @@ function studioBlock(){
   }
   const FRAMES = FRAME_LIST;
   const myTier = tierNow();
-  FRAMES.forEach(([v, lab, need, hiddenUnlessAllowed]) => {
+  FRAMES.forEach((row) => {
+    const [v, lab, need, hiddenUnlessAllowed] = row;
     const adminFrame = need === 'admin';
     /* an admin frame is never listed for anyone else: no tile, no heading, nothing */
     if(adminFrame && !amAdmin) return;
@@ -15437,7 +15601,7 @@ function studioBlock(){
     const cell = mk('button', 'st-frame' + ((typeof isSignedIn === 'function' && isSignedIn() && SET.frame === v) ? ' on' : '') + (locked ? ' locked' : ''));
     cell.type = 'button';
     cell.setAttribute('data-frame', v);
-    cell.setAttribute('aria-label', T(lab) + (locked ? ', ' + T('locked') : ''));
+    cell.setAttribute('aria-label', frameLabel(row) + (locked ? ', ' + T('locked') : ''));
     const disc = mk('span', 'st-frame-mk');
     disc.textContent = (SET.initial || 'M').slice(0,1).toUpperCase();
     if(typeof isSignedIn === 'function' && isSignedIn() && SET.avatar){ disc.textContent = ''; disc.style.backgroundImage = 'url("' + SET.avatar + '")'; disc.style.backgroundSize = 'cover'; disc.style.backgroundPosition = 'center'; }
@@ -15447,7 +15611,7 @@ function studioBlock(){
       lk.innerHTML = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/></svg>';
       cell.appendChild(lk);
     }
-    cell.appendChild(mk('span', 'st-frame-t', T(lab)));
+    cell.appendChild(mk('span', 'st-frame-t', frameLabel(row)));
     /* v135: a locked tile used to explain itself only in a toast he could miss. The tile
        now carries the sentence under its name, at 9px, in the accent colour. */
     if(locked) cell.appendChild(mk('span', 'st-need', need === 'admin' ? T('Admin account only') : T('Subscriber plan')));
@@ -18419,6 +18583,14 @@ function authPanel(onChange){
     ui.go.textContent = up ? T('Create account') : T('Sign in');
     ui.pw.autocomplete = up ? 'new-password' : 'current-password';
     ui.forgot.hidden = up;
+    /* v261: switching tabs closed the «forgot your password» link but left its panel open, so
+       the signup form sat under a recovery email field and a second submit. The whole panel
+       resets on either switch, message included. */
+    if(ui.fbox){
+      ui.fbox.hidden = true;
+      const fm = ui.fbox.querySelector('.auth-msg');
+      if(fm){ fm.textContent = ''; fm.classList.remove('bad'); }
+    }
     if(!up) ui.pw2.value = '';
     ui.msg.textContent = '';
     ui.msg.classList.remove('bad');
@@ -18928,9 +19100,19 @@ function acctBlock(standalone){
     toSign.textContent = T('Sign in or create an account');
     toSign.addEventListener('click', () => {
       const p = wrap.querySelector('.authx');
-      if(p){ p.hidden = false; try{ p.scrollIntoView({ block:'nearest' }); }catch(e){} }
-      const f = wrap.querySelector('.authx input[type="email"]');
-      if(f) try{ f.focus(); }catch(e){}
+      /* v261: «nearest» stopped the card wherever it landed and the focus then dragged the body
+         a further 313px, so the card opened with a line sliced in half under the header. The
+         card now lands with its own top edge at the top of the scroller and the focus does not
+         scroll at all. */
+      /* v261: the card opened by dragging the scroller to its very end, which left a line of the
+         pitch sliced in half under the header. The form is taller than the screen, so no scroll
+         can put its top at the header either. The card now simply appears below the pitch and
+         the screen stays at the top, so nothing is ever cut. */
+      if(p) p.hidden = false;
+      try{
+        const scroller = document.getElementById('authBody');
+        if(scroller){ scroller.scrollTop = 0; requestAnimationFrame(() => { try{ scroller.scrollTop = 0; }catch(e){} }); }
+      }catch(e){}
     });
     alt.appendChild(toSign);
     pitch.appendChild(alt);
