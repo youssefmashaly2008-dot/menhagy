@@ -2063,6 +2063,10 @@ html[data-theme="light"] .auth-go{border:1px solid var(--line)}
 /* answer hierarchy inside a long answer */
 .prose{white-space:normal}
 .ph-p{white-space:pre-wrap;margin:0 0 10px}
+/* v278: the first line of an answer sat a few pixels under the card's own edge, which is
+   why a tall glyph could be shaved by it. The card carries the room, nothing else moves. */
+.msg-ai .prose{padding-top:12px}
+.msg-ai .prose > .ph-p:first-child{margin-top:0}
 .ph-p:last-child{margin-bottom:0}
 .ph-h{
   font-weight:600;color:var(--ink);letter-spacing:-.01em;
@@ -2203,7 +2207,10 @@ html[data-theme="light"]{
 
 /* ---------- the composer keeps its glass; the inside gets roomier ---------- */
 .composer{padding:7px}
-.composer textarea{font-size:var(--t7);padding:13px 4px;min-height:46px}
+.composer textarea{font-size:var(--t7);padding:10px 4px;min-height:44px;height:44px;line-height:24px}
+/* v278: the box is one line at rest, level with the 44px controls, and the placeholder
+   never wraps into a second line it cannot show */
+.composer textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plus,.mic,.send{width:44px;height:44px}
 .plus{background:rgba(var(--tint),.07);border:1px solid var(--line-2)}
 .send:active,.plus:active{transform:scale(var(--press))}
@@ -4599,7 +4606,7 @@ const SUBJECTS = [
   {
     id: 'fr', label: 'Second language', color: '#9A8BB5',
     placeholder: 'Ask, or send a photo',
-    placeholderFr: 'Pose ta question, ou envoie une photo.',
+    placeholderFr: 'Pose ta question…',
     startersFr: [
       'Explique la différence entre le passé composé et l\'imparfait, avec un exemple pour chacun',
       'Explique les pronoms compléments et quand employer chacun',
@@ -5481,7 +5488,7 @@ function subjLang(id){
 function phFor(s){
   const l = subjLang(s && s.id);
   if(l === 'en') return 'Ask, or send a photo';
-  if(l === 'fr') return 'Pose ta question, ou envoie une photo.';
+  if(l === 'fr') return 'Pose ta question…';
   return 'اسأل، أو ابعت صورة';
 }
 function profileContext(id){
@@ -7545,19 +7552,6 @@ function growHeight(){
     /* v276: an empty box still has to show its whole placeholder. A long placeholder in a
        narrow box wraps to two lines and the 44px floor clipped the second one, so the floor
        is measured from the placeholder itself. */
-    if(!inputEl.value){
-      const cs = getComputedStyle(inputEl);
-      const probe = document.createElement('div');
-      probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;'
-        + 'white-space:pre-wrap;word-break:break-word;font:' + cs.font
-        + ';line-height:' + cs.lineHeight + ';padding:' + cs.padding
-        + ';width:' + inputEl.clientWidth + 'px;';
-      probe.textContent = inputEl.placeholder || '';
-      document.body.appendChild(probe);
-      const ph = probe.getBoundingClientRect().height;
-      probe.remove();
-      if(ph > h) h = ph;
-    }
     inputEl.style.height = Math.min(h, 132) + 'px';
   }catch(e){}
 }
@@ -9197,7 +9191,7 @@ const SET_KEY = 'menhagy.settings.v1';
 const APP_VERSION = '4.30';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'd2f6a8';
+const BUILD_ID = 'a4c9e6';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
