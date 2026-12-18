@@ -911,6 +911,10 @@ body.busy .stream-bar{opacity:.9}
 .plan-it[data-st="partial"] .plan-s{border-color:var(--accent);color:var(--accent)}
 .plan-it[data-st="missed"] .plan-s{border-color:var(--line-2);color:var(--faint)}
 .plan-it[data-st="done"] .plan-b{color:var(--muted)}
+.plan-it[data-st="done"] .plan-tt{text-decoration:line-through;text-decoration-thickness:1px}
+.plan-it[data-st="done"] .plan-t{color:var(--faint)}
+.plan-it[data-st="done"]{background:rgba(var(--tint),.03)}
+.plan-it[data-st="done"] .plan-s{background:var(--accent);border-color:var(--accent);color:var(--bg)}
 .plan-it:active{background:rgba(var(--tint),.05)}
 
 .exhaust{
@@ -5358,7 +5362,7 @@ const SUBJ_NAME = { ar:'Arabic', en:'English', math:'Maths', phy:'Physics', chem
 const planKey = it => it.date + '|' + it.start + '|' + it.sid;
 const savePlan = () => writeJSON(LS_PLAN, state.plan);
 
-function mergePlan(items){
+function mergePlan(items, replaceTodo){
   const today = isoOf(new Date());
   const cur = (state.plan && state.plan.items) || [];
   const seen = new Set();
@@ -5372,11 +5376,113 @@ function mergePlan(items){
     it.status = old ? old.status : 'todo';
     next.push(it);
   }
-  for(const old of cur) if(!seen.has(old.id) && old.date < today) next.push(old);
+  const incomingDates = new Set(items.map(i => i.date));
+  for(const old of cur){
+    if(seen.has(old.id)) continue;
+    if(old.date < today){ next.push(old); continue; }
+    /* v282: the finished plan is authoritative for its own day, but only over rows he has
+       not ticked. The streaming frames merged the same blocks with the starts the model
+       wrote before the total was corrected, so those leftovers would sit beside the real
+       rows. A row he ticked is never dropped. */
+    if(replaceTodo && incomingDates.has(old.date) && (old.status || 'todo') === 'todo') continue;
+    next.push(old);
+  }
   next.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
   state.plan = { items: next, updated: Date.now() };
   savePlan();
   return next;
+}
+
+/* ================= a plan has to add up to the hours he typed =================
+   v282: the block is the model's, and nothing used to check its total, so «أربع ساعات»
+   came back as three hours forty, and «تلات ساعات» as two forty-five. The minutes are
+   summed here, and the study rows are rebalanced to the number he gave. Breaks are not
+   study time, so they are never counted and never stretched to make the total. */
+const AR_HOURS = {
+  'ساعة':1, 'ساعه':1, 'واحد':1, 'واحدة':1,
+  'اتنين':2, 'اثنين':2, 'ساعتين':2,
+  'تلات':3, 'تلاتة':3, 'ثلاثة':3, 'ثلاثه':3,
+  'اربع':4, 'أربع':4, 'اربعة':4, 'أربعة':4,
+  'خمس':5, 'خمسة':5, 'خمسه':5,
+  'ست':6, 'ستة':6, 'سته':6,
+  'سبع':7, 'سبعة':7, 'سبعه':7,
+  'تمان':8, 'تمانية':8, 'تمانيه':8, 'ثمانية':8, 'تمن':8,
+  'تسع':9, 'تسعة':9, 'تسعه':9,
+  'عشر':10, 'عشرة':10, 'عشره':10,
+  'حداشر':11, 'احداشر':11, 'اتناشر':12, 'اثناشر':12
+};
+const HOUR_WORD = /^(ساعة|ساعه|ساعات|ساعتين)$/;
+const MIN_WORDS = {
+  'خمسة':5, 'خمسه':5, 'عشرة':10, 'عشره':10, 'ربع':15,
+  'تلت':20, 'تلث':20, 'عشرين':20, 'خمسة وعشرين':25,
+  'تلاتين':30, 'ثلاثين':30, 'أربعين':40, 'اربعين':40
+};
+/* how many hours he asked for, from the question he typed: «أربع ساعات», «٤ ساعات»,
+   «ساعتين ونص», «2.5 ساعة», «three hours». null when the message names no hours. */
+function hoursAsked(text){
+  let s = String(text || '').replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660));
+  const half = /(?:^|\s)و?\s*(?:نص|نصف)(?:\s|$|[،.,!؟?])/.test(s) ? 0.5 : 0;
+  const m = s.match(/(\d+(?:[.,]\d+)?)\s*(?:ساعات|ساعة|ساعه|ساعتين|hours?|hrs?)/i);
+  if(m){
+    const n = parseFloat(m[1].replace(',', '.'));
+    if(isFinite(n) && n > 0) return n + (n < 13 ? half : 0);
+  }
+  const words = s.split(/[^\u0621-\u064A]+/).filter(Boolean);
+  for(let i = 0; i < words.length; i++){
+    const n = AR_HOURS[words[i]];
+    if(n == null) continue;
+    if(HOUR_WORD.test(words[i]) || HOUR_WORD.test(words[i + 1] || '')){
+      let out = n + (n < 13 ? half : 0);
+      /* «ساعتين وعشرين» is two hours and twenty minutes, not two hours and a half */
+      const tail = String(words[i + 1] || '').replace(/^و/, '');
+      const extra = MIN_WORDS[tail];
+      if(extra != null && !half) out += extra / 60;
+      return out;
+    }
+  }
+  return null;
+}
+function isBreakItem(it){
+  const t = String(it.title || '') + ' ' + String(it.sid || '');
+  return it.sid === 'break' || /break|راحة|راحه|استراحة|بريك/i.test(t);
+}
+/* minutes since midnight back to HH:MM. Named apart from hhmm(), which formats a Date. */
+function planClock(mins){
+  const h = Math.floor(mins / 60) % 24, m = Math.round(mins % 60);
+  return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+}
+/* Corrects the study rows to the hours he gave. One day only: a week plan with no hours
+   in the question is left alone. Returns {note:{got,want}} when it could not be made to
+   add up, so the answer can say so instead of printing a plan that does not. */
+function rebalancePlan(items, hours){
+  const want = hours ? Math.round(hours * 60) : 0;
+  if(!want) return { note: null };
+  const days = {};
+  for(const it of items){ (days[it.date] = days[it.date] || []).push(it); }
+  const dates = Object.keys(days);
+  if(dates.length !== 1) return { note: null };
+  const day = days[dates[0]].slice().sort((a, b) => a.start.localeCompare(b.start));
+  const study = day.filter(it => !isBreakItem(it));
+  if(!study.length) return { note: null };
+  const cur = study.reduce((n, it) => n + (it.min || 0), 0);
+  const diff = want - cur;
+  if(diff !== 0){
+    const n = study.length;
+    const base = Math.trunc(diff / n);
+    const rem = diff - base * n;
+    const step = rem > 0 ? 1 : -1;
+    const mins = study.map((it, i) => it.min + base + (i < Math.abs(rem) ? step : 0));
+    /* a block never drops under a quarter of an hour: below that it is not a session */
+    if(!mins.some(v => v < 15)){
+      study.forEach((it, i) => { it.min = mins[i]; });
+      /* the day stays one continuous run: each row starts where the one before it ended */
+      const first = day[0].start.split(':');
+      let clock = parseInt(first[0], 10) * 60 + parseInt(first[1], 10);
+      for(const it of day){ it.start = planClock(clock); clock += it.min; }
+    }
+  }
+  const got = day.filter(it => !isBreakItem(it)).reduce((n, it) => n + (it.min || 0), 0);
+  return { note: got !== want ? { got: got, want: want } : null };
 }
 
 function planContext(){
@@ -6592,9 +6698,11 @@ function gradeKey(){ const g = String((SET && SET.grade) || ''); return GRADE_KE
 function gradeLabel(){
   return gradeKey() === '1' ? T('First secondary') : T('Third secondary (Thanaweya Amma)');
 }
-function gradeNote(arUi){
+function gradeNote(){
+  /* v281: one key, translated by the screen language. The English branch used a second
+     spelling of the sentence that no dictionary carried, so an English answer setting
+     printed English on an Arabic screen. */
   if(gradeKey() === '1') return '';
-  if(arUi === false) return 'Third secondary: answers follow the syllabus of the branch you pick.';
   return T('Third secondary is built: answers follow the syllabus of the branch you pick.');
 }
 function emptyState(){
@@ -6620,24 +6728,26 @@ function emptyState(){
     threadEl.appendChild(wrap);
     return wrap;
   }
-  const arUi = (typeof answerLang === 'function') && answerLang(s.id) === 'ar';
-  /* v274: the grade line follows the subject's language, not the app's. An English subject
-     used to open with an Arabic «ثالثة ثانوي» in the middle of an English block. */
-  const gradeTxt = arUi
-    ? gradeLabel()
-    : (gradeKey() === '1' ? 'First secondary' : 'Third secondary (Thanaweya Amma)');
+  /* v281: the empty state follows the SCREEN, not the answer language. On an Arabic screen
+     the eyebrow, heading, lead and grade note are Arabic whatever language the answer will
+     come in. v274 had the grade line following the subject, so the French tab with a French
+     answer setting printed an English block on an Arabic screen. Only the starter questions
+     and the placeholder follow the subject's own language. */
+  const uiAr = SET.lang === 'ar';
+  const uiDir = uiAr ? 'rtl' : 'ltr';
+  const gradeTxt = gradeLabel();
   wrap.innerHTML =
-    '<span class="eyebrow" data-noi18n dir="' + (arUi ? 'rtl' : 'ltr') + '">' + esc(arUi ? subjLabel(s) : ((SUBJ_NAMES.en && SUBJ_NAMES.en[s.id]) || subjLabel(s))) + ' · ' + esc(gradeTxt) + '</span>'
-    + '<h2 class="h-lg" dir="' + (arUi ? 'rtl' : 'ltr') + '">' + (review
-        ? (arUi ? 'اكتب خطواتك.' : 'Paste your working.')
-        : (arUi ? 'اسأل في أي حاجة من المنهج.' : 'Ask anything from the syllabus.')) + '</h2>'
-    + '<p class="lead" dir="' + (arUi ? 'rtl' : 'ltr') + '">' + (review
-      ? (arUi ? 'اكتب خطواتك بنفسك. من هجي يصحّح كل خطوة ويقولك الغلط، مش هيحلّهالك.' : 'Write your own steps. Menhagy marks each one and names the error instead of solving it for you.')
+    '<span class="eyebrow" data-noi18n dir="' + uiDir + '">' + esc(subjLabel(s)) + ' · ' + esc(gradeTxt) + '</span>'
+    + '<h2 class="h-lg" dir="' + uiDir + '">' + esc(review
+        ? T('Paste your working.')
+        : T('Ask anything from the syllabus.')) + '</h2>'
+    + '<p class="lead" dir="' + uiDir + '">' + esc(review
+      ? T('Write your own steps. Menhagy marks each one and names the error instead of solving it for you.')
       : (s.id === 'sci'
-        ? (arUi ? 'بيقولك الفرع الأول، وبعدين يجاوب بقواعد الفرع ده: كل خطوة، كل وحدة، من غير ما يختصر.' : 'It names the branch first, then answers with that branch own rules: every step, every unit, nothing skipped.')
-        : (arUi ? 'الإجابات على المنهج المصري، وبتفصل القانون والتعويض والنتيجة.' : 'Answers follow the Egyptian syllabus and separate the law, the substitution and the result.')))
+        ? T('It names the branch first, then answers with that branch own rules: every step, every unit, nothing skipped.')
+        : T('Answers follow the Egyptian syllabus and separate the law, the substitution and the result.')))
     + '</p>'
-    + (gradeNote(arUi) ? '<p class="grade-note" dir="' + (arUi ? 'rtl' : 'ltr') + '">' + esc(gradeNote(arUi)) + '</p>' : '')
+    + (gradeNote() ? '<p class="grade-note" dir="' + uiDir + '">' + esc(gradeNote()) + '</p>' : '')
     + '<div class="starters"></div>';
   const box = wrap.querySelector('.starters');
   const sLang = subjLang(s.id);
@@ -6648,7 +6758,10 @@ function emptyState(){
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'starter';
-    b.dir = arUi ? 'rtl' : 'ltr';
+    /* v281: the row's direction belongs to the text in it, not to the answer language.
+       A French row reads left to right with its chevron at that end; the Arabic inside it
+       stays a right-to-left run. */
+    b.dir = sLang === 'ar' ? 'rtl' : 'ltr';
     b.innerHTML = '<span></span>' + IC.arrow;
     b.querySelector('span').textContent = ex;
     b.addEventListener('click', () => {
@@ -6800,7 +6913,9 @@ function planCard(){
       /* v228: a break's title is its own name, so the row said "راحة · راحة 15 دقيقة".
          When the title and the subject are the same word, say it once. */
       const sameWord = String(it.title || '').trim().toLowerCase() === String(nm || '').trim().toLowerCase();
-      b.innerHTML = esc(it.title) + '<small>' + (sameWord ? '' : esc(nm) + ' · ') + esc(T('{n} min', { n: it.min })) + '</small>';
+      /* the title in its own span: a decoration on the row would strike the meta line too,
+         and a descendant cannot turn an inherited decoration off */
+      b.innerHTML = '<span class="plan-tt">' + esc(it.title) + '</span><small>' + (sameWord ? '' : esc(nm) + ' · ') + esc(T('{n} min', { n: it.min })) + '</small>';
       const s2 = document.createElement('span');
       s2.className = 'plan-s';
       s2.textContent = it.status === 'done' ? '\u2713' : it.status === 'partial' ? '\u00bd' : it.status === 'missed' ? '\u00d7' : '';
@@ -7256,7 +7371,23 @@ function messageNode(m, subjOverride){
   const landCard = (n) => { if(n && !m.partial) n.classList.add('land'); return n; };
   /* v227: when the plan tab already carries the live card at the top, the old answer keeps
      its words and does not draw a second copy of the same plan. */
-  if(p.plan && p.plan.length){ mergePlan(p.plan); if(!PLAN_TOP) el.appendChild(landCard(planCard())); }
+  if(p.plan && p.plan.length){
+    let planNote = null;
+    if(!m.partial){
+      /* the total is corrected once the block is complete, so the starts the rows are
+         keyed on do not move while the answer is still arriving */
+      try{ planNote = rebalancePlan(p.plan, hoursAsked(m && m.q)).note; }catch(e){ planNote = null; }
+    }
+    mergePlan(p.plan, !m.partial);
+    if(!PLAN_TOP) el.appendChild(landCard(planCard()));
+    if(planNote){
+      const pn = document.createElement('div');
+      pn.className = 'acct-fine';
+      pn.style.marginTop = '6px';
+      pn.textContent = T('This plan totals {n} minutes of study; you asked for {h}.', { n: planNote.got, h: planNote.want });
+      el.appendChild(pn);
+    }
+  }
   else if(p.steps.length) el.appendChild(landCard(reviewCard(p, s.color)));
   else if(p.data.law || p.data.sub || p.data.res) el.appendChild(landCard(solutionCard(p, s.color, m)));
   if(m.cutLen && !m.partial){
@@ -9213,10 +9344,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.30';
+const APP_VERSION = '4.32';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'c5d1a9';
+const BUILD_ID = 'b65136';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -11193,7 +11324,7 @@ const DICT_ADD = {
     'Every answer in English, on every tab, whatever the interface language.': 'كل إجابة بالإنجليزي، في أي تاب، ومهما كانت لغة الواجهة.',
     'Arabic': 'العربية',
     'English': 'الإنجليزية',
-    'Third secondary is built: answers follow the syllabus of the branch you pick.': 'تالتة ثانوي متبنية: الإجابات بتمشي على منهج الفرع اللي تختاره.',
+    'Third secondary is built: answers follow the syllabus of the branch you pick.': 'تالتة ثانوي بتتبني: الإجابات بتمشي على منهج الفرع اللي تختاره.',
     'Google refused the request (error {st}). It said: {d}': 'جوجل رفض الطلب (خطأ {st}). وقال: {d}',
     'no reason given': 'من غير سبب واضح',
     'This model is not available right now (error 404). Tell the owner of the site; nothing on this phone changes it.': 'الموديل ده مش متاح دلوقتي (خطأ 404). قول لصاحب الموقع؛ مفيش حاجة على التليفون ده تغيّرها.',
@@ -11238,7 +11369,7 @@ const DICT_ADD = {
     '{n} sessions': '{n} جلسات',
     '{d} of {n} done': '{d} من {n} خلصوا',
     'Nothing ahead': 'مفيش حاجة جاية',
-    'Tap a session to mark it': 'دوس على الجلسة عشان تعلّمها خلصت',
+    'Tap a session to mark it': 'دوس على الجلسة عشان تعلّم إنها خلصت',
     'Sunday': 'الأحد',
     'Monday': 'الاتنين',
     'Tuesday': 'الثلاثاء',
@@ -11749,6 +11880,33 @@ const DICT_V44 = {
   }
 };
 for(const l in DICT_V44) DICT[l] = Object.assign(DICT[l] || {}, DICT_V44[l]);
+
+/* v281: the empty state's own sentences, in the screen languages that have a dictionary.
+   German, Spanish and Italian fall back to the English key, which is what they showed before. */
+const DICT_V281 = {
+  ar: {
+    'Ask anything from the syllabus.': 'اسأل في أي حاجة من المنهج.',
+    'Paste your working.': 'اكتب خطواتك.',
+    'Write your own steps. Menhagy marks each one and names the error instead of solving it for you.': 'اكتب خطواتك بنفسك. من هجي يصحّح كل خطوة ويقولك الغلط، مش هيحلّهالك.',
+    'It names the branch first, then answers with that branch own rules: every step, every unit, nothing skipped.': 'بيقولك الفرع الأول، وبعدين يجاوب بقواعد الفرع ده: كل خطوة، كل وحدة، من غير ما يختصر.',
+    'Answers follow the Egyptian syllabus and separate the law, the substitution and the result.': 'الإجابات على المنهج المصري، وبتفصل القانون والتعويض والنتيجة.'
+  },
+  fr: {
+    'Ask anything from the syllabus.': 'Pose ta question sur le programme.',
+    'Paste your working.': 'Colle ta solution.',
+    'Write your own steps. Menhagy marks each one and names the error instead of solving it for you.': 'Écris tes propres étapes. Menhagy corrige chacune et nomme l’erreur au lieu de te la résoudre.',
+    'It names the branch first, then answers with that branch own rules: every step, every unit, nothing skipped.': 'Il nomme d’abord la branche, puis répond avec les règles de cette branche : chaque étape, chaque unité, rien n’est sauté.',
+    'Answers follow the Egyptian syllabus and separate the law, the substitution and the result.': 'Les réponses suivent le programme égyptien et séparent la loi, la substitution et le résultat.'
+  }
+};
+for(const l in DICT_V281) DICT[l] = Object.assign(DICT[l] || {}, DICT_V281[l]);
+
+/* v282: the line printed when a plan cannot be made to add up to the hours he gave. */
+const DICT_V282 = {
+  ar: { 'This plan totals {n} minutes of study; you asked for {h}.': 'الخطة دي مجموعها {n} دقيقة مذاكرة، وإنت طالب {h}.' },
+  fr: { 'This plan totals {n} minutes of study; you asked for {h}.': 'Ce plan totalise {n} minutes d’étude ; tu en as demandé {h}.' }
+};
+for(const l in DICT_V282) DICT[l] = Object.assign(DICT[l] || {}, DICT_V282[l]);
 
 /* v45: the words for the password rules and the strength bar */
 const DICT_V45 = {
@@ -18050,7 +18208,12 @@ function setMode(mode){
   syncMode();
   if(!threadOf(state.active).length) renderThread();
   bumpThread();
-  inputEl.placeholder = state.mode === 'review' ? 'Paste your working' : sub().placeholder;
+  /* v281: the review placeholder follows the subject's language, like the normal one, so an
+     Arabic subject never shows an English placeholder on an Arabic screen. */
+  const rl = subjLang(sub().id);
+  inputEl.placeholder = state.mode === 'review'
+    ? (rl === 'ar' ? 'اكتب خطواتك' : rl === 'fr' ? 'Colle ta solution' : 'Paste your working')
+    : sub().placeholder;
 }
 
 function modeSheet(open){
