@@ -3980,6 +3980,22 @@ border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;margin:0 0 8
 .pk-f span{font-size:12px;color:var(--muted)}
 .plans-foot{margin:12px 0 4px;display:flex;justify-content:flex-end}
 .plus-pk .pkg-del,.plus-add .glass-btn{grid-column:1 / -1;justify-self:end;align-self:center;margin-top:2px}
+
+/* v284: every control a thumb reaches for is at least 44x44, the size the composer and
+   the subject tabs already use. The switch keeps its 32px capsule; its ::before already
+   carries a 44px target. */
+.icon-btn, .icon-btn[data-back], #authClose, #setPaneBack, .set-pane-back{width:44px;height:44px}
+.txt-btn, .strong-btn{height:44px;min-height:44px;min-width:44px}
+.tk-del{width:44px;height:44px}
+.st-seg-b{height:44px;min-height:44px}
+.st-none, .glass-btn{min-height:44px}
+.set-search{min-height:44px}
+.l2, .acct-swap{min-height:44px}
+@media (max-width:560px){ .prog-btn{width:44px;min-width:44px;height:44px} }
+@media (max-width:460px){
+  .hdr .icon-btn, .hdr #btnSci{width:44px;height:44px}
+  .hdr .txt-btn{height:44px;min-width:44px}
+}
 </style>
 <script>
 /* The first painted frame must already be the right theme, direction and accent.
@@ -9416,10 +9432,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.33';
+const APP_VERSION = '4.34';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'd3e8a1';
+const BUILD_ID = 'f2a6c9';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -11576,6 +11592,9 @@ const DICT_ADD = {
   }
 };
 for(const l in DICT_ADD) DICT[l] = Object.assign(DICT[l] || {}, DICT_ADD[l]);
+/* v284: one word for a package whose price the owner has not set yet */
+const DICT_V284 = { ar: { 'Soon': 'قريب' }, en: { 'Soon': 'Soon' }, fr: { 'Soon': 'Bientôt' } };
+for(const l in DICT_V284) DICT[l] = Object.assign(DICT[l] || {}, DICT_V284[l]);
 
 /* v32: the second foreign language setting */
 const DICT_V32 = {
@@ -14908,6 +14927,26 @@ function birthBlock(){
    address, no button, no route. The admin can open it and walk it through. */
 function payCfg(){ return SET.pay && typeof SET.pay === 'object' ? SET.pay : (SET.pay = { on:false, price:0, addr:'', holder:'' }); }
 function payOn(){ return !!payCfg().on; }
+/* v284: the acceptance check for the public payment endpoint. It calls the endpoint the way
+   a stranger would — the public key and nothing else — and reports whether the recipient
+   number or the QR came back. A build only ships when this says clean. */
+async function payEndpointCheck(){
+  const out = { ran:false, leaks:false, status:0, hasNumber:false, hasQr:false, enabled:null, error:'' };
+  try{
+    const r = await fetch(sbBase() + '/rest/v1/rpc/mn_plus_public', {
+      method:'POST', headers:{ 'Content-Type':'application/json', apikey:String(SET.sbKey || '') }, body:'{}'
+    });
+    out.status = r.status;
+    const j = await r.json().catch(() => null);
+    out.ran = true;
+    const st = (j && j.settings) || {};
+    out.enabled = (typeof st.enabled === 'boolean') ? st.enabled : null;
+    out.hasNumber = /\d{7,}/.test(String(st.instapay_number || ''));
+    out.hasQr = !!String(st.qr_path || '').trim();
+    out.leaks = out.hasNumber || out.hasQr;
+  }catch(e){ out.error = String(e && e.message || e); }
+  return out;
+}
 function payPrice(){ const p = Number(payCfg().price || 0); return isFinite(p) && p > 0 ? p : 0; }
 function payAddr(){ return String(payCfg().addr || '').trim(); }
 function payRefCode(){
@@ -15110,7 +15149,7 @@ function claimsBlock(){
   return wrap;
 }
 SECTIONS.push({ id:'planline', group:'Account', label:'Plan and allowance', icon:'user', controls:[{ t:'caps' }] });
-SECTIONS.push({ id:'buy', group:'Account', label:'Subscribe', icon:'card', onlyWhen:() => !!(acctGet() || {}).token || isAdminNow(), controls:[{ t:'buy' }] });
+SECTIONS.push({ id:'buy', group:'Account', label:'Subscribe', icon:'card', /* v284: while the buy switch is off a student sees no price, no address and no button, so the row is gone instead of opening a pane that contradicts that promise */ onlyWhen:() => isAdminNow() || (!!(acctGet() || {}).token && payOn()), controls:[{ t:'buy' }] });
 
 /* ================= admin ball + command bar ================= */
 function abText(ar, en){ return langOf(SET.lang).rtl ? ar : en; }
@@ -15754,6 +15793,8 @@ function pickSheet(o){
     tx.className = 'pk-t2';
     const lb = document.createElement('b');
     lb.textContent = op[1];
+    /* v284: a language is named in its own words, like Français and Deutsch */
+    if(o.noi18n) lb.setAttribute('data-noi18n', '1');
     tx.appendChild(lb);
     if(op[2]){
       const i2 = document.createElement('i');
@@ -16804,6 +16845,17 @@ function activityBlock(){
 /* v268: the student side of الباقات. The packages he sells, the account they pay into,
    the QR, and one place to send the transfer screenshot. No price is written in code. */
 function buyBlock(){
+  /* v284: the second lock. Whatever opened this pane, a student does not see it while the
+     switch is off — no price, no address, no button. */
+  if(!payOn() && !isAdminNow()){
+    const shut = document.createElement('div');
+    shut.className = 'adm';
+    const m = document.createElement('div');
+    m.className = 'adm-msg';
+    m.textContent = T('This is not open yet.');
+    shut.appendChild(m);
+    return shut;
+  }
   const wrap = document.createElement('div');
   wrap.className = 'pluspage';
   const st = { pub:null, pick:null, note:'', busy:false, file:null, qr:'', sent:false, hist:null };
@@ -17493,6 +17545,7 @@ function setControl(c){
         title: c.label || '',
         hint: c.desc || '',
         cur: SET[c.k],
+        noi18n: c.k === 'lang',
         opts: pickList,
         onPick: v => {
           if(String(v) === '') return;
@@ -17683,6 +17736,21 @@ function setSelfTest(){
   prog.className = 'status';
   prog.textContent = T('Not run yet.');
   wrap.appendChild(prog);
+
+  /* v284: the payment endpoint is checked on its own, because it is the one place a
+     stranger can read something that belongs to the owner */
+  const payLine = document.createElement('div');
+  payLine.className = 'set-info';
+  payLine.textContent = T('Checking the public payment endpoint…');
+  wrap.appendChild(payLine);
+  payEndpointCheck().then(function(res){
+    if(!res.ran){ payLine.textContent = T('The public payment endpoint could not be checked.') + ' ' + (res.error || ''); return; }
+    if(res.leaks){
+      payLine.textContent = T('The public payment endpoint hands the recipient details to anyone who asks, even signed out. The payment settings function has to hide them while the buy switch is off.');
+    }else{
+      payLine.textContent = T('The public payment endpoint returns no recipient number and no QR to a caller who is not signed in.');
+    }
+  });
 
   const list = document.createElement('div');
   list.style.cssText = 'margin-top:10px;display:flex;flex-direction:column;gap:8px';
@@ -17976,6 +18044,13 @@ function setPlans(){
   const timed  = p => p && p.duration_days !== null && p.duration_days !== undefined && Number(p.duration_days) > 0;
   const priceOf = p => priced(p) ? String(p.price_egp) + ' ' + T('EGP') : T('The price is not set yet.');
   const daysOf  = p => timed(p) ? String(p.duration_days) + ' ' + T('days') : T('The duration is not set yet.');
+  /* v284: a student sees «قريب» rather than the owner's own to-do list */
+  const priceLine = p => {
+    const bits = [];
+    if(priced(p)) bits.push(String(p.price_egp) + ' ' + T('EGP'));
+    if(timed(p)) bits.push(String(p.duration_days) + ' ' + T('days'));
+    return bits.length ? bits.join(' · ') : T('Soon');
+  };
   const nameOf  = p => {
     const ar = (p && p.name_ar) || '', en = (p && p.name_en) || '';
     return SET.lang === 'ar' ? (ar || en) : (en || ar);
@@ -18019,7 +18094,7 @@ function setPlans(){
     go.hidden = false;
     pkgs.forEach(p => {
       const d = document.createElement('div');
-      d.innerHTML = card(nameOf(p) || T('Menhagy Plus'), priceOf(p) + ' · ' + daysOf(p), [T('Everything in Free'), T('The stronger model'), T('Deep explanations')], false);
+      d.innerHTML = card(nameOf(p) || T('Menhagy Plus'), priceLine(p), [T('Everything in Free'), T('The stronger model'), T('Deep explanations')], false);
       listBox.appendChild(d.firstChild);
     });
   };
@@ -18458,7 +18533,13 @@ window.addEventListener('focus', enforceGate);
 window.addEventListener('storage', enforceGate);
 document.addEventListener('visibilitychange', () => { if(!document.hidden) enforceGate(); });
 
+/* v284: a fast finger queued one confirm per tap, so five taps meant five dialogs.
+   One ask, and a tap that lands while it is still fresh does nothing. */
+let CLEAR_ASK_AT = 0;
 $('#btnClear').addEventListener('click', () => {
+  const clearNow = Date.now();
+  if(clearNow - CLEAR_ASK_AT < 900) return;
+  CLEAR_ASK_AT = clearNow;
   if(!confirm('Start a new conversation? This one stays in History.')) return;
   newConversation();
   renderThread();
@@ -18493,7 +18574,11 @@ $('#btnCopyJson').addEventListener('click', async () => {
   setTimeout(() => { b.textContent = T('Copy'); }, 1500);
 });
 
+let CLEAR_SUBJ_AT = 0;
 $('#btnClearSubject').addEventListener('click', () => {
+  const subjNow = Date.now();
+  if(subjNow - CLEAR_SUBJ_AT < 900) return;
+  CLEAR_SUBJ_AT = subjNow;
   if(!confirm('Clear your profile and log for ' + sub().label + '? The conversation stays.')) return;
   state.profile[state.active] = { topics: [], weak: [], rules: [], errors: [] };
   state.db.records = (state.db.records || []).filter(r => r.sid !== state.active);
