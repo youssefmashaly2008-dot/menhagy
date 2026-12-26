@@ -377,32 +377,37 @@ html[data-motion="0"] .deco span,html[data-notrans="1"] .deco span{animation:non
 }
 .tabs::-webkit-scrollbar{display:none}
 .tabs.fits{justify-content:flex-start}
+/* v302: a tab leaving or entering the strip gets a short soft edge instead of a hard cut.
+   10px, both ends, and never wider than the smallest gap the settle leaves between the
+   selected tab and the border (10.3px at 402), so the selected tab is never dimmed at
+   rest. The old 64px band swallowed a whole tab as it came in, which read as a tab
+   fading to nothing. */
 .tabs{
-  -webkit-mask-image:linear-gradient(90deg,var(--c1) 0,var(--c1) calc(100% - 64px),transparent 100%);
-  mask-image:linear-gradient(90deg,var(--c1) 0,var(--c1) calc(100% - 64px),transparent 100%);
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,var(--c1) 10px,var(--c1) calc(100% - 10px),transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0,var(--c1) 10px,var(--c1) calc(100% - 10px),transparent 100%);
 }
 html[dir="rtl"] .tabs{
-  -webkit-mask-image:linear-gradient(270deg,var(--c1) 0,var(--c1) calc(100% - 64px),transparent 100%);
-  mask-image:linear-gradient(270deg,var(--c1) 0,var(--c1) calc(100% - 64px),transparent 100%);
+  -webkit-mask-image:linear-gradient(270deg,transparent 0,var(--c1) 10px,var(--c1) calc(100% - 10px),transparent 100%);
+  mask-image:linear-gradient(270deg,transparent 0,var(--c1) 10px,var(--c1) calc(100% - 10px),transparent 100%);
 }
 .tabs.at-start{
-  -webkit-mask-image:linear-gradient(90deg,var(--c1) 0,var(--c1) calc(100% - 64px),transparent 100%);
-  mask-image:linear-gradient(90deg,var(--c1) 0,var(--c1) calc(100% - 64px),transparent 100%);
+  -webkit-mask-image:linear-gradient(90deg,var(--c1) 0,var(--c1) calc(100% - 10px),transparent 100%);
+  mask-image:linear-gradient(90deg,var(--c1) 0,var(--c1) calc(100% - 10px),transparent 100%);
 }
 .tabs.at-end{
-  -webkit-mask-image:linear-gradient(90deg,transparent 0,var(--c1) 64px,var(--c1) 100%);
-  mask-image:linear-gradient(90deg,transparent 0,var(--c1) 64px,var(--c1) 100%);
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,var(--c1) 10px,var(--c1) 100%);
+  mask-image:linear-gradient(90deg,transparent 0,var(--c1) 10px,var(--c1) 100%);
 }
 .tabs.at-start.at-end{
   -webkit-mask-image:none;mask-image:none;
 }
 [dir="rtl"] .tabs,[dir="rtl"] .tabs.at-start{
-  -webkit-mask-image:linear-gradient(270deg,var(--c1) 0,var(--c1) calc(100% - 64px),transparent 100%);
-  mask-image:linear-gradient(270deg,var(--c1) 0,var(--c1) calc(100% - 64px),transparent 100%);
+  -webkit-mask-image:linear-gradient(270deg,var(--c1) 0,var(--c1) calc(100% - 10px),transparent 100%);
+  mask-image:linear-gradient(270deg,var(--c1) 0,var(--c1) calc(100% - 10px),transparent 100%);
 }
 [dir="rtl"] .tabs.at-end{
-  -webkit-mask-image:linear-gradient(270deg,transparent 0,var(--c1) 64px,var(--c1) 100%);
-  mask-image:linear-gradient(270deg,transparent 0,var(--c1) 64px,var(--c1) 100%);
+  -webkit-mask-image:linear-gradient(270deg,transparent 0,var(--c1) 10px,var(--c1) 100%);
+  mask-image:linear-gradient(270deg,transparent 0,var(--c1) 10px,var(--c1) 100%);
 }
 [dir="rtl"] .tabs.at-start.at-end{-webkit-mask-image:none;mask-image:none}
 [dir="rtl"] .sol-v,[dir="rtl"] .sol-v.formula,[dir="rtl"] .sol-res .sol-v{text-align:right}
@@ -9934,10 +9939,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.51';
+const APP_VERSION = '4.52';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'b6ae0e';
+const BUILD_ID = 'c63f2e';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
