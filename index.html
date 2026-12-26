@@ -143,6 +143,14 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 html{-webkit-text-size-adjust:100%;overflow-x:hidden}
+/* v304: the page never scrolls sideways. overflow-x on html alone does not stop a phone
+   panning the viewport (iOS and Android WebView both ignore it for the document), so the
+   body carries it too and every row that holds a scroller is told it may shrink. */
+html,body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}
+/* only the wrapper that holds the strip is allowed to shrink. The header row and the
+   control row keep their intrinsic width — letting them shrink pushed a chip's icon outside
+   its own border. They fit by their own sizing instead. */
+.tabswrap,.wrap,.shell{min-width:0;max-width:100%}
 body{
   background:var(--bg);
   color:var(--ink);
@@ -3444,6 +3452,8 @@ html[data-theme="light"] .micro{color:var(--c16)}
 html[data-theme="light"] .grade-note{color:var(--c16)}
 html[data-theme="light"] .wm small{color:var(--c16)}
 .hdr{padding-left:14px;padding-right:14px;gap:6px}
+/* v304: at 360 the wordmark is the only child that can give, so it is allowed to shrink and
+   the subtitle is set to fit its box instead of running into the pill's right border. */
 .wm b{font-size:13px;white-space:nowrap}
 .txt-btn{font-size:11px;padding:0 7px}
 .hdr .wave{width:100%;max-width:100%}
@@ -4268,6 +4278,25 @@ html[lang="en"] .hero-card .h-lg{font-size:29px;letter-spacing:-.02em}
   margin-inline-end:7px;vertical-align:middle;opacity:1;
   box-shadow:0 0 0 2px color-mix(in srgb, var(--subj, var(--tc, var(--accent))) 8%, transparent)}
 .psub{font-size:var(--t3);color:var(--muted);line-height:1.5;margin:2px 0 0;padding-inline-start:0}
+
+/* v304: the header pill sizes so the subtitle always has clearance from its right border.
+   The wordmark takes whatever the four buttons leave (it used to be given a fixed width and
+   the subtitle was clipped by the pill's curve at 360), and the subtitle is one line at a
+   size that fits that space. Nothing is hidden and nothing is clipped. */
+.hdr .wordmark{flex:1 1 auto;min-width:0}
+.hdr .wordmark .wm{min-width:0}
+.hdr .wordmark .wm small{display:block;font-size:9px;letter-spacing:-.2px;overflow:visible;text-overflow:clip}
+
+/* v305: the control row fits 360 with every chip's content inside its own border. The chips
+   never shrink below their content; the row buys the room from its gap and padding. */
+.toolbar .mode-chip,.toolbar .txt-btn{flex:0 0 auto;min-width:auto}
+#btnClear{margin-inline-start:auto}
+/* v307: a 320px phone. The four chips cannot fit at their 360 sizes, so the row takes the
+   room from its padding, its gaps and a slightly smaller chip rather than clipping Clear. */
+@media (max-width:340px){
+  .toolbar{padding-left:10px;padding-right:10px;gap:4px}
+  .toolbar .mode-chip,.toolbar .txt-btn{font-size:12px;padding-left:6px;padding-right:6px}
+}
 </style>
 <script>
 /* The first painted frame must already be the right theme, direction and accent.
@@ -9939,10 +9968,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.52';
+const APP_VERSION = '4.53';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'c63f2e';
+const BUILD_ID = '3318af';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -22703,8 +22732,10 @@ if(cameBackFromAuth && AUTH_MSG) openAuth();
      the fade at that edge still says there is more. The active tab is never hidden. */
   var dragging = false;
   function wholeEdges(){
-    /* v294: nothing disappears under the finger. Hiding a half-tab is a resting state only. */
-    if(dragging) return;
+    /* v306: a tab is never hidden. A tab that straddles the edge is clipped by the scroller
+       and softened by the 10px edge, which is the only thing telling him there is more to
+       the right. Hiding it left a dead gap that read as "there are only three subjects". */
+    return;
     var cr = w.getBoundingClientRect();
     var ks = kidsNow();
     for(var i = 0; i < ks.length; i++){
