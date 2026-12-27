@@ -451,9 +451,17 @@ html[dir="rtl"] .tabs{
   backdrop-filter:blur(14px) saturate(150%);
   /* one spring for the travel: a single settle with a slight overshoot, never a second bounce */
   transition:transform var(--d8) cubic-bezier(.3,1.22,.42,1),width var(--d9) cubic-bezier(.3,1.22,.42,1);
-  will-change:transform;
+  /* v307: no forced layer. A promoted child inside a masked scroller can paint a frame or
+     two behind the strip while a finger drags it, which reads as a loose ball instead of
+     the selection. The pill is a small element with a transform transition; it does not
+     need the hint, and without it it paints with the tabs it belongs to. */
+  will-change:auto;
 }
 .pill.noanim{transition:none}
+/* v307: while the strip is scrolled by a finger or a wheel the pill never animates: it sits
+   exactly on its tab every frame, so a re-layout mid-gesture cannot send it across the bar
+   on its own. */
+.tabs.scrubbing .pill{transition:none!important}
 .thread.swap{animation:threadIn var(--d10) cubic-bezier(.22,.61,.36,1) both}
 @keyframes threadIn{from{opacity:.35;transform:translate3d(0,7px,0)}to{opacity:1;transform:none}}
 .dock{animation:dockIn var(--d8) cubic-bezier(.22,.61,.36,1) both}
@@ -9968,10 +9976,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.53';
+const APP_VERSION = '4.54';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '3318af';
+const BUILD_ID = '740881';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -22831,12 +22839,20 @@ if(cameBackFromAuth && AUTH_MSG) openAuth();
     wholeEdges();
   }
   var settle = null;
+  /* v307: a scroll of the strip is his own gesture, so nothing pulls it back. The old
+     settle called ensureActiveInside() 160ms after the last scroll, which scrolled the bar
+     straight back to the selected tab, so he could not swipe away from the subject he was
+     in. Now the strip stays where the finger left it, the pill rides its tab, and the
+     selected tab is only brought back into view when the selection itself changes. */
+  var scrub = null;
   t.addEventListener('scroll', function(){
     upd();
+    if(!t.classList.contains('scrubbing')) t.classList.add('scrubbing');
+    if(scrub) clearTimeout(scrub);
+    scrub = setTimeout(function(){ t.classList.remove('scrubbing'); try{ placePill(false, true); }catch(e){} }, 180);
+    try{ placePill(false, true); }catch(e){}
     if(settle) clearTimeout(settle);
-    /* v291: the landing is the browser's own scroll-snap now; running our own move here
-       pulled the strip back to where the gesture started. */
-    settle = setTimeout(function(){ ensureActiveInside(); upd(); wholeEdges(); }, 160);
+    settle = setTimeout(function(){ upd(); }, 160);
   }, { passive: true });
   /* v294: a finger on the strip is a drag. While it is down, nothing is hidden and no
      correction is applied; 220ms after it lifts the strip settles and tidies itself. */
@@ -22853,7 +22869,7 @@ if(cameBackFromAuth && AUTH_MSG) openAuth();
   ['pointerup','touchend','touchcancel','pointercancel'].forEach(function(ev){
     t.addEventListener(ev, function(){
       if(dragTimer) clearTimeout(dragTimer);
-      dragTimer = setTimeout(function(){ dragging = false; ensureActiveInside(); upd(); wholeEdges(); }, 220);
+      dragTimer = setTimeout(function(){ dragging = false; upd(); wholeEdges(); }, 220);
     }, { passive: true });
   });
   if(window.MutationObserver){
