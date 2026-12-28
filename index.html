@@ -2665,6 +2665,16 @@ html[data-theme="light"]{
 .pks-o .pk-t2 b{font-size:15px;font-weight:500}
 .pks-o .pk-ck{border:0;background:transparent;color:transparent}
 .pks-o.on .pk-ck{background:transparent;border:0;color:var(--accent)}
+/* v295: the one emphasis a confirm sheet carries is the destructive button, and it is
+   a tinted label and border at the weight .btn-danger already uses — not a filled block,
+   which would fight the glass. The safe button stays on the normal surface. */
+.pks-o.pks-danger{
+  color:var(--danger);
+  border-color:color-mix(in srgb, var(--danger) 42%, transparent);
+  background:linear-gradient(180deg, rgba(217,107,92,.10), rgba(217,107,92,.04));
+}
+.pks-o.pks-danger .pk-t2 b{color:var(--danger)}
+.pks-o.pks-danger:active{background:rgba(217,107,92,.17)}
 .pks-sheet{border-radius:34px 34px 0 0;padding-top:10px;
   /* v196: the same glass the other sheets use, so the language sheet is not the odd one out */
   background:color-mix(in srgb, var(--bg) 78%, transparent);
@@ -4304,6 +4314,24 @@ html[lang="en"] .hero-card .h-lg{font-size:29px;letter-spacing:-.02em}
    never shrink below their content; the row buys the room from its gap and padding. */
 .toolbar .mode-chip,.toolbar .txt-btn{flex:0 0 auto;min-width:auto}
 #btnClear{margin-inline-start:auto}
+/* v311: the strip no longer snaps. `scroll-snap-type:x proximity` on .tabs pulled a short
+   swipe back to the nearest tab, which is his original complaint in miniature: he swipes
+   away from the subject he is in and the bar takes him back. With the snap off the strip
+   rests exactly where the finger leaves it and never moves on its own; the only thing that
+   scrolls it now is a change of subject, which is his tap. */
+.tabs{scroll-snap-type:none}
+/* v311: the empty state sat hard against the top of the thread with 36px of slack under it
+   (measured at 360: 0 above, 36 below, its centre 18px above the thread's). v285 pinned it
+   there on purpose so the first suggestion stayed high; centring moves that card down by
+   only 18px and the block now sits in the middle. Auto margins, not justify-content: when
+   the content is taller than the thread the margins collapse and it still scrolls from the
+   top instead of clipping. */
+.empty{margin:auto 0}
+/* v311: auto margins centre the block inside the thread's content box, but the thread keeps
+   14px of bottom padding, so the block still read 11px from the top and 25 from the bottom.
+   With the empty state on screen the thread drops that padding and the block sits at 18/18,
+   its centre exactly on the thread's. */
+.thread:has(> .empty){padding-bottom:0}
 /* v310: the Clear chip's label sat high inside its own border. Measured at 360 in Arabic:
    the chip is 136-182 and its text sat at 139-154, twelve pixels above the middle, while
    «اشرح» (which carries align-items:center) and «قوية» (block layout) were centred. The
@@ -9996,10 +10024,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.57';
+const APP_VERSION = '4.58';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '31c543';
+const BUILD_ID = '234ea1';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -16540,10 +16568,16 @@ function pickSheet(o){
   const list = document.createElement('div');
   list.className = 'pks-list';
   (o.opts || []).forEach((op, i) => {
-    const on = String(op[0]) === String(o.cur);
+    /* v295: a confirm sheet is not a picker. It used to mark «إلغاء» as the current
+       choice — bright border plus tick — which reads as "this is the one that goes
+       ahead". The safe button is quiet now; the destructive one carries the only
+       emphasis, in the app's danger tint. */
+    const isConfirm = !!o.confirm;
+    const isDanger = isConfirm && String(op[0]) === 'yes';
+    const on = !isConfirm && String(op[0]) === String(o.cur);
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'pks-o' + (on ? ' on' : '');
+    b.className = 'pks-o' + (on ? ' on' : '') + (isDanger ? ' pks-danger' : '');
     b.setAttribute('aria-selected', on ? 'true' : 'false');
     b.style.setProperty('--i', i);
     const tx = document.createElement('div');
@@ -16558,10 +16592,13 @@ function pickSheet(o){
       i2.textContent = op[2];
       tx.appendChild(i2);
     }
-    const ck = document.createElement('span');
-    ck.className = 'pk-ck';
-    ck.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
-    b.appendChild(tx); b.appendChild(ck);
+    b.appendChild(tx);
+    if(!isConfirm){
+      const ck = document.createElement('span');
+      ck.className = 'pk-ck';
+      ck.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+      b.appendChild(ck);
+    }
     b.addEventListener('click', () => {
       /* v198: apply first, close on the next frame, so the sheet is still on screen
          while the app repaints underneath it and never lifts on a half-built layout */
@@ -19214,6 +19251,7 @@ function askSheet(title, hint, yesLabel, onYes){
       title: title, hint: hint,
       opts: [['yes', yesLabel], ['no', T('Cancel')]],
       cur: 'no',
+      confirm: true,
       onPick: v => { if(v === 'yes') onYes(); }
     });
   }catch(e){}
