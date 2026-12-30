@@ -4362,6 +4362,24 @@ html[lang="en"] .hero-card .h-lg{font-size:29px;letter-spacing:-.02em}
 ::view-transition-new(root){ animation: none; mix-blend-mode: normal; }
 ::view-transition-old(root){ z-index: 1; }
 ::view-transition-new(root){ z-index: 2; }
+/* v299: the circle is a CSS keyframe animation on the view-transition pseudo-element,
+   not a script animation attached to it. The script form is the newest corner of the
+   feature: a browser that has the transition but not that call paints the new screen
+   at once, which reads as "no animation at all". Every browser with the transition
+   has the keyframe. */
+html.tk-revealing::view-transition-new(root){
+  animation: tkReveal 440ms cubic-bezier(.22,.61,.36,1) both;
+  clip-path: circle(0px at var(--tk-x,100%) var(--tk-y,0px));
+}
+@keyframes tkReveal{
+  from{ clip-path: circle(0px at var(--tk-x,100%) var(--tk-y,0px)); }
+  to{ clip-path: circle(var(--tk-r,1400px) at var(--tk-x,100%) var(--tk-y,0px)); }
+}
+/* v299: the fallback for a browser with no view transitions, and for a phone with
+   Reduce Motion on — the old page colour dissolves off the new one. One element, one
+   opacity transition, no snapshotting, so it can never read as "the feature is
+   missing". */
+.tk-fade{position:fixed;inset:0;z-index:2147483000;pointer-events:none;opacity:1;transition:opacity .26s ease}
 html.tk-revealing{ overflow: hidden; }
 
 /* a shimmer shaped like the row it is standing in for, not a spinner */
@@ -4380,6 +4398,14 @@ html[data-motion="0"] .skel-row.short{ animation: none; }
 /* a field that says what it thinks while he types, quietly: a hairline, no red wall */
 .auth-in[data-state="ok"]{ border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 .auth-in[data-state="bad"]{ border-color: color-mix(in srgb, var(--danger) 42%, transparent); }
+
+.pal-tune{margin-top:10px}
+.pal-tune-row{display:flex;gap:8px;margin:8px 0}
+.pal-tune-cell{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.pal-tune-cell span{font-size:11px;color:var(--muted)}
+.pal-tune-cell input{font-size:13px;padding:8px 10px;min-height:40px}
+.pal-tune-cell input[data-state="ok"]{border-color:color-mix(in srgb, var(--accent) 55%, transparent)}
+.pal-tune-cell input[data-state="bad"]{border-color:color-mix(in srgb, var(--danger) 42%, transparent)}
 </style>
 <script>
 /* The first painted frame must already be the right theme, direction and accent.
@@ -10051,10 +10077,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.62';
+const APP_VERSION = '4.64';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '64e9a8';
+const BUILD_ID = '0c0ebd';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -14456,34 +14482,55 @@ let LAST_PT = { x: 0, y: 0 };
 try{
   addEventListener('pointerdown', e => { LAST_PT = { x: e.clientX, y: e.clientY }; }, { capture: true, passive: true });
 }catch(e){}
+function themeFade(fn){
+  /* v299: the visible fallback. The old page colour sits over the screen while the new
+     paint lands underneath, then dissolves. No snapshot, no transition API, one node. */
+  let bg = '';
+  try{ bg = (getComputedStyle(document.documentElement).getPropertyValue('--bg') || '').trim(); }catch(e){}
+  if(!bg || document.hidden || !document.body){ try{ fn(); }catch(e){} return; }
+  const o = document.createElement('div');
+  o.className = 'tk-fade';
+  o.style.background = bg;
+  try{ document.body.appendChild(o); }catch(e){ try{ fn(); }catch(e2){} return; }
+  try{ fn(); }catch(e){}
+  const go = () => {
+    try{ o.style.opacity = '0'; }catch(e){}
+    setTimeout(() => { try{ o.remove(); }catch(e){} }, 340);
+  };
+  if(window.requestAnimationFrame) requestAnimationFrame(() => requestAnimationFrame(go));
+  else setTimeout(go, 16);
+}
 function withThemeReveal(fn){
   const root = document.documentElement;
-  let motionOn = true;
-  try{ motionOn = String(SET.motion) !== '0' && !window.matchMedia('(prefers-reduced-motion:reduce)').matches; }catch(e){}
+  /* his own motion switch is the last word: off means the flip is instant, as it was */
+  let appMotion = true;
+  try{ appMotion = String(SET.motion) !== '0' && SET.motion !== false; }catch(e){}
+  if(!appMotion){ try{ fn(); }catch(e){} return; }
+  /* v299: Reduce Motion used to mean nothing at all happened here, while every other
+     animation in the app carried on (the stylesheet's reduced-motion rules are gated
+     so they never apply). That made the theme the one change that looked broken. It now
+     gets the gentle dissolve instead of the circle: still motion-reduced, still visible. */
+  let osReduce = false;
+  try{ osReduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches); }catch(e){}
+  if(osReduce || typeof document.startViewTransition !== 'function'){ themeFade(fn); return; }
   const from = (LAST_PT && (LAST_PT.x || LAST_PT.y)) ? LAST_PT : { x: innerWidth - 32, y: 56 };
-  if(!motionOn || typeof document.startViewTransition !== 'function'){
-    try{ fn(); }catch(e){}
-    return;
-  }
   const x = Math.max(0, Math.min(innerWidth, from.x));
   const y = Math.max(0, Math.min(innerHeight, from.y));
-  let vt = null;
-  try{ vt = document.startViewTransition(() => { try{ fn(); }catch(e){} }); }catch(e){ try{ fn(); }catch(e2){} return; }
-  try{ root.classList.add('tk-revealing'); }catch(e){}
+  const rad = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  try{
+    root.style.setProperty('--tk-x', x + 'px');
+    root.style.setProperty('--tk-y', y + 'px');
+    root.style.setProperty('--tk-r', Math.ceil(rad) + 'px');
+  }catch(e){}
   const done = () => { try{ root.classList.remove('tk-revealing'); }catch(e){} };
-  if(vt && vt.ready && vt.ready.then){
-    vt.ready.then(() => {
-      const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-      try{
-        root.animate(
-          { clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + r + 'px at ' + x + 'px ' + y + 'px)'] },
-          { duration: 440, easing: 'cubic-bezier(.22,.61,.36,1)', pseudoElement: '::view-transition-new(root)' }
-        );
-      }catch(e){ done(); }
-    }).catch(done);
-    if(vt.finished && vt.finished.then) vt.finished.then(done).catch(done);
-    else setTimeout(done, 520);
-  }else{ done(); }
+  /* the class goes on before the transition starts, so the pseudo-element exists with its
+     animation already attached from the first frame */
+  try{ root.classList.add('tk-revealing'); }catch(e){}
+  let vt = null;
+  try{ vt = document.startViewTransition(() => { try{ fn(); }catch(e){} }); }
+  catch(e){ done(); try{ fn(); }catch(e2){} return; }
+  if(vt && vt.finished && vt.finished.then) vt.finished.then(done).catch(done);
+  else setTimeout(done, 520);
 }
 
 /* ===== v298: the 60-30-10 palettes =====
@@ -14508,16 +14555,25 @@ const PALETTES = {
 };
 function paletteNow(){
   const id = String(SET.palette || '');
-  return PALETTES[id] ? { id: id, p: PALETTES[id] } : null;
+  if(!PALETTES[id]) return null;
+  const base = PALETTES[id];
+  const c = SET.paletteCustom;
+  /* v298b: his own tuning of this palette, when he saved one. Three values only —
+     the ratio is the point, so there is nothing else to move. */
+  if(c && c.id === id && /^#[0-9a-fA-F]{6}$/.test(c.bg || '') && /^#[0-9a-fA-F]{6}$/.test(c.surface || '') && /^#[0-9a-fA-F]{6}$/.test(c.accent || '')){
+    return { id: id, p: Object.assign({}, base, { bg: c.bg, surface: c.surface, accent: c.accent, surface2: c.surface2 || base.surface2 }), custom: true };
+  }
+  return { id: id, p: base };
 }
 function applyPalette(){
   const root = document.documentElement;
   const cur = paletteNow();
   const darkNow = root.getAttribute('data-theme') !== 'light';
   if(!cur || cur.p.dark !== darkNow){
+    /* v298a: do NOT remove the properties here. Both theme writers set them inline just
+       before this runs, so removing them wiped the theme itself and the light/dark control
+       went dead. A palette that does not match simply leaves the theme's own paint alone. */
     root.removeAttribute('data-pal');
-    ['--bg','--surface','--surface-2','--ink','--muted','--faint','--line','--line-2']
-      .forEach(k => { try{ root.style.removeProperty(k); }catch(e){} });
     return;
   }
   const p = cur.p;
@@ -14692,6 +14748,63 @@ function themeKitBlock(){
   palNote.className = 'micro';
   palNote.textContent = T('One dominant, one secondary, one accent. A palette only paints while the app is on its own side, and your subject colour still wins over its accent.');
   wrap.appendChild(palNote);
+  /* v298b: tune the three values of the chosen palette and keep them as his own */
+  const tune = document.createElement('div');
+  tune.className = 'pal-tune';
+  const tTitle = document.createElement('div');
+  tTitle.className = 'micro';
+  tTitle.textContent = T('Tune the chosen palette: dominant, secondary, accent.');
+  tune.appendChild(tTitle);
+  const tRow = document.createElement('div');
+  tRow.className = 'pal-tune-row';
+  const mk = (label, key) => {
+    const wrap2 = document.createElement('label');
+    wrap2.className = 'pal-tune-cell';
+    const sp = document.createElement('span');
+    sp.textContent = T(label);
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.className = 'set-input'; inp.dir = 'ltr'; inp.spellcheck = false;
+    inp.maxLength = 7;
+    const cur = paletteNow();
+    inp.value = cur ? String(cur.p[key] || '') : '';
+    inp.dataset.key = key;
+    inp.addEventListener('input', () => {
+      const v = String(inp.value || '').trim();
+      inp.setAttribute('data-state', /^#[0-9a-fA-F]{6}$/.test(v) ? 'ok' : 'bad');
+    });
+    wrap2.appendChild(sp); wrap2.appendChild(inp);
+    tRow.appendChild(wrap2);
+    return inp;
+  };
+  const iBg = mk('Dominant', 'bg'), iSurf = mk('Secondary', 'surface'), iAcc = mk('Accent', 'accent');
+  tune.appendChild(tRow);
+  const tSave = document.createElement('button');
+  tSave.type = 'button';
+  tSave.className = 'glass-btn';
+  tSave.textContent = T('Save this palette');
+  tSave.addEventListener('click', () => {
+    const ok = v => /^#[0-9a-fA-F]{6}$/.test(String(v || '').trim());
+    const bg = iBg.value.trim(), sf = iSurf.value.trim(), ac = iAcc.value.trim();
+    if(!ok(bg) || !ok(sf) || !ok(ac)){ toastMsg(T('Each value is a hex colour like #141418.')); return; }
+    SET.paletteCustom = { id: String(SET.palette || 'obsidian'), bg: bg, surface: sf, accent: ac };
+    setSave();
+    try{ applyPalette(); }catch(e){}
+    toastMsg(T('Saved as your palette'));
+  });
+  const tReset = document.createElement('button');
+  tReset.type = 'button';
+  tReset.className = 'glass-btn quiet';
+  tReset.textContent = T('Back to the original');
+  tReset.addEventListener('click', () => {
+    SET.paletteCustom = null; setSave();
+    try{ applyPalette(); }catch(e){}
+    const cur = paletteNow();
+    if(cur){ iBg.value = cur.p.bg; iSurf.value = cur.p.surface; iAcc.value = cur.p.accent; }
+    toastMsg(T('Back to the original'));
+  });
+  tune.appendChild(tSave); tune.appendChild(tReset);
+  wrap.appendChild(tune);
+
 
 
   /* dark sidebar, only meaningful on Light */
