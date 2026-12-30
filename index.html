@@ -4353,6 +4353,33 @@ html[lang="en"] .hero-card .h-lg{font-size:29px;letter-spacing:-.02em}
   .toolbar{padding-left:10px;padding-right:10px;gap:4px}
   .toolbar .mode-chip,.toolbar .txt-btn{font-size:12px;padding-left:6px;padding-right:6px}
 }
+
+/* ===== v297: the theme reveal, the skeleton, and the live field state ===== */
+/* the reel's dark↔light switch: the new paint grows as a circle from the point he tapped,
+   instead of every colour flipping on one frame. View Transitions does the snapshotting;
+   where the browser has no support the switch is exactly what it was before. */
+::view-transition-old(root),
+::view-transition-new(root){ animation: none; mix-blend-mode: normal; }
+::view-transition-old(root){ z-index: 1; }
+::view-transition-new(root){ z-index: 2; }
+html.tk-revealing{ overflow: hidden; }
+
+/* a shimmer shaped like the row it is standing in for, not a spinner */
+.skel-row{
+  height: 46px; border-radius: 12px; margin: 8px 0;
+  background: linear-gradient(90deg, rgba(var(--tint),.045) 25%, rgba(var(--tint),.105) 37%, rgba(var(--tint),.045) 63%);
+  background-size: 400% 100%;
+  animation: skelShine 1.25s ease-in-out infinite;
+}
+.skel-row.short{ height: 34px; width: 62%; }
+@keyframes skelShine{ 0%{background-position:100% 0} 100%{background-position:0 0} }
+html[data-motion="0"] .skel-row,
+html[data-motion="0"] .skel-row.short{ animation: none; }
+@media (prefers-reduced-motion: reduce){ .skel-row{ animation: none; } }
+
+/* a field that says what it thinks while he types, quietly: a hairline, no red wall */
+.auth-in[data-state="ok"]{ border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.auth-in[data-state="bad"]{ border-color: color-mix(in srgb, var(--danger) 42%, transparent); }
 </style>
 <script>
 /* The first painted frame must already be the right theme, direction and accent.
@@ -10024,10 +10051,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.58';
+const APP_VERSION = '4.62';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '234ea1';
+const BUILD_ID = '64e9a8';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -10278,7 +10305,13 @@ function setSet(k, v){
     SET.langBy = { ar: v, en: v, math: v, phy: v, chem: v, sci: v, plan: v };
   }
   setSave();
-  setApply();
+  /* v297: a light↔dark change is the one that gets the circle; everything else repaints
+     the way it always has */
+  if(k === 'theme'){
+    withThemeReveal(() => { try{ setApply(); }catch(e){} });
+  }else{
+    setApply();
+  }
   /* v196: a language switch repaints every string at once; one short fade makes it read
      as a change instead of a jump, and it is skipped when motion is off */
   if(k === 'lang'){
@@ -10340,6 +10373,7 @@ function setApply(){
   r.style.setProperty('--tint', th.tint);
   r.style.setProperty('--accent', SET.accent);
   r.style.setProperty('--seg-ink', isLightHex(SET.accent || '#5865F2') ? '#14161A' : '#FFFFFF');
+  try{ applyPalette(); }catch(e){}
   r.style.setProperty('--r', SET.radius + 'px');
   r.style.setProperty('--r-sm', Math.max(7, SET.radius - 5) + 'px');
   r.style.setProperty('--r-xs', Math.max(5, SET.radius - 8) + 'px');
@@ -14412,6 +14446,100 @@ function themeKitGradient(){
   return 'linear-gradient(' + k.dir + 'deg,' + stops.join(',') + ')';
 }
 /* applies the kit to the running app. preview=true applies without saving anything. */
+
+/* ===== v297: theme reveal =====
+   Every dark↔light flip in the app goes through here. The new paint is revealed by a
+   circle that starts where his finger was and grows past the far corner. If the browser
+   has no View Transitions, or motion is off, the flip happens instantly exactly as
+   before — the fallback is the old behaviour, not a broken one. */
+let LAST_PT = { x: 0, y: 0 };
+try{
+  addEventListener('pointerdown', e => { LAST_PT = { x: e.clientX, y: e.clientY }; }, { capture: true, passive: true });
+}catch(e){}
+function withThemeReveal(fn){
+  const root = document.documentElement;
+  let motionOn = true;
+  try{ motionOn = String(SET.motion) !== '0' && !window.matchMedia('(prefers-reduced-motion:reduce)').matches; }catch(e){}
+  const from = (LAST_PT && (LAST_PT.x || LAST_PT.y)) ? LAST_PT : { x: innerWidth - 32, y: 56 };
+  if(!motionOn || typeof document.startViewTransition !== 'function'){
+    try{ fn(); }catch(e){}
+    return;
+  }
+  const x = Math.max(0, Math.min(innerWidth, from.x));
+  const y = Math.max(0, Math.min(innerHeight, from.y));
+  let vt = null;
+  try{ vt = document.startViewTransition(() => { try{ fn(); }catch(e){} }); }catch(e){ try{ fn(); }catch(e2){} return; }
+  try{ root.classList.add('tk-revealing'); }catch(e){}
+  const done = () => { try{ root.classList.remove('tk-revealing'); }catch(e){} };
+  if(vt && vt.ready && vt.ready.then){
+    vt.ready.then(() => {
+      const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      try{
+        root.animate(
+          { clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + r + 'px at ' + x + 'px ' + y + 'px)'] },
+          { duration: 440, easing: 'cubic-bezier(.22,.61,.36,1)', pseudoElement: '::view-transition-new(root)' }
+        );
+      }catch(e){ done(); }
+    }).catch(done);
+    if(vt.finished && vt.finished.then) vt.finished.then(done).catch(done);
+    else setTimeout(done, 520);
+  }else{ done(); }
+}
+
+/* ===== v298: the 60-30-10 palettes =====
+   One dominant, one secondary, one accent, decided as a set — not three sliders.
+   A palette only paints while the app is on its own side (dark palettes in dark, the light
+   one in light), so the existing theme still owns light/dark and nothing is replaced.
+   The accent it carries is used only when no subject colour and no theme gradient has
+   claimed --accent: his per-subject override always wins, by design. */
+const PALETTES = {
+  obsidian: { ar:'أوبسيديان وذهبي', en:'Obsidian & Gold', dark:true,
+    bg:'#0A0A0C', surface:'#141418', surface2:'#1B1B21', ink:'#EDEDF0', muted:'#9C9CA6', faint:'#6E6E78',
+    line:'rgba(255,255,255,.075)', line2:'rgba(255,255,255,.14)', accent:'#C8A24A' },
+  navy: { ar:'كحلي وتيل', en:'Deep Navy & Teal', dark:true,
+    bg:'#070B12', surface:'#101827', surface2:'#162033', ink:'#E6EDF5', muted:'#93A0B4', faint:'#66748A',
+    line:'rgba(255,255,255,.08)', line2:'rgba(255,255,255,.15)', accent:'#2E8B8B' },
+  graphite: { ar:'جرافيت وقرمزي', en:'Graphite & Crimson', dark:true,
+    bg:'#0B0B0D', surface:'#17171A', surface2:'#1E1E23', ink:'#EFEFEF', muted:'#A0A0A6', faint:'#6F6F76',
+    line:'rgba(255,255,255,.075)', line2:'rgba(255,255,255,.14)', accent:'#D46A6A' },
+  ivory: { ar:'عاجي وبرونزي', en:'Ivory & Bronze', dark:false,
+    bg:'#F4F1EA', surface:'#FFFFFF', surface2:'#EAE6DC', ink:'#1C1B18', muted:'#5E5A52', faint:'#8A857B',
+    line:'rgba(20,20,16,.10)', line2:'rgba(20,20,16,.18)', accent:'#6E5220' }
+};
+function paletteNow(){
+  const id = String(SET.palette || '');
+  return PALETTES[id] ? { id: id, p: PALETTES[id] } : null;
+}
+function applyPalette(){
+  const root = document.documentElement;
+  const cur = paletteNow();
+  const darkNow = root.getAttribute('data-theme') !== 'light';
+  if(!cur || cur.p.dark !== darkNow){
+    root.removeAttribute('data-pal');
+    ['--bg','--surface','--surface-2','--ink','--muted','--faint','--line','--line-2']
+      .forEach(k => { try{ root.style.removeProperty(k); }catch(e){} });
+    return;
+  }
+  const p = cur.p;
+  root.setAttribute('data-pal', cur.id);
+  root.style.setProperty('--bg', p.bg);
+  root.style.setProperty('--surface', p.surface);
+  root.style.setProperty('--surface-2', p.surface2);
+  root.style.setProperty('--ink', p.ink);
+  root.style.setProperty('--muted', p.muted);
+  root.style.setProperty('--faint', p.faint);
+  root.style.setProperty('--line', p.line);
+  root.style.setProperty('--line-2', p.line2);
+  /* his subject colour and the theme gradient both own --accent when they set one */
+  /* the app's own default accent is #8A93A5 and means "no subject has claimed one".
+     Anything else is his per-subject choice, or a theme gradient, and both win. */
+  let owned = true;
+  try{
+    const a = String(SET.accent || '').toUpperCase();
+    owned = (a && a !== '#8A93A5') || (typeof themeKitColours === 'function' && themeKitColours().length > 0);
+  }catch(e){}
+  if(!owned) root.style.setProperty('--accent', p.accent);
+}
 function applyThemeKit(preview){
   const k = themeKit();
   const base = THEME_BASES[k.base] || THEME_BASES.dark;
@@ -14446,6 +14574,7 @@ function applyThemeKit(preview){
   }
   /* the surface has to stay readable on top of the wash */
   root.style.setProperty('--tk-wash', cols.length ? '1' : '0');
+  try{ applyPalette(); }catch(e){}
   if(!preview){
     try{ setSave(); }catch(e){}
   }
@@ -14464,9 +14593,20 @@ function themeKitBlock(){
   const doPreview = () => themePreview(pend());
   const doApply = () => {
     const p = pend();
+    const wasLight = document.documentElement.getAttribute('data-theme') === 'light';
     k.base = p.base; k.preset = p.preset; k.custom = p.custom || null; k.darkSidebar = !!p.darkSidebar;
     k.pend = null;
-    applyThemeKit(); setSave(); markSel(); toastMsg(T('Theme applied'));
+    /* v297: when the apply actually flips light↔dark, it flips as a circle from his finger.
+       A change of accent or gradient inside the same side is not a flip, and stays instant. */
+    const willLight = (function(){
+      const base = (THEME_BASES[k.base] || THEME_BASES.dark);
+      if(k.base !== 'auto') return base.dark === false;
+      try{ return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches); }catch(e){ return false; }
+    })();
+    const flip = willLight !== wasLight;
+    if(flip) withThemeReveal(() => { try{ applyThemeKit(); }catch(e){} });
+    else applyThemeKit();
+    setSave(); markSel(); toastMsg(T('Theme applied'));
   };
   const wrap = document.createElement('div');
   wrap.className = 'tk';
@@ -14514,6 +14654,45 @@ function themeKitBlock(){
     baseRow.appendChild(card);
   }
   wrap.appendChild(baseRow);
+
+  /* ---- v298: the palettes, one tap each ---- */
+  const palWrap = document.createElement('div');
+  palWrap.className = 'tk-row tk-bases pal-row';
+  palWrap.setAttribute('role', 'group');
+  palWrap.setAttribute('aria-label', T('Palettes'));
+  Object.keys(PALETTES).forEach(id => {
+    const p = PALETTES[id];
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'tk-base pal-card' + (String(SET.palette || '') === id ? ' on' : '');
+    card.dataset.pal = id;
+    card.innerHTML = '<span class="tk-sw" style="background:' + p.bg + ';border-color:' + p.surface + '">'
+      + '<i style="background:' + p.accent + '"></i><i style="background:' + p.ink + '"></i></span>'
+      + '<span class="tk-n">' + esc(T(p.en)) + '</span>';
+    card.addEventListener('click', () => {
+      const wantDark = !!p.dark;
+      const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+      SET.palette = id;
+      setSave();
+      /* a palette that lives on the other side takes the theme with it, through the same
+         circle as any other light↔dark change */
+      if(wantDark !== isDark){
+        try{ themeKit().base = wantDark ? 'dark' : 'light'; themeKit().pend = null; }catch(e){}
+        withThemeReveal(() => { try{ applyThemeKit(); }catch(e){} });
+      }else{
+        try{ applyPalette(); }catch(e){}
+      }
+      try{ setOpen('appearance'); }catch(e){}
+      toastMsg(T(p.en));
+    });
+    palWrap.appendChild(card);
+  });
+  wrap.appendChild(palWrap);
+  const palNote = document.createElement('p');
+  palNote.className = 'micro';
+  palNote.textContent = T('One dominant, one secondary, one accent. A palette only paints while the app is on its own side, and your subject colour still wins over its accent.');
+  wrap.appendChild(palNote);
+
 
   /* dark sidebar, only meaningful on Light */
   const sideRow = document.createElement('label');
@@ -15164,7 +15343,18 @@ function setAdminPanel(){
     return wrap;
   }
   const uid = acctUid();
-  msg.textContent = T('Reading the accounts.');
+  /* v297: this used to say "Reading the accounts." in a line of text while the list was
+     empty. It now draws the shape of the rows it is waiting for. */
+  msg.textContent = '';
+  msg.setAttribute('aria-label', T('Reading the accounts.'));
+  (function(){
+    for(let i = 0; i < 4; i++){
+      const sk = document.createElement('div');
+      sk.className = 'skel-row' + (i === 3 ? ' short' : '');
+      sk.setAttribute('aria-hidden', 'true');
+      list.appendChild(sk);
+    }
+  })();
   /* v85: the invite columns come with the account list, so the panel can say who
      joined with which code. If the invite SQL has not been run the select is refused,
      so it falls back to the plain columns and says why. */
@@ -17311,7 +17501,7 @@ function studioBlock(){
     SET.themeAuto = !SET.themeAuto;
     sw.setAttribute('aria-checked', SET.themeAuto ? 'true' : 'false');
     setSave();
-    if(SET.themeAuto) autoTheme(); else setApply();
+    if(SET.themeAuto){ withThemeReveal(() => { try{ autoTheme(); }catch(e){} }); } else { withThemeReveal(() => { try{ setApply(); }catch(e){} }); }
   });
   row.appendChild(sw);
   wrap.appendChild(row);
@@ -20240,6 +20430,11 @@ function colourPicker(startHex, onChange){
 let AUTH_NOTE = '';
 
 function authErrText(status, body){
+  /* v295: the brake's own line, and it goes first: the attempt that trips the limit comes
+     back as an ordinary 400 invalid-credentials, so a check further down the chain would
+     never be reached. LG_WAIT is set only by that attempt or by a blocked one. */
+  if(LG_SRV) return LG_SRV;
+  if(LG_WAIT > 0) return lgMsg(LG_WAIT);
   const raw = String(body || '');
   const m = raw.toLowerCase();
   if(status === -1 || m.indexOf('no project') > -1) return abText('الموقع لسه مش متظبط على السيرفر، فالدخول مش هيشتغل. صاحب الموقع لازم يظبطه مرة واحدة.', 'The site is not set up on the server yet, so sign-in cannot work. The owner has to do that once.');
@@ -20327,9 +20522,129 @@ function authFromUrl(){
   return false;
 }
 
+
+/* ============ the login brake (v295) ============
+   What this is: a brake on this phone. After repeated wrong passwords it stops sending
+   and says how long to wait, in his own language.
+   What it is NOT: server-side protection. Anyone can clear storage, or call the auth
+   endpoint directly with curl, and skip all of it. The real limits are Supabase Auth's
+   own rate limits (dashboard) and the mn-login function in front of it. This stops the
+   honest mistake and the lazy script, nothing more, and it is written down here so
+   nobody reads it as security it does not have.
+   Off switch: localStorage 'menhagy.loginGuardOff.v1' = '1'. */
+const LG_KEY = 'menhagy.loginGuard.v1';
+const LG_OFF_KEY = 'menhagy.loginGuardOff.v1';
+const LG_LIMIT = 5;                 /* wrong tries allowed inside the window */
+const LG_WINDOW = 10 * 60000;       /* the window that counts them */
+const LG_STEPS = [30, 60, 120, 240, 480, 900];  /* seconds of wait, doubling to a cap */
+let LG_WAIT = 0;                    /* seconds, for the line the form prints */
+let LG_SRV = '';                    /* the line the server sent with a 429, when it did */
+function lgOff(){ try{ return LS.get(LG_OFF_KEY) === '1'; }catch(e){ return false; } }
+function lgRead(){
+  try{
+    const j = JSON.parse(LS.get(LG_KEY) || '{}');
+    const hits = Array.isArray(j.hits) ? j.hits.filter(t => Date.now() - Number(t) < LG_WINDOW) : [];
+    return { hits: hits, until: Number(j.until) || 0, step: Number(j.step) || 0 };
+  }catch(e){ return { hits: [], until: 0, step: 0 }; }
+}
+function lgWrite(st){ try{ LS.set(LG_KEY, JSON.stringify(st)); }catch(e){} }
+function lgWait(){
+  if(lgOff()) return 0;
+  const st = lgRead();
+  const left = Math.ceil((st.until - Date.now()) / 1000);
+  return left > 0 ? left : 0;
+}
+function lgFail(){
+  if(lgOff()) return 0;
+  const st = lgRead();
+  st.hits.push(Date.now());
+  if(st.hits.length > LG_LIMIT){
+    const i = Math.min(st.step, LG_STEPS.length - 1);
+    LG_WAIT = LG_STEPS[i];
+    st.until = Date.now() + LG_WAIT * 1000;
+    st.step = i + 1;
+    st.hits = [];                   /* the wait replaces the count */
+  }else{
+    LG_WAIT = 0;
+  }
+  lgWrite(st);
+  return LG_WAIT;
+}
+function lgReset(){ LG_WAIT = 0; try{ LS.del(LG_KEY); }catch(e){} }
+function lgMsg(secs){
+  const s = Math.max(1, Math.round(secs));
+  if(s >= 60){
+    const m = Math.ceil(s / 60);
+    return abText('محاولات دخول كتير على الحساب ده. استنى ' + m + ' دقيقة وجرّب تاني، أو اضغط «نسيت كلمة السر».',
+                  'Too many sign-in attempts. Wait ' + m + (m === 1 ? ' minute' : ' minutes') + ', then try again — or tap “Forgot password”.');
+  }
+  return abText('محاولات دخول كتير على الحساب ده. استنى ' + s + ' ثانية وجرّب تاني.',
+                'Too many sign-in attempts. Wait ' + s + ' seconds, then try again.');
+}
+function loginGuardOff(on){ try{ if(on) LS.set(LG_OFF_KEY, '1'); else LS.del(LG_OFF_KEY); }catch(e){} }
+
+
+/* v296: the sign-in proxy. Returns the same shape authFetch resolves with, or falls back
+   to the plain Supabase call when the function is not there. */
+function pwViaServer(base, body){
+  const payload = { email: String((body && body.email) || ''), password: String((body && body.password) || '') };
+  const direct = () => fetch(base + '/auth/v1/token?grant_type=password', {
+    method: 'POST',
+    headers: { apikey: SET.sbKey, 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).then(async r => {
+    const txt = await r.text();
+    let j = null; try{ j = JSON.parse(txt); }catch(e){ j = null; }
+    if(!r.ok){ lgFail(); throw { status: r.status, body: txt, json: j }; }
+    lgReset();
+    return j || {};
+  });
+  if(!SET.sbKey) return direct();
+  return fetch(base + '/functions/v1/mn-login', {
+    method: 'POST',
+    headers: { apikey: SET.sbKey, 'Content-Type': 'application/json', 'x-lang': String(SET.lang || 'ar') },
+    body: JSON.stringify(payload)
+  }).then(async r => {
+    const txt = await r.text();
+    let j = null; try{ j = JSON.parse(txt); }catch(e){ j = null; }
+    /* the function counts the attempt and says how long to wait, in his language */
+    if(r.status === 429 && j && Number(j.retry_after) > 0){
+      LG_WAIT = Number(j.retry_after);
+      LG_SRV = String(j.message || '');
+      throw { status: 429, body: txt, json: j, throttle: LG_WAIT };
+    }
+    /* not deployed, or the gateway refused before the function ran: do not make that the
+       student's problem, take the direct road */
+    if(r.status === 404 || r.status === 401 || r.status === 403 || r.status === 503) return direct();
+    if(!r.ok){ lgFail(); throw { status: r.status, body: txt, json: j }; }
+    lgReset();
+    return j || {};
+  }).catch(e => {
+    /* a network failure reaching our own function is not a wrong password */
+    if(e && typeof e.status === 'number') throw e;
+    return direct();
+  });
+}
+
 function authFetch(path, body, opts){
   const base = String(SET.sbUrl || '').replace(/\/+$/, '');
   if(!base || !SET.sbKey) return Promise.reject({ status: -1, body: 'no project' });
+  /* v295: a password grant is the only call the brake looks at. Every sign-in in the app
+     goes through here — the form, the duplicate-account path, the reset flow — so there is
+     one place to stop, and one place to count. */
+  const isPw = String(path || '').indexOf('grant_type=password') >= 0;
+  if(isPw){
+    /* every attempt starts clean, so the line the form prints is about this attempt */
+    LG_WAIT = 0; LG_SRV = '';
+    const w = lgWait();
+    if(w > 0){ LG_WAIT = w; return Promise.reject({ status: 429, body: 'client_throttle', throttle: w }); }
+    /* v296: a password sign-in goes through our own function, which counts per address and
+       per account on the server and only then forwards to Supabase Auth. The client brake
+       above is a courtesy; this is the part that cannot be cleared by wiping the browser.
+       If the function is missing or down, the call falls back to Supabase Auth directly so
+       a deploy mistake can never lock a student out. */
+    return pwViaServer(base, body).then(j => j);
+  }
   return fetch(base + path, {
     method: (opts && opts.method) || 'POST',
     headers: Object.assign({ apikey: SET.sbKey, 'Content-Type': 'application/json' }, (opts && opts.headers) || {}),
@@ -20338,7 +20653,12 @@ function authFetch(path, body, opts){
     const txt = await r.text();
     let j = null;
     try{ j = JSON.parse(txt); }catch(e){ j = null; }
-    if(!r.ok) throw { status: r.status, body: txt, json: j };
+    if(!r.ok){
+      /* a refused password is what the brake counts; a network failure is not */
+      if(isPw && r.status !== 0) lgFail();
+      throw { status: r.status, body: txt, json: j };
+    }
+    if(isPw && j && j.access_token) lgReset();
     return j || {};
   }).catch(e => {
     if(e && typeof e.status === 'number') throw e;
@@ -21308,6 +21628,16 @@ function authPanel(onChange){
        password and a tap, not typing the address every time */
     try{ em.value = String(LS.get(LS_LASTMAIL) || ''); }catch(e){}
     em.dir = 'ltr';
+    /* v297: the address says whether it is well-formed while he types, not after a submit.
+       Quiet: one hairline, and nothing at all until there is something to judge. */
+    const emailState = () => {
+      const v = String(em.value || '').trim();
+      if(!v){ em.removeAttribute('data-state'); return; }
+      em.setAttribute('data-state', /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v) ? 'ok' : 'bad');
+    };
+    em.addEventListener('input', emailState);
+    em.addEventListener('blur', emailState);
+    emailState();
     const pw = el('input', 'auth-in');
     pw.type = 'password'; pw.placeholder = T('Password'); pw.required = true;
     form.appendChild(em);
@@ -21513,6 +21843,10 @@ function authPanel(onChange){
          the one thing a person must never see after a failed sign-in */
       req.catch(function(err){
         setAuthBusy(false);
+        /* v296: a real answer from the server is not a connection problem. This line used to
+           land on top of the brake's own message, so a 429 read as "check your connection"
+           and the form showed two red lines for one refusal. */
+        if(err && typeof err.status === 'number' && err.status > 0) return;
         say(ui.msg, T('Signing in did not work. Check the connection and try again.'), true);
       });
       /* the form must never end a failed attempt in silence, whichever branch swallowed
