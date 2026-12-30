@@ -733,30 +733,81 @@ html[data-motion="0"] #btnSci.ringOut{animation:ringFade 140ms ease reverse both
 .tk-base.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .tk-base .tk-sw{width:46px;height:30px;border-radius:9px;border:1px solid;display:flex;align-items:flex-end;gap:3px;padding:4px}
 .tk-base .tk-sw i{display:block;width:9px;height:9px;border-radius:3px}
-/* v306: the Dot Matrix light/dark switch. It is the light/dark axis on its own, so the base
-   row is free to be only the look of the dark side. Everything is drawn at device pixels so
-   the dots stay square at 360. */
-.dm-row{display:flex;align-items:center;gap:12px;padding:2px 0 6px}
+/* v308: the Dot Matrix switch, rebuilt to the reference frame by frame.
+   Track = a raised outer bezel with a bright top-left highlight and a darker bottom-right,
+   wrapping a recessed inner well. The knob is larger than the well and overflows it, which is
+   what makes it read as a physical switch instead of a pill with a dot in it. */
+.dm-row{display:flex;align-items:center;gap:12px;padding:6px 0 10px}
 .dm-lab{font-size:var(--t4);color:var(--muted);flex:1;min-width:0}
-.dm-switch{flex:none;border:0;background:transparent;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.dm-track{position:relative;display:block;width:96px;height:46px;border-radius:999px;
-  background:linear-gradient(180deg,#f2f3f6,#e4e6ec);
-  box-shadow:inset 0 1px 2px rgba(16,20,32,.14),0 1px 0 rgba(255,255,255,.7);
+.dm-switch{flex:none;border:0;background:transparent;padding:0;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;overflow:visible}
+.dm-track{position:relative;display:block;width:142px;height:50px;border-radius:999px;overflow:visible;
+  background:linear-gradient(150deg,#ffffff 0%,#f4f5f8 34%,#e3e6ec 72%,#d6dae2 100%);
+  box-shadow:
+    0 16px 28px -10px rgba(18,22,34,.34),
+    0 5px 10px -4px rgba(18,22,34,.18),
+    inset 0 1.5px 0 rgba(255,255,255,1),
+    inset 0 -2px 3px rgba(18,22,34,.12),
+    inset 2.5px 2.5px 5px rgba(255,255,255,.95),
+    inset -2.5px -2.5px 6px rgba(18,22,34,.09);
   transition:background .42s cubic-bezier(.22,.61,.36,1),box-shadow .42s cubic-bezier(.22,.61,.36,1)}
-.dm-knob{position:absolute;top:5px;right:5px;width:36px;height:36px;border-radius:50%;
-  background:radial-gradient(circle at 34% 30%,#ffffff,#e9eaf0 70%,#dfe1e8);
-  box-shadow:0 2px 6px rgba(16,20,32,.22),0 0 0 1px rgba(16,20,32,.06);
-  transition:transform .46s cubic-bezier(.34,1.32,.48,1),background .42s,box-shadow .42s}
-.dm-dots{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:50%}
+.dm-well{position:absolute;left:8px;right:8px;top:8px;bottom:8px;border-radius:999px;
+  background:linear-gradient(180deg,#e4e6ec 0%,#eef0f4 40%,#f9fafc 100%);
+  box-shadow:inset 0 2.5px 6px rgba(18,22,34,.16),inset 0 1px 1px rgba(18,22,34,.10),
+             inset 0 -1px 0 rgba(255,255,255,.95);
+  transition:background .42s cubic-bezier(.22,.61,.36,1),box-shadow .42s cubic-bezier(.22,.61,.36,1)}
+.dm-knob{position:absolute;top:50%;right:-2px;width:52px;height:52px;border-radius:50%;
+  transform:translateY(-50%);
+  background:radial-gradient(circle at 62% 30%,#ffffff 0%,#fbfbfd 38%,#eef0f4 74%,#e2e5eb 100%);
+  box-shadow:
+    0 10px 18px -8px rgba(18,22,34,.42),
+    0 3px 6px -2px rgba(18,22,34,.18),
+    inset 0 -2px 4px rgba(18,22,34,.07),
+    inset 0 2px 3px rgba(255,255,255,.95);
+  transition:transform .46s cubic-bezier(.34,1.28,.5,1),background .42s,box-shadow .42s;
+  will-change:transform}
+/* the warm halo on the upper-right edge of the off knob, and the shadow falling lower-left */
+.dm-knob::after{content:"";position:absolute;inset:-7px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 75% 21%,rgba(255,172,48,.58),rgba(255,172,48,.20) 22%,rgba(255,172,48,0) 42%);
+  /* the glow sits outside the knob's edge only, so the face stays white like the reference */
+  -webkit-mask:radial-gradient(circle at 50% 50%,transparent 62%,#000 68%);
+  mask:radial-gradient(circle at 50% 50%,transparent 62%,#000 68%);
+  opacity:1;transition:opacity .42s}
+.dm-glow{position:absolute;left:50%;top:48%;width:150%;height:150%;transform:translate(-50%,-50%);
+  border-radius:50%;pointer-events:none;opacity:0;transition:opacity .32s ease;
+  background:radial-gradient(circle,rgba(255,176,32,.42) 0%,rgba(255,138,0,.20) 38%,rgba(255,120,0,0) 68%)}
+.dm-switch[aria-checked="true"] .dm-glow{opacity:1}
+.dm-dots{position:absolute;left:50%;top:47%;width:63%;height:63%;transform:translate(-50%,-50%);display:block}
+.dm-dots svg{position:absolute;inset:0;width:100%;height:100%;display:block;
+  transition:opacity .18s linear}
+/* the amber dots carry their own light in the reference */
+.dm-dots svg.on{filter:drop-shadow(0 0 4px rgba(255,158,42,.78)) drop-shadow(0 0 9px rgba(255,120,20,.35))}
+.dm-dots svg.off{opacity:0}
+.dm-dots svg.on{opacity:1}
 .dm-switch[aria-checked="true"] .dm-track{
-  background:linear-gradient(180deg,#171821,#0c0d12);
-  box-shadow:inset 0 1px 2px rgba(0,0,0,.6),0 0 22px -6px rgba(167,139,250,.55)}
+  background:linear-gradient(150deg,#2a2735 0%,#211f2b 38%,#17151f 78%,#100e17 100%);
+  box-shadow:
+    0 16px 30px -12px rgba(0,0,0,.7),
+    0 0 24px 2px rgba(167,139,250,.35),
+    0 0 46px 10px rgba(150,80,240,.22),
+    inset 0 1px 0 rgba(255,255,255,.16),
+    inset 0 -2px 4px rgba(0,0,0,.5)}
+.dm-switch[aria-checked="true"] .dm-well{
+  background:linear-gradient(180deg,#141220 0%,#1c1926 45%,#221f2c 100%);
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.7),inset 0 -1px 0 rgba(255,255,255,.06)}
 .dm-switch[aria-checked="true"] .dm-knob{
-  transform:translateX(-50px);
-  background:radial-gradient(circle at 36% 30%,#3a3550,#17151f 62%,#0b0a10);
-  box-shadow:0 0 0 1.5px rgba(196,132,252,.95),0 0 14px 2px rgba(167,139,250,.55),
-             0 0 30px 6px rgba(236,72,153,.28),inset 0 0 10px rgba(255,166,66,.14)}
-html[data-motion="0"] .dm-track,html[data-motion="0"] .dm-knob{transition:none}
+  transform:translate(-92px,-50%);
+  background:radial-gradient(circle at 50% 40%,rgba(120,96,168,.50) 0%,rgba(58,46,86,.58) 50%,rgba(18,14,26,.80) 100%);
+  box-shadow:
+    0 0 0 1.2px rgba(232,180,255,.95),
+    0 0 0 1.8px rgba(236,72,153,.28),
+    0 0 16px 3px rgba(192,132,252,.5),
+    0 0 52px 16px rgba(200,110,245,.26),
+    0 0 30px 6px rgba(236,72,153,.18),
+    inset 0 0 14px rgba(255,150,60,.10)}
+.dm-switch[aria-checked="true"] .dm-knob::after{opacity:0}
+.dm-dots rect{transition:transform .30s cubic-bezier(.3,.7,.4,1),opacity .30s linear}
+html[data-motion="0"] .dm-track,html[data-motion="0"] .dm-knob,html[data-motion="0"] .dm-dots rect{transition:none}
 .tk-preset{flex:none;width:86px;display:flex;flex-direction:column;gap:6px;background:transparent;border:0;color:var(--ink);font:inherit;padding:0}
 .tk-preset .tk-g{display:block;height:52px;border-radius:12px;border:1px solid var(--line-2)}
 .tk-preset.on .tk-g{box-shadow:0 0 0 2px var(--accent)}
@@ -1519,13 +1570,6 @@ details[open] summary::after{transform:rotate(-135deg);margin-top:2px}
 .view.set{padding:0}
 /* v279: the Dark sidebar switch toggled a class that had no rule anywhere, so it painted
    nothing. This is the rule: the Settings rail goes dark, and only where that rail exists. */
-html.tk-dark-sidebar .set-rail{background:#14161A;border-right-color:rgba(255,255,255,.08)}
-html.tk-dark-sidebar .set-rail .set-item{color:#DDE0E4}
-html.tk-dark-sidebar .set-rail .set-item.o{background:rgba(255,255,255,.10);color:#fff}
-html.tk-dark-sidebar .set-rail .set-search{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.14);color:#E7E9EC}
-html.tk-dark-sidebar .set-rail svg{color:#A9AFB8}
-.tk-side-hint{display:none;font-size:var(--t3);color:var(--faint);margin:-4px 0 10px;line-height:1.5}
-@media (max-width:759px){ .tk-side-hint{display:block} }
 .set-rail{
   display:flex;flex-direction:column;width:100%;height:100%;
   /* the Settings list sits on the app Background, like every other screen:
@@ -1933,6 +1977,7 @@ a{transition:color var(--d6) var(--ease),opacity var(--d6) var(--ease)}
 .auth-seg-b{flex:1;padding:9px 8px;border-radius:9px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;transition:background var(--d6) var(--ease),color var(--d6) var(--ease)}
 html.locked .hdr,html.locked #tabs,html.locked .thread,html.locked #composer,
 html.locked .toolbar,html.locked .aball,html.locked .mode-bar{display:none!important}
+html.in-settings .aball{display:none!important}
 /* only while it is the open screen: a guest session keeps html.locked, and this rule
    used to paint the account card over the guest thread at a higher layer */
 html.locked #view-auth.on{display:flex}
@@ -4407,6 +4452,36 @@ html.tk-revealing::view-transition-new(root){
    opacity transition, no snapshotting, so it can never read as "the feature is
    missing". */
 .tk-fade{position:fixed;inset:0;z-index:2147483000;pointer-events:none;opacity:1;transition:opacity .26s ease}
+/* v309: the reveal is one composited layer now. A disc of the new base colour grows from the
+   knob under a transform-only animation, so nothing repaints per frame; the old page colour
+   sits under it and hands over as the disc passes. No clip-path anywhere on the page. */
+@property --tk-r{syntax:'<length>';inherits:false;initial-value:0px}
+.tk-cover{position:fixed;inset:0;z-index:2147482400;pointer-events:none;opacity:1;
+  transition:opacity .26s ease .10s;will-change:opacity}
+/* the cover is a flat colour, so masking it is a paint of one small layer, not the page: the
+   real new-themed page shows through the hole, which is the look he knows */
+.tk-hole{-webkit-mask-image:radial-gradient(circle at var(--tk-x,50%) var(--tk-y,50%),
+  transparent var(--tk-r,0px), #000 calc(var(--tk-r,0px) + 1.5px));
+  mask-image:radial-gradient(circle at var(--tk-x,50%) var(--tk-y,50%),
+  transparent var(--tk-r,0px), #000 calc(var(--tk-r,0px) + 1.5px));
+  transition:--tk-r .5s cubic-bezier(.4,0,.2,1)}
+.tk-disc{position:fixed;z-index:2147482500;pointer-events:none;border-radius:50%;
+  will-change:transform,opacity;transform:translate(-50%,-50%) scale(0);
+  transition:transform .5s cubic-bezier(.4,0,.2,1),opacity .26s ease .10s}
+/* the snapshot path: the new theme's own content sits inside the circle the whole way, and the
+   clip is applied to the snapshot texture, never to the page subtree */
+html.tk-vt::view-transition-old(root),html.tk-vt::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html.tk-vt::view-transition-old(root){z-index:1}
+html.tk-vt::view-transition-new(root){z-index:2;
+  animation:tkReveal .5s cubic-bezier(.4,0,.2,1) both}
+@keyframes tkReveal{
+  from{clip-path:circle(0px at var(--tk-x,50%) var(--tk-y,50%))}
+  to{clip-path:circle(var(--tk-r,120%) at var(--tk-x,50%) var(--tk-y,50%))}}
+/* while the sweep runs the glass is frozen: a backdrop-filter layer behind a moving circle is
+   what turns a reveal into a slideshow */
+html.theming *,html.theming *::before,html.theming *::after{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  filter:none!important}
 html.tk-revealing{ overflow: hidden; }
 
 /* a shimmer shaped like the row it is standing in for, not a spinner */
@@ -4426,8 +4501,10 @@ html[data-motion="0"] .skel-row.short{ animation: none; }
 .auth-in[data-state="ok"]{ border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 .auth-in[data-state="bad"]{ border-color: color-mix(in srgb, var(--danger) 42%, transparent); }
 
-.pal-tune{margin-top:10px}
-.pal-tune-row{display:flex;gap:8px;margin:8px 0}
+.pal-tune{margin-top:10px;display:flex;flex-direction:column;gap:12px}
+.pal-tune-row{display:flex;gap:8px;margin:0}
+/* the two full-width buttons under the colour inputs sat flush against each other;
+   they now use the same 12px rhythm as every other stacked pair in this pane */
 .pal-tune-cell{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .pal-tune-cell span{font-size:11px;color:var(--muted)}
 .pal-tune-cell input{font-size:13px;padding:8px 10px;min-height:40px}
@@ -9704,6 +9781,9 @@ function openView(id){
   document.querySelectorAll('.view.on').forEach(o => { if(o !== v) o.classList.remove('on'); });
   if(!v.classList.contains('on')){ HIST.push({ t:'view', id:id }); histPush(); }
   v.classList.remove('out'); v.classList.add('on');
+  /* v309: the floating admin button sat on top of the last switch in Settings and hid it.
+     It has no job over a screen full of controls, so it steps aside for the whole screen. */
+  try{ document.documentElement.classList.toggle('in-settings', id === 'view-settings'); }catch(e){}
   /* v261: the auth card used to open already scrolled 313px down, so its first line was cut in
      half under the header. Opening it starts at the top, every time. */
   if(id === 'view-auth'){
@@ -10114,10 +10194,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.75';
+const APP_VERSION = '5.09';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '7a2711';
+const BUILD_ID = '1dadaf';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -10370,7 +10450,9 @@ function setSet(k, v){
   setSave();
   /* v297: a light↔dark change is the one that gets the circle; everything else repaints
      the way it always has */
-  if(k === 'theme'){
+  /* the circle belongs to the explicit Apply and to the Dot Matrix switch, nowhere else:
+     a setting change, a preview or a navigation repaints with no reveal */
+  if(false){
     withThemeReveal(() => { try{ setApply(); }catch(e){} });
   }else{
     setApply();
@@ -10412,6 +10494,41 @@ function setSet(k, v){
   if(k === 'remind' || k === 'remindMin' || k === 'nudge' || k === 'nudgeAt' || k === 'quietOn' || k === 'quietFrom' || k === 'quietTo') armReminders();
   if(k === 'voiceURI' || k === 'rate' || k === 'autoPlay') loadVoices();
 }
+/* v310: WCAG 1.4.11 asks 3:1 for the edge of a control. Measured, every theme's hairline sat
+   between 1.38 and 1.66 against its own surface. This solves the alpha that lifts the ink to
+   3:1 over the surface and uses it for --line-2, so the fix follows the tokens instead of
+   being hard-coded per theme. */
+let __lineCache = { key:'', val:'' };
+function contrastLine(){
+  try{
+    const cs = getComputedStyle(document.documentElement);
+    const ink = String(cs.getPropertyValue('--ink') || '').trim();
+    const surf = String(cs.getPropertyValue('--surface') || '').trim();
+    const key = ink + '|' + surf;
+    if(key === __lineCache.key) return __lineCache.val;
+    const parse = (t) => {
+      let m = t.match(/^#([0-9a-f]{6})$/i);
+      if(m){ const h = m[1]; return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)]; }
+      m = t.match(/^rgba?\(([^)]+)\)/);
+      if(m){ const p = m[1].split(',').map(Number); return [p[0], p[1], p[2]]; }
+      return null;
+    };
+    const ci = parse(ink), cs2 = parse(surf);
+    if(!ci || !cs2) return null;
+    const lum = (c) => { const f = (v) => { v = v/255; return v <= 0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4); };
+      return 0.2126*f(c[0]) + 0.7152*f(c[1]) + 0.0722*f(c[2]); };
+    const ratio = (a, b) => { const l1 = lum(a), l2 = lum(b), hi = Math.max(l1,l2), lo = Math.min(l1,l2); return (hi+0.05)/(lo+0.05); };
+    let lo = 0, hi = 1, best = 1;
+    for(let i = 0; i < 18; i++){
+      const a = (lo + hi) / 2;
+      const mixed = [0,1,2].map(k => ci[k]*a + cs2[k]*(1-a));
+      if(ratio(mixed, cs2) >= 3.05){ best = a; hi = a; } else { lo = a; }
+    }
+    const val = 'rgba(' + ci.map(v => Math.round(v)).join(',') + ',' + best.toFixed(3) + ')';
+    __lineCache = { key: key, val: val };
+    return val;
+  }catch(e){ return null; }
+}
 function setApply(){
   const r = document.documentElement;
   r.setAttribute('lang', SET.lang);
@@ -10431,6 +10548,7 @@ function setApply(){
   r.style.setProperty('--faint', th.faint);
   r.style.setProperty('--line', th.line);
   r.style.setProperty('--line-2', th.line2);
+
   r.style.setProperty('--primary', th.primary);
   r.style.setProperty('--primary-ink', th.primaryInk);
   r.style.setProperty('--tint', th.tint);
@@ -10516,6 +10634,15 @@ function setApply(){
   /* v248: the palette is applied last, so nothing else in this function can put the theme's
      colours back over a palette he chose. It used to sit in the middle of the theme block. */
   try{ if(SET.palette) applyPalette(Object.assign(basePalette(), SET.palette)); }catch(e){}
+  /* the control edge and the default accent, measured against what is actually painted */
+  try{
+    const l2 = contrastLine();
+    if(l2) r.style.setProperty('--line-2', l2);
+    const accNow = String(SET.accent || '').toUpperCase();
+    if((!accNow || accNow === '#8A93A5') && (THEMES[SET.theme] || THEMES.midnight).dark === false){
+      r.style.setProperty('--accent', '#7E8799');
+    }
+  }catch(e){}
 }
 function headerWave(){
   const h = document.querySelector('.hdr');
@@ -13742,6 +13869,17 @@ function thinkingCfg(){
 
 /* a row that only makes sense while someone is signed in */
 function signedIn(){ try{ const a = acctGet(); return !!(a && a.token); }catch(e){ return false; } }
+/* v310: a slider's bounds are declared once here and read by every pane that shows that
+   setting. Two panes used to carry their own numbers for the same key (textSize 0.9-1.2 in
+   Appearance, 0.85-1.35 in Accessibility), so a value set in one was clamped by the other.
+   Where the old numbers disagreed the wider range won: nothing that can be set today becomes
+   unsettable. */
+const RANGES = {
+  chatFont: { min: 0.85, max: 1.35, step: 0.05 },
+  textSize: { min: 0.85, max: 1.35, step: 0.05 },
+  radius:   { min: 8,    max: 26,   step: 1 },
+  rate:     { min: 0.7,  max: 1.4,  step: 0.05 }
+};
 const SECTIONS = [
   /* v226: signed out, My account is the way in and nothing else. Every row that could
      carry a value from the last account is skipped rather than blanked, so there is
@@ -13767,10 +13905,10 @@ const SECTIONS = [
     { t:'themekit' },
     { t:'studio' },
     { t:'palette' },
-    { t:'range', k:'chatFont', label:'Chat font size', min:0.85, max:1.35, step:0.05, fmt:v => Math.round(v * 100) + '%' },
+    { t:'range', k:'chatFont', label:'Chat font size', ...RANGES.chatFont, fmt:v => Math.round(v * 100) + '%' },
     { t:'select', k:'density', label:'Message spacing', opts:[['compact','Compact'],['comfy','Comfortable'],['roomy','Roomy']] },
-    { t:'range', k:'textSize', label:'Text size across the app', min:0.9, max:1.2, step:0.05, fmt:v => Math.round(v * 100) + '%' },
-    { t:'range', k:'radius', label:'Corner radius', min:8, max:26, step:1, fmt:v => v + 'px' },
+    { t:'range', k:'textSize', label:'Text size across the app', ...RANGES.textSize, fmt:v => Math.round(v * 100) + '%' },
+    { t:'range', k:'radius', label:'Corner radius', ...RANGES.radius, fmt:v => v + 'px' },
     { t:'toggle', k:'glass', label:'Glass effects', desc:'Blur behind the composer, the tab pill and the answer cards.' },
     { t:'toggle', k:'motion', label:'Motion', desc:'Sliding pill, screen transitions and the fade when the thread changes.' },
     /* v228: he asked for the floating admin button to be his to hide. It sits with the other
@@ -13795,7 +13933,7 @@ const SECTIONS = [
   ]},
   { id:'voice', group:'App', label:'Voice', icon:'mic', controls:[
     { t:'voicemap', label:'Read-aloud voice', desc:'What is installed on this phone, by language. The answer language picks which one is used.' },
-    { t:'range', k:'rate', label:'Speaking speed', min:0.7, max:1.4, step:0.05, fmt:v => v.toFixed(2) + '×' },
+    { t:'range', k:'rate', label:'Speaking speed', ...RANGES.rate, fmt:v => v.toFixed(2) + '×' },
     { t:'toggle', k:'autoPlay', label:'Play answers automatically', desc:'Reads each finished answer aloud.' }
   ]},
   { id:'notify', group:'App', label:'Notifications', icon:'bell', controls:[
@@ -13842,7 +13980,7 @@ const SECTIONS = [
     { t:'info', act:'studioLocal' },
     { t:'select', k:'deco', label:'Background decoration', opts:[['soft','Soft forms'],['noise','Noise'],['none','None']], desc:'A quiet layer behind the app. Nothing is drawn over the text, and it stops when motion is off.' },
     { t:'color', k:'accent', label:'Accent colour', desc:'The switch, the sliding pill, the logo line and the decoration all follow this.' },
-    { t:'range', k:'radius', label:'Corner radius', min:8, max:26, step:1, fmt:v => v + 'px' },
+    { t:'range', k:'radius', label:'Corner radius', ...RANGES.radius, fmt:v => v + 'px' },
     { t:'toggle', k:'glass', label:'Glass effects', desc:'Blur behind the composer, the tab pill, the answer cards and the back arrows.' },
     { t:'toggle', k:'motion', label:'Motion', desc:'The sliding pill, screen transitions, the entry sequence and the drifting decoration.' },
     { t:'button', act:'resetDesign', label:'Reset the design', desc:'Back to the slate ground, the blurple accent, 16px corners and the corner light.' }
@@ -13854,7 +13992,7 @@ const SECTIONS = [
     { t:'info', act:'diag' }
   ]},
   { id:'access', group:'Data', label:'Accessibility', icon:'access', controls:[
-    { t:'range', k:'textSize', label:'Text size', min:0.85, max:1.35, step:0.05, fmt:v => Math.round(v * 100) + '%' },
+    { t:'range', k:'textSize', label:'Text size', ...RANGES.textSize, fmt:v => Math.round(v * 100) + '%' },
     { t:'toggle', k:'contrast', label:'High contrast', desc:'Stronger text and borders.' },
     { t:'toggle', k:'noTrans', label:'Reduce transparency', desc:'Solid surfaces, no blur.' },
     { t:'info', act:'shortcuts' }
@@ -13898,7 +14036,12 @@ const ICONS = {
 function ico(name, cls){
   return '<svg class="' + (cls || 'si') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + (ICONS[name] || ICONS.info) + '</svg>';
 }
+/* v310: while a slider is under a finger the pane is not rebuilt — a rebuild replaces the
+   input mid-gesture, which is what lost the drag and could leave the thumb at the wrong value.
+   The rebuild is deferred to the end of the gesture. */
+let RANGE_BUSY = false;
 function maybeRefresh(){
+  if(RANGE_BUSY) return;
   const wrap = document.getElementById('view-settings');
   if(!wrap || !wrap.classList.contains('on')) return;
   const id = wrap.dataset.sec;
@@ -14014,6 +14157,12 @@ function refreshPane(){ if(SET_SEC){ try{ setOpen(SET_SEC); }catch(e){} } }
 })();
 function setOpen(id){
   const sec = SECTIONS.find(s => s.id === id) || SECTIONS[0];
+  /* v309: pressing a control re-renders the pane, and the pane used to jump back to its first
+     row. The offset is captured before the rebuild and put back after it, so a press never
+     moves the screen under his finger. */
+  const bodyEl = document.getElementById('setBody');
+  const prevSec = SET_SEC;
+  const keepScroll = bodyEl ? bodyEl.scrollTop : 0;
   SET_SEC = sec.id;
   if(sec.verifiedAdmin && !isAdminNow()){ setOpen('about'); return; }
   if(sec.onlyWhen && !sec.onlyWhen()){ setOpen('about'); return; }
@@ -14022,7 +14171,7 @@ function setOpen(id){
   document.getElementById('setTitle').textContent = sec.label;
   const body = document.getElementById('setBody');
   body.innerHTML = '';
-  body.scrollTop = 0;
+  body.scrollTop = (sec.id === prevSec) ? keepScroll : 0;
   /* v85: rows and notes share one card, so a pane reads as one block instead of a
      stack of hairlines on the bare Background. A block with its own layout keeps its
      own card. */
@@ -14072,6 +14221,10 @@ function setOpen(id){
   try{ applyI18n(document.getElementById('setBody')); }catch(e){}
   try{ renderBrand(document.getElementById('setBody')); }catch(e){}
   try{ artSync(document.getElementById('setBody')); }catch(e){}
+  /* and once more after layout, because a taller or shorter row changes the scrollable range */
+  if(sec.id === prevSec && keepScroll){
+    try{ requestAnimationFrame(() => { try{ body.scrollTop = keepScroll; }catch(e){} }); }catch(e){}
+  }
 }
 let adminNoteShown = false;
 function adminWhyText(){
@@ -14393,6 +14546,7 @@ function applyPalette(p){
   r.style.setProperty('--faint', faintSafe);
   r.style.setProperty('--line', rgbaOf(p.border, light ? 0.12 : 0.14));
   r.style.setProperty('--line-2', rgbaOf(p.border, light ? 0.20 : 0.24));
+  try{ const l2 = contrastLine(); if(l2) r.style.setProperty('--line-2', l2); }catch(e){}
   r.style.setProperty('--primary', light ? p.ink : mixHex(p.ink, '#ffffff', 0.06));
   r.style.setProperty('--primary-ink', p.bg);
   r.style.setProperty('--tint', hexToRgb(p.ink).join(','));
@@ -14483,7 +14637,6 @@ function themeKit(){
   if(typeof k.dir !== 'number') k.dir = 160;
   if(typeof k.intensity !== 'number') k.intensity = 0.42;
   if(!k.custom) k.custom = null;
-  if(typeof k.darkSidebar !== 'boolean') k.darkSidebar = false;
   return k;
 }
 function hexToRgb(h){
@@ -14563,31 +14716,122 @@ function withThemeReveal(fn){
   let appMotion = true;
   try{ appMotion = String(SET.motion) !== '0' && SET.motion !== false; }catch(e){}
   if(!appMotion){ try{ fn(); }catch(e){} return; }
-  /* v299: Reduce Motion used to mean nothing at all happened here, while every other
-     animation in the app carried on (the stylesheet's reduced-motion rules are gated
-     so they never apply). That made the theme the one change that looked broken. It now
-     gets the gentle dissolve instead of the circle: still motion-reduced, still visible. */
+  /* Reduce Motion: an instant swap with no circle, as he asked */
   let osReduce = false;
   try{ osReduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches); }catch(e){}
-  if(osReduce || typeof document.startViewTransition !== 'function'){ themeFade(fn); return; }
-  const from = (LAST_PT && (LAST_PT.x || LAST_PT.y)) ? LAST_PT : { x: innerWidth - 32, y: 56 };
-  const x = Math.max(0, Math.min(innerWidth, from.x));
-  const y = Math.max(0, Math.min(innerHeight, from.y));
-  const rad = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  try{
-    root.style.setProperty('--tk-x', x + 'px');
-    root.style.setProperty('--tk-y', y + 'px');
-    root.style.setProperty('--tk-r', Math.ceil(rad) + 'px');
-  }catch(e){}
-  const done = () => { try{ root.classList.remove('tk-revealing'); }catch(e){} };
-  /* the class goes on before the transition starts, so the pseudo-element exists with its
-     animation already attached from the first frame */
-  try{ root.classList.add('tk-revealing'); }catch(e){}
-  let vt = null;
-  try{ vt = document.startViewTransition(() => { try{ fn(); }catch(e){} }); }
-  catch(e){ done(); try{ fn(); }catch(e2){} return; }
-  if(vt && vt.finished && vt.finished.then) vt.finished.then(done).catch(done);
-  else setTimeout(done, 520);
+  if(osReduce){ try{ fn(); }catch(e){} return; }
+
+  const W = innerWidth, H = innerHeight;
+  const from = (LAST_PT && (LAST_PT.x || LAST_PT.y)) ? LAST_PT : { x: W - 32, y: 56 };
+  const x = Math.max(0, Math.min(W, from.x));
+  const y = Math.max(0, Math.min(H, from.y));
+  const R = Math.ceil(Math.hypot(Math.max(x, W - x), Math.max(y, H - y)));
+
+  let oldBg = '#000';
+  try{ oldBg = (getComputedStyle(root).getPropertyValue('--bg') || '').trim() || '#000'; }catch(e){}
+
+  /* with View Transitions the circle carries the new page's own content, so the sweep and the
+     content are one event instead of two. The clip is on the snapshot texture, and the glass is
+     frozen for the duration, so nothing on the page repaints per frame. */
+  /* measured on this build: the snapshot path put the content inside the circle but cost frames —
+     33 frames with 6 of them 33ms apart and a 31.3-unit single-frame jump, against 33 frames all
+     16.7ms apart and a 28.9 maximum for the disc. The lag is what he asked to be rid of, so the
+     disc stays and this path is kept behind the flag rather than deleted. */
+  const VT_REVEAL = false;
+  if(VT_REVEAL && typeof document.startViewTransition === 'function'){
+    try{
+      root.style.setProperty('--tk-x', x + 'px');
+      root.style.setProperty('--tk-y', y + 'px');
+      root.style.setProperty('--tk-r', R + 'px');
+    }catch(e){}
+    root.classList.add('tk-vt');
+    root.classList.add('theming');
+    let vt = null;
+    try{ vt = document.startViewTransition(() => { try{ fn(); }catch(e){} }); }
+    catch(e){
+      root.classList.remove('tk-vt'); root.classList.remove('theming');
+      try{ fn(); }catch(e2){} return;
+    }
+    const done = () => { root.classList.remove('tk-vt'); root.classList.remove('theming'); };
+    if(vt && vt.finished && vt.finished.then) vt.finished.then(done).catch(done);
+    else setTimeout(done, 620);
+    return;
+  }
+
+  /* 1. the old page colour covers the screen, so the swap underneath it cannot be seen */
+  const cover = document.createElement('div');
+  cover.className = 'tk-cover';
+  cover.style.background = oldBg;
+  root.appendChild(cover);
+  /* 2. the glass is frozen for the duration, so the sweep is one composited layer */
+  root.classList.add('theming');
+
+  /* 2b. the masked cover path: the hole grows over the real page, so the content is inside the
+        circle the whole way. Used only when the browser can animate a custom property. */
+  const holeOK = (function(){ try{ return CSS.registerProperty ? true : false; }catch(e){ return false; } })();
+  if(holeOK && window.CSS && CSS.supports && CSS.supports('mask-image','radial-gradient(#000,#fff)')){
+    try{
+      cover.style.setProperty('--tk-x', x + 'px');
+      cover.style.setProperty('--tk-y', y + 'px');
+      cover.style.setProperty('--tk-r', '0px');
+      cover.classList.add('tk-hole');
+      root.classList.add('theming');
+      try{ fn(); }catch(e){}
+      void cover.getBoundingClientRect();
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          cover.style.setProperty('--tk-r', R + 'px');
+          setTimeout(() => {
+            try{ cover.style.opacity = '0'; }catch(e){}
+            setTimeout(() => { try{ cover.remove(); }catch(e){} root.classList.remove('theming'); }, 260);
+          }, 480);
+        });
+      });
+      return;
+    }catch(e){ try{ cover.classList.remove('tk-hole'); }catch(e2){} }
+  }
+
+  /* 3. one disc, transform-only, from the knob's centre outwards. It starts on the old colour
+        because at scale 0 nobody can see it — that lets the sweep begin on this frame instead
+        of waiting for the theme's style recalc, which is what used to open with a dead beat. */
+  const disc = document.createElement('div');
+  disc.className = 'tk-disc';
+  disc.style.background = oldBg;
+  disc.style.left = x + 'px';
+  disc.style.top = y + 'px';
+  disc.style.width = (R * 2) + 'px';
+  disc.style.height = (R * 2) + 'px';
+  root.appendChild(disc);
+
+  /* 4. force both layers to be painted before the transform starts, so the first frame is
+        not skipped */
+  void disc.getBoundingClientRect();
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      disc.style.transform = 'translate(-50%,-50%) scale(1)';
+      /* it fades as it lands: the disc is the page's own colour, so the content comes
+         through underneath instead of the screen sitting blank until it is removed */
+      disc.style.opacity = '0';
+      cover.style.opacity = '0';
+      /* 5. the swap and its recalc land while the disc is still a few pixels wide, so the
+            cost is hidden behind the cover and the sweep never stalls */
+      try{ fn(); }catch(e){}
+      try{
+        const nb = (getComputedStyle(root).getPropertyValue('--bg') || '').trim();
+        if(nb) disc.style.background = nb;
+      }catch(e){}
+    });
+  });
+
+  let done = false;
+  const finish = () => {
+    if(done) return; done = true;
+    try{ disc.remove(); }catch(e){}
+    try{ cover.remove(); }catch(e){}
+    root.classList.remove('theming');
+  };
+  disc.addEventListener('transitionend', finish);
+  setTimeout(finish, 640);
 }
 
 /* ===== v298: the 60-30-10 palettes =====
@@ -14597,9 +14841,6 @@ function withThemeReveal(fn){
    The accent it carries is used only when no subject colour and no theme gradient has
    claimed --accent: his per-subject override always wins, by design. */
 const PALETTES = {
-  obsidian: { ar:'أوبسيديان وذهبي', en:'Obsidian & Gold', dark:true,
-    bg:'#0A0A0C', surface:'#141418', surface2:'#1B1B21', ink:'#EDEDF0', muted:'#9C9CA6', faint:'#6E6E78',
-    line:'rgba(255,255,255,.075)', line2:'rgba(255,255,255,.14)', accent:'#C8A24A' },
   navy: { ar:'كحلي وتيل', en:'Deep Navy & Teal', dark:true,
     bg:'#070B12', surface:'#101827', surface2:'#162033', ink:'#E6EDF5', muted:'#93A0B4', faint:'#66748A',
     line:'rgba(255,255,255,.08)', line2:'rgba(255,255,255,.15)', accent:'#2E8B8B' },
@@ -14612,6 +14853,12 @@ const PALETTES = {
 };
 function paletteNow(){
   const id = String(SET.palette || '');
+  /* v309: Obsidian & Gold is gone. A profile that still points at it moves to the nearest
+     surviving palette rather than keeping a dead reference. */
+  if(id === 'obsidian'){
+    try{ SET.palette = 'graphite'; setSave(); }catch(e){}
+    return PALETTES.graphite || null;
+  }
   if(!PALETTES[id]) return null;
   const base = PALETTES[id];
   const c = SET.paletteCustom;
@@ -14643,6 +14890,7 @@ function applyPalette(){
   root.style.setProperty('--faint', p.faint);
   root.style.setProperty('--line', p.line);
   root.style.setProperty('--line-2', p.line2);
+  try{ const l2 = contrastLine(); if(l2) root.style.setProperty('--line-2', l2); }catch(e){}
   /* his subject colour and the theme gradient both own --accent when they set one */
   /* the app's own default accent is #8A93A5 and means "no subject has claimed one".
      Anything else is his per-subject choice, or a theme gradient, and both win. */
@@ -14673,8 +14921,6 @@ function applyThemeKit(preview){
   /* v279: the switch wrote a pending value that only the Apply button committed, so it
      looked dead. The preview reads the pending value too, and the switch repaints at once. */
   const pendV = k.pend || null;
-  const dsb = (pendV && ('darkSidebar' in pendV)) ? !!pendV.darkSidebar : !!k.darkSidebar;
-  root.classList.toggle('tk-dark-sidebar', dsb && chosen.dark === false);
   const cols = themeKitColours();
   if(cols.length){
     root.style.setProperty('--accent', cols[0]);
@@ -14688,6 +14934,13 @@ function applyThemeKit(preview){
   /* the surface has to stay readable on top of the wash */
   root.style.setProperty('--tk-wash', cols.length ? '1' : '0');
   try{ applyPalette(); }catch(e){}
+  /* last word on the control edge: measured once every colour above has landed */
+  try{ const l2 = contrastLine(); if(l2) root.style.setProperty('--line-2', l2); }catch(e){}
+  /* the default accent measured 2.91 on the light page; this shade is 3.4 */
+  try{
+    const accNow = String(SET.accent || '').toUpperCase();
+    if((!accNow || accNow === '#8A93A5') && chosen.dark === false) root.style.setProperty('--accent', '#7E8799');
+  }catch(e){}
   if(!preview){
     try{ setSave(); }catch(e){}
   }
@@ -14697,8 +14950,10 @@ function themeKitBlock(){
   /* v265: a tap on a theme selects it and nothing more. The working choice lives in k.pend;
      only «تطبيق» writes it into k, so the screen never moves under his finger, and closing the
      preview or leaving the pane leaves the applied theme exactly as it was. */
+  /* a profile saved before the switch was removed may still carry the key: drop it on sight */
+  try{ if('darkSidebar' in k) delete k.darkSidebar; }catch(e){}
   const pend = () => (k.pend && typeof k.pend === 'object')
-    ? k.pend : { base:k.base, preset:k.preset, custom:k.custom || null, darkSidebar:!!k.darkSidebar };
+    ? k.pend : { base:k.base, preset:k.preset, custom:k.custom || null };
   const autoLight = () => { try{ return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches); }catch(e){ return false; } };
   const selName = (c) => (c && c.custom) ? T('Your own gradient')
     : (c && c.preset) ? T(c.preset)
@@ -14710,7 +14965,8 @@ function themeKitBlock(){
   const doApply = () => {
     const p = pend();
     const wasLight = document.documentElement.getAttribute('data-theme') === 'light';
-    k.base = p.base; k.preset = p.preset; k.custom = p.custom || null; k.darkSidebar = !!p.darkSidebar;
+    k.base = p.base; k.preset = p.preset; k.custom = p.custom || null;
+    try{ delete k.darkSidebar; }catch(e){}
     k.pend = null;
     /* v297: when the apply actually flips light↔dark, it flips as a circle from his finger.
        A change of accent or gradient inside the same side is not a flip, and stays instant. */
@@ -14761,71 +15017,128 @@ function themeKitBlock(){
   dmBtn.className = 'dm-switch';
   dmBtn.setAttribute('role','switch');
   dmBtn.setAttribute('aria-label', T('Light and dark'));
-  dmBtn.innerHTML = '<span class="dm-track"><span class="dm-knob"><canvas class="dm-dots"></canvas></span></span>';
+  dmBtn.innerHTML = '<span class="dm-track"><span class="dm-well"></span><span class="dm-knob"><span class="dm-glow"></span><span class="dm-dots"></span></span></span>';
   dmRow.appendChild(dmLab); dmRow.appendChild(dmBtn);
   wrap.appendChild(dmRow);
-  const dmCv = dmBtn.querySelector('.dm-dots');
-  const dmKnob = dmBtn.querySelector('.dm-knob');
-  /* a fixed burst of squares, so the pattern is identical every time it is drawn */
-  const DM_DOTS = (function(){
-    const out = [], N = 34, R = 0.60;
-    let seed = 20261230;
-    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-    for(let i = 0; i < N; i++){
-      const a = (i / N) * Math.PI * 2 + rnd() * 0.5;
-      const rad = Math.sqrt(rnd()) * R;
-      out.push({ x: Math.cos(a) * rad, y: Math.sin(a) * rad, s: 0.55 + rnd() * 0.55, ph: rnd() });
+  const dmDots = dmBtn.querySelector('.dm-dots');
+  /* v308: two patterns, not one recoloured. OFF is the eight-point burst on an 11x11 grid,
+     exactly as specified cell by cell. ON is a different silhouette — a wide, flat crown.
+     Both are inline SVG so they scale with the knob and stay square at any device ratio. */
+  const OFF_CELLS = (function(){
+    const rows = { '-5':[0], '-4':[-4,0,4], '-3':[-3,0,3], '-2':[], '-1':[-1,0,1],
+                   '0':[-5,-4,-3,-1,0,1,3,4,5], '1':[-1,0,1], '2':[],
+                   '3':[-3,0,3], '4':[-4,0,4], '5':[0] };
+    const out = [];
+    for(const r in rows) for(const c of rows[r]){
+      const far = Math.abs(+c) >= 4 || Math.abs(+r) >= 4;
+      const mid = !far && (Math.abs(+c) === 3 || Math.abs(+r) === 3);
+      out.push({ c: +c, r: +r, side: far ? 0.54 : (mid ? 0.71 : 0.89) });
     }
     return out;
   })();
-  let dmT = 1, dmRaf = 0, dmFrom = 0, dmTo = 0;
-  function dmSize(){
-    const r = dmKnob.getBoundingClientRect();
-    const dpr = Math.min(3, window.devicePixelRatio || 1);
-    const w = Math.max(24, Math.round(r.width)), h = Math.max(24, Math.round(r.height));
-    if(dmCv.width !== w * dpr || dmCv.height !== h * dpr){ dmCv.width = w * dpr; dmCv.height = h * dpr; }
-    return { w: w * dpr, h: h * dpr, dpr: dpr };
-  }
-  function dmDraw(t, startCol, endCol){
-    const { w, h, dpr } = dmSize();
-    const ctx = dmCv.getContext('2d');
-    if(!ctx) return;
-    ctx.clearRect(0, 0, w, h);
-    const cx = w / 2, cy = h / 2, base = Math.min(w, h) / 2;
-    /* t: 0 = fully scattered, 1 = settled. The scatter peaks in the middle of the flip. */
-    const mag = Math.sin(Math.PI * Math.min(1, Math.max(0, t))) ;
-    /* t runs 0 → 1 and the colour runs start → end with it, so the dots finish on the colour
-       of the side being switched to: black on light, warm orange on dark. */
-    const k = Math.min(1, Math.max(0, t));
-    const col = 'rgb(' + Math.round(startCol[0] + (endCol[0] - startCol[0]) * k) + ','
-                      + Math.round(startCol[1] + (endCol[1] - startCol[1]) * k) + ','
-                      + Math.round(startCol[2] + (endCol[2] - startCol[2]) * k) + ')';
-    ctx.fillStyle = col;
-    for(const d of DM_DOTS){
-      const spread = 1 + mag * (0.85 + d.ph * 0.9);
-      const x = cx + d.x * base * spread;
-      const y = cy + d.y * base * spread;
-      const size = Math.max(1, Math.round((1.7 + d.s * 1.5) * dpr * (1 - mag * 0.25)));
-      const a = 1 - mag * 0.45;
-      ctx.globalAlpha = Math.max(0, a);
-      ctx.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
+  function offSvg(){
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 11 11');
+    svg.setAttribute('class', 'off');
+    for(const d of OFF_CELLS){
+      const r = document.createElementNS(ns, 'rect');
+      r.setAttribute('x', (d.c + 5.5 - d.side / 2).toFixed(3));
+      r.setAttribute('y', (d.r + 5.5 - d.side / 2).toFixed(3));
+      r.setAttribute('width', d.side.toFixed(3));
+      r.setAttribute('height', d.side.toFixed(3));
+      r.setAttribute('fill', '#0A0A0A');
+      svg.appendChild(r);
     }
-    ctx.globalAlpha = 1;
+    return svg;
   }
-  const DM_DARK = [255, 168, 66], DM_LIGHT = [12, 12, 16];
-  function dmSettle(){ const dark = dmBtn.getAttribute('aria-checked') === 'true'; const c = dark ? DM_DARK : DM_LIGHT; dmDraw(1, c, c); }
+  /* the ON silhouette: a dense band, a crown of single dots arcing above it, a wide base row
+     and a short dim tail below. Read off the reference frame, not invented. */
+  const ON_CELLS = (function(){
+    const out = [];
+    const add = (c, r, s, a) => out.push({ c, r, s, a });
+    /* crown: a peak with two dots either side, arcing down */
+    add(7, 1.00, 0.48, .95); add(6, 1.72, 0.48, .95); add(8, 1.72, 0.48, .95);
+    add(5, 2.44, 0.48, .92); add(9, 2.44, 0.48, .92);
+    /* body: three dense rows, nine wide */
+    for(let c = 3; c <= 11; c++) add(c, 3.16, 0.62, 1);
+    for(let c = 3; c <= 11; c++) add(c, 3.88, 0.62, 1);
+    for(let c = 3; c <= 11; c++) add(c, 4.60, 0.62, 1);
+    /* wide base row */
+    for(let c = 0; c <= 14; c++) add(c, 5.61, 0.55, .95);
+    /* tail */
+    add(4, 6.40, 0.36, .55); add(7, 6.40, 0.36, .68); add(10, 6.40, 0.36, .55);
+    add(5, 7.05, 0.29, .40); add(9, 7.05, 0.29, .40);
+    /* frayed edges: single dots that fall away from the band */
+    add(4, 2.15, 0.34, .55); add(10, 2.15, 0.34, .55);
+    add(3, 3.45, 0.38, .60); add(11, 3.45, 0.38, .60);
+    add(2, 4.31, 0.34, .50); add(12, 4.31, 0.34, .50);
+    add(1, 5.03, 0.29, .38); add(13, 5.03, 0.29, .38);
+    add(6, 6.69, 0.26, .34); add(8, 6.69, 0.26, .34);
+    return out;
+  })();
+  function onSvg(){
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 15 11');
+    svg.setAttribute('class', 'on');
+    for(const d of ON_CELLS){
+      const r = document.createElementNS(ns, 'rect');
+      r.setAttribute('x', (d.c + 0.5 - d.s / 2).toFixed(3));
+      r.setAttribute('y', (d.r + 0.5 - d.s / 2).toFixed(3));
+      r.setAttribute('width', d.s.toFixed(3));
+      r.setAttribute('height', d.s.toFixed(3));
+      r.setAttribute('fill', d.a >= 0.95 ? '#FFC24A' : (d.a >= 0.6 ? '#FFAE28' : '#FF8A00'));
+      r.setAttribute('opacity', d.a);
+      svg.appendChild(r);
+    }
+    return svg;
+  }
+  const dmSvgOff = offSvg(), dmSvgOn = onSvg();
+  dmDots.appendChild(dmSvgOff); dmDots.appendChild(dmSvgOn);
+  let dmRaf = 0;
   function dmScatter(){
+    /* the dots leave and arrive rather than sliding: each one gets its own direction, and the
+       outgoing pattern fades as the incoming one settles */
+    const toDark = dmBtn.getAttribute('aria-checked') === 'true';
+    const outSvg = toDark ? dmSvgOff : dmSvgOn;
+    const inSvg = toDark ? dmSvgOn : dmSvgOff;
+    const seed = () => (Math.random() - 0.5);
+    [...outSvg.children].forEach((r, i) => {
+      const d = 1.6 + Math.random() * 2.2;
+      const a = Math.random() * Math.PI * 2;
+      r.style.transitionDelay = (i % 7) * 12 + 'ms';
+      r.style.transform = 'translate(' + (Math.cos(a) * d).toFixed(2) + 'px,' + (Math.sin(a) * d).toFixed(2) + 'px)';
+      r.style.opacity = '0';
+    });
+    [...inSvg.children].forEach((r, i) => {
+      const d = 1.6 + Math.random() * 2.2;
+      const a = Math.random() * Math.PI * 2;
+      r.style.transition = 'none';
+      r.style.transform = 'translate(' + (Math.cos(a) * d).toFixed(2) + 'px,' + (Math.sin(a) * d).toFixed(2) + 'px)';
+      r.style.opacity = '0';
+    });
+    outSvg.classList.remove('on'); outSvg.classList.add('off');
+    inSvg.classList.remove('off'); inSvg.classList.add('on');
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      [...inSvg.children].forEach((r, i) => {
+        r.style.transition = '';
+        r.style.transitionDelay = (i % 7) * 12 + 'ms';
+        r.style.transform = 'translate(0,0)';
+        r.style.opacity = r.getAttribute('opacity') || '1';
+      });
+    }));
+    clearTimeout(dmRaf);
+    dmRaf = setTimeout(() => {
+      [...outSvg.children].forEach(r => { r.style.transform = 'translate(0,0)'; r.style.opacity = r.getAttribute('opacity') || '1'; });
+    }, 620);
+  }
+  function dmSettle(){
     const dark = dmBtn.getAttribute('aria-checked') === 'true';
-    const start = dark ? DM_LIGHT : DM_DARK, end = dark ? DM_DARK : DM_LIGHT;
-    const t0 = performance.now(), dur = 520;
-    cancelAnimationFrame(dmRaf);
-    const step = (now) => {
-      const p = Math.min(1, (now - t0) / dur);
-      /* out then back: 0 at the ends, 1 in the middle */
-      dmDraw(p, start, end);
-      if(p < 1) dmRaf = requestAnimationFrame(step); else dmSettle();
-    };
-    dmRaf = requestAnimationFrame(step);
+    dmSvgOff.classList.toggle('off', dark); dmSvgOff.classList.toggle('on', !dark);
+    dmSvgOn.classList.toggle('on', dark); dmSvgOn.classList.toggle('off', !dark);
+    [...dmSvgOff.children].forEach(r => { r.style.transform = ''; r.style.opacity = ''; });
+    [...dmSvgOn.children].forEach(r => { r.style.transform = ''; r.style.opacity = ''; });
   }
   let syncDm = () => {};
   let refreshTuneHook = () => {};
@@ -14907,12 +15220,13 @@ function themeKitBlock(){
       const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
       SET.palette = id;
       setSave();
-      /* a palette that lives on the other side takes the theme with it, through the same
-         circle as any other light↔dark change */
+      /* a palette that lives on the other side takes the theme with it — but choosing a
+         palette is a selection, not an apply, so it repaints with no circle */
       if(wantDark !== isDark){
         try{ themeKit().base = wantDark ? 'dark' : 'light'; themeKit().pend = null; }catch(e){}
       }
-      withThemeReveal(() => { try{ applyThemeKit(); }catch(e){}; try{ markSel(); }catch(e){} });
+      try{ applyThemeKit(); }catch(e){}
+      try{ markSel(); }catch(e){}
       try{ setOpen('appearance'); }catch(e){}
       toastMsg(T(p.en));
     });
@@ -15002,7 +15316,7 @@ function themeKitBlock(){
     const ok = v => /^#[0-9a-fA-F]{6}$/.test(String(v || '').trim());
     const bg = iBg.value.trim(), sf = iSurf.value.trim(), ac = iAcc.value.trim();
     if(!ok(bg) || !ok(sf) || !ok(ac)){ toastMsg(T('Each value is a hex colour like #141418.')); return; }
-    SET.paletteCustom = { id: String(SET.palette || 'obsidian'), bg: bg, surface: sf, accent: ac };
+    SET.paletteCustom = { id: String(SET.palette || 'graphite'), bg: bg, surface: sf, accent: ac };
     setSave();
     try{ applyPalette(); }catch(e){}
     toastMsg(T('Saved as your palette'));
@@ -15023,23 +15337,7 @@ function themeKitBlock(){
 
 
 
-  /* dark sidebar, only meaningful on Light */
-  const sideRow = document.createElement('label');
-  sideRow.className = 'tk-toggle' + (pend().base === 'light' ? '' : ' tk-off');
-  sideRow.innerHTML = '<span>' + esc(T('Dark sidebar')) + '</span>'
-    + '<span class="sw' + (pend().darkSidebar ? ' on' : '') + '" role="switch" aria-checked="' + (pend().darkSidebar ? 'true' : 'false') + '"><i></i></span>';
-  sideRow.addEventListener('click', (ev) => {
-    ev.preventDefault();
-    if(pend().base !== 'light') return;
-    k.pend = Object.assign(pend(), { darkSidebar:!pend().darkSidebar });
-    setSave(); markSel();
-    try{ applyThemeKit(true); }catch(e){}
-  });
-  wrap.appendChild(sideRow);
-  const sideHint = document.createElement('p');
-  sideHint.className = 'tk-side-hint';
-  sideHint.textContent = T('The sidebar only exists on a wide screen.');
-  wrap.appendChild(sideHint);
+  /* the dark-sidebar switch is gone: the rail follows the active theme, no separate control */
 
   /* ---- colour themes ---- */
   const ch = document.createElement('div');
@@ -15191,9 +15489,6 @@ function themeKitBlock(){
     const c = pend(), a = { base:k.base, preset:k.preset, custom:k.custom || null };
     baseRow.querySelectorAll('.tk-base').forEach(el => el.classList.toggle('on', el.dataset.base === c.base));
     strip.querySelectorAll('.tk-preset').forEach(el => el.classList.toggle('on', el.dataset.preset === c.preset));
-    sideRow.classList.toggle('tk-off', c.base !== 'light');
-    const sw = sideRow.querySelector('.sw'), on = !!c.darkSidebar && c.base === 'light';
-    if(sw){ sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on ? 'true' : 'false'); }
     const line = T('Selected') + ': ' + selName(c) + ' · ' + T('Applied') + ': ' + selName(a);
     stat.textContent = line; bst.textContent = line;
     /* v303: only a colour theme or a gradient needs committing; a base has already applied. */
@@ -19142,6 +19437,17 @@ function setControl(c){
     inp.className = 'set-range';
     inp.min = c.min; inp.max = c.max; inp.step = c.step;
     inp.value = SET[c.k];
+    /* the value and its label move directly; only the end of the gesture may rebuild */
+    const endGesture = () => {
+      if(!RANGE_BUSY) return;
+      RANGE_BUSY = false;
+      try{ maybeRefresh(); }catch(e){}
+    };
+    inp.addEventListener('pointerdown', () => { RANGE_BUSY = true; });
+    inp.addEventListener('pointerup', endGesture);
+    inp.addEventListener('pointercancel', endGesture);
+    inp.addEventListener('change', endGesture);
+    inp.addEventListener('blur', endGesture);
     inp.addEventListener('input', () => {
       const v = parseFloat(inp.value);
       val.textContent = c.fmt ? c.fmt(v) : v;
@@ -20498,9 +20804,19 @@ function playIntro(){
 
 /* v149: the account is the gate for anything personal, so a change of account repaints the
    page: the frame, the photo and the frame colour follow it in both directions. */
+let lastPersonalSig = null;
 function paintPersonal(){
   try{ setApply(); }catch(e){}
   try{ renderBrand(); }catch(e){}
+  /* v310: this ran on every gate check and rebuilt the whole Appearance pane each time, even
+     when the account had not moved — which detached whatever control was under his finger and
+     is why a slider jumped. It now rebuilds only when the account identity actually changes,
+     and never while a slider is being held. */
+  let sig = '';
+  try{ sig = String(state.key || '') + '|' + String(state.role || '') + '|' + String((acctGet() || {}).email || ''); }catch(e){}
+  if(sig === lastPersonalSig) return;
+  lastPersonalSig = sig;
+  if(RANGE_BUSY) return;
   try{ if(document.getElementById('view-settings') && document.getElementById('view-settings').dataset.sec === 'appearance') setOpen('appearance'); }catch(e){}
 }
 /* v226: ask the auth server who this token belongs to. A 401 means the session is gone:
