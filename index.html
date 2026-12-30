@@ -733,6 +733,30 @@ html[data-motion="0"] #btnSci.ringOut{animation:ringFade 140ms ease reverse both
 .tk-base.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .tk-base .tk-sw{width:46px;height:30px;border-radius:9px;border:1px solid;display:flex;align-items:flex-end;gap:3px;padding:4px}
 .tk-base .tk-sw i{display:block;width:9px;height:9px;border-radius:3px}
+/* v306: the Dot Matrix light/dark switch. It is the light/dark axis on its own, so the base
+   row is free to be only the look of the dark side. Everything is drawn at device pixels so
+   the dots stay square at 360. */
+.dm-row{display:flex;align-items:center;gap:12px;padding:2px 0 6px}
+.dm-lab{font-size:var(--t4);color:var(--muted);flex:1;min-width:0}
+.dm-switch{flex:none;border:0;background:transparent;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dm-track{position:relative;display:block;width:96px;height:46px;border-radius:999px;
+  background:linear-gradient(180deg,#f2f3f6,#e4e6ec);
+  box-shadow:inset 0 1px 2px rgba(16,20,32,.14),0 1px 0 rgba(255,255,255,.7);
+  transition:background .42s cubic-bezier(.22,.61,.36,1),box-shadow .42s cubic-bezier(.22,.61,.36,1)}
+.dm-knob{position:absolute;top:5px;right:5px;width:36px;height:36px;border-radius:50%;
+  background:radial-gradient(circle at 34% 30%,#ffffff,#e9eaf0 70%,#dfe1e8);
+  box-shadow:0 2px 6px rgba(16,20,32,.22),0 0 0 1px rgba(16,20,32,.06);
+  transition:transform .46s cubic-bezier(.34,1.32,.48,1),background .42s,box-shadow .42s}
+.dm-dots{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:50%}
+.dm-switch[aria-checked="true"] .dm-track{
+  background:linear-gradient(180deg,#171821,#0c0d12);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.6),0 0 22px -6px rgba(167,139,250,.55)}
+.dm-switch[aria-checked="true"] .dm-knob{
+  transform:translateX(-50px);
+  background:radial-gradient(circle at 36% 30%,#3a3550,#17151f 62%,#0b0a10);
+  box-shadow:0 0 0 1.5px rgba(196,132,252,.95),0 0 14px 2px rgba(167,139,250,.55),
+             0 0 30px 6px rgba(236,72,153,.28),inset 0 0 10px rgba(255,166,66,.14)}
+html[data-motion="0"] .dm-track,html[data-motion="0"] .dm-knob{transition:none}
 .tk-preset{flex:none;width:86px;display:flex;flex-direction:column;gap:6px;background:transparent;border:0;color:var(--ink);font:inherit;padding:0}
 .tk-preset .tk-g{display:block;height:52px;border-radius:12px;border:1px solid var(--line-2)}
 .tk-preset.on .tk-g{box-shadow:0 0 0 2px var(--accent)}
@@ -2580,6 +2604,9 @@ html[data-theme="light"]{
 
 /* the grouped background sits behind the cards */
 .set-pane{background:color-mix(in srgb, var(--bg) 88%, var(--c1))}
+/* v304: that mix is 12% black, which is right on a dark theme and turns Light into a grey
+   sheet — the washed-out pane he recorded. In light the pane mixes toward white instead. */
+html[data-theme="light"] .set-pane{background:color-mix(in srgb, var(--bg) 84%, #ffffff)}
 
 /* ---------- one card per group: rows merge, groups breathe ---------- */
 .set-body{padding:14px 16px 40px;padding-bottom:96px}
@@ -8418,24 +8445,34 @@ function switchModelNow(){
 
 /* the count he can see while typing: read from the same mn_my_caps the account screen
    reads. Silent when the server has nothing to say. */
-function loadCaps(){
+let CAPS_AT = 0, CAPS_BUSY = false;
+function loadCaps(force){
   const a = acctGet() || {};
   if(!a.token){ state.capsInfo = null; renderQChip(); syncSend(); return; }
+  /* v305: this ran on every answer and every open, so moving around the app spent a request
+     each time on a number that changes at most once a minute. The read is reused for 60
+     seconds, and two opens in the same moment share one request instead of two. */
+  if(!force && state.capsInfo && (Date.now() - CAPS_AT) < 60000) return;
+  if(CAPS_BUSY) return;
+  CAPS_BUSY = true;
+  const fin = () => { CAPS_BUSY = false; };
   fetch(sbBase() + '/rest/v1/rpc/mn_my_caps', { method: 'POST', headers: sbHeaders(), body: '{}' })
     .then(async r => {
-      if(!r.ok) return;
-      let j = null; try{ j = JSON.parse(await r.text()); }catch(e){ return; }
-      if(!j || j.ok !== true) return;
+      if(!r.ok){ fin(); return; }
+      let j = null; try{ j = JSON.parse(await r.text()); }catch(e){ fin(); return; }
+      if(!j || j.ok !== true){ fin(); return; }
       const unlimited = j.unlimited === true || j.effective === 'admin' || j.tier === 'admin';
       const before = tierNow();
       state.capsInfo = { unlimited: !!unlimited, tier: String(j.tier || j.effective || ''),
         used: Number(j.questions_used || 0), cap: Number(j.questions_cap || 0),
         pUsed: Number(j.photos_used || 0), pCap: Number(j.photos_cap || 0) };
+      CAPS_AT = Date.now();
       repaintOnTier(before);
       renderQChip();
       syncSend();
+      fin();
     })
-    .catch(() => {});
+    .catch(fin);
 }
 function renderQChip(){
   const chip = document.getElementById('qChip');
@@ -10077,10 +10114,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '4.64';
+const APP_VERSION = '4.75';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '0c0ebd';
+const BUILD_ID = '7a2711';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -10090,7 +10127,7 @@ const SET_DEF = {
   depth: 'normal', defaultMode: 'ask', verifySci: false, given: true, strongModel: 'gemini-flash-lite-latest', lang: 'en',
   langChosen: false, langPicked2: false, eq: 'typeset',
   subjCol: {},
-  bubble: 'round', themeAuto: true, swOnV2: false, wall: {}, look: '', frame: 'plain', pcard: 'plain', avatar: '', arch: 'base', frameColor: '', frameColours: [], wallScope: 'all',
+  bubble: 'round', themeAuto: true, swOnV2: false, darkBase: 'dark', wall: {}, look: '', frame: 'plain', pcard: 'plain', avatar: '', arch: 'base', frameColor: '', frameColours: [], wallScope: 'all',
   sbUrl: 'https://qfyayotzvxpnyldbrsqw.supabase.co', sbKey: 'sb_publishable_KdAaI-C6z_SiY_DVsFDQqQ_p0mhWfrb',
   followSubject: false, langOverride: 'en', langBy: { ar:'ar', en:'en', math:'ar', phy:'ar', chem:'ar' },
   voiceBy: { ar:'', en:'' },
@@ -12373,6 +12410,24 @@ const DICT_ADD = {
   }
 };
 for(const l in DICT_ADD) DICT[l] = Object.assign(DICT[l] || {}, DICT_ADD[l]);
+/* v301: the palette block shipped with English strings on an Arabic screen. */
+const DICT_V301 = { ar: {
+  'One dominant, one secondary, one accent. A palette only paints while the app is on its own side, and your subject colour still wins over its accent.': 'لون أساسي، ولون ثانوي، ولون تمييز. البالِت بيشتغل بس وهو على ناحيته، ولون المادة بتاعك بيكسب لونه دايماً.',
+  'Tune the chosen palette: dominant, secondary, accent.': 'ظبّط البالِت اللي اخترته: الأساسي، الثانوي، ولون التمييز.',
+  'Dominant': 'الأساسي', 'Secondary': 'الثانوي', 'Accent': 'التمييز',
+  'Save this palette': 'احفظ البالِت ده',
+  'Each value is a hex colour like #141418.': 'كل قيمة لازم تكون لون هيكس زي ‎#141418.',
+  'Saved as your palette': 'اتحفظ كبالِت بتاعك',
+  'Back to the original': 'رجّع الأصلي',
+  'Palettes': 'البالِتات',
+  'Apply this colour theme': 'طبّق ثيم الألوان ده',
+  'Obsidian & Gold': 'أوبسيديان وذهبي',
+  'Deep Navy & Teal': 'كحلي وتيل',
+  'Graphite & Crimson': 'جرافيت وقرمزي',
+  'Ivory & Bronze': 'عاجي وبرونزي'
+} };
+for(const l in DICT_V301) DICT[l] = Object.assign(DICT[l] || {}, DICT_V301[l]);
+
 /* v284: one word for a package whose price the owner has not set yet */
 const DICT_V284 = { ar: { 'Soon': 'قريب' }, en: { 'Soon': 'Soon' }, fr: { 'Soon': 'Bientôt' } };
 for(const l in DICT_V284) DICT[l] = Object.assign(DICT[l] || {}, DICT_V284[l]);
@@ -14371,16 +14426,18 @@ const THEME_BASES = {
         '--line-2':'rgba(16,20,32,.16)', '--tint':'16,20,32',
         '--sh-1':'0 1px 2px rgba(16,20,32,.05), 0 10px 26px -22px rgba(16,20,32,.45)',
         '--sh-2':'0 18px 44px -28px rgba(16,20,32,.45)' } },
+  /* v301: Ash was rgb(34,38,43) against Dark's rgb(30,31,34) — four points apart, so the two
+     were the same colour to the eye. Ash is now a lifted cool grey, far from Dark and Onyx. */
   ash: { name:'Ash', scheme:'only dark', dark:true,
-    v:{ '--bg':'#22262b', '--surface':'#2b3036', '--surface-2':'#343a41', '--ink':'#e9edf2',
-        '--muted':'#a2abb6', '--faint':'#7c858f', '--line':'rgba(255,255,255,.08)',
-        '--line-2':'rgba(255,255,255,.14)', '--tint':'255,255,255' } },
+    v:{ '--bg':'#2f353d', '--surface':'#3a414a', '--surface-2':'#454d57', '--ink':'#eef2f7',
+        '--muted':'#aab4c0', '--faint':'#86909c', '--line':'rgba(255,255,255,.10)',
+        '--line-2':'rgba(255,255,255,.17)', '--tint':'255,255,255' } },
   dark: { name:'Dark', scheme:'only dark', dark:true,
     v:{ '--bg':'#1e1f22', '--surface':'#2b2d31', '--surface-2':'#35373c', '--ink':'#f2f3f5',
         '--muted':'#a3a6ad', '--faint':'#7d818a', '--line':'rgba(255,255,255,.075)',
         '--line-2':'rgba(255,255,255,.13)', '--tint':'255,255,255' } },
   onyx: { name:'Onyx', scheme:'only dark', dark:true,
-    v:{ '--bg':'#0b0c0e', '--surface':'#141518', '--surface-2':'#1c1e22', '--ink':'#f4f5f7',
+    v:{ '--bg':'#08090b', '--surface':'#101114', '--surface-2':'#181a1e', '--ink':'#f4f5f7',
         '--muted':'#9aa0a8', '--faint':'#71767e', '--line':'rgba(255,255,255,.07)',
         '--line-2':'rgba(255,255,255,.12)', '--tint':'255,255,255' } },
   auto: { name:'Automatic', scheme:'light dark', dark:null, v:{} }
@@ -14642,8 +14699,11 @@ function themeKitBlock(){
      preview or leaving the pane leaves the applied theme exactly as it was. */
   const pend = () => (k.pend && typeof k.pend === 'object')
     ? k.pend : { base:k.base, preset:k.preset, custom:k.custom || null, darkSidebar:!!k.darkSidebar };
+  const autoLight = () => { try{ return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches); }catch(e){ return false; } };
   const selName = (c) => (c && c.custom) ? T('Your own gradient')
     : (c && c.preset) ? T(c.preset)
+    /* v301: Automatic says the side it resolved to on this phone. */
+    : (c && c.base === 'auto') ? T('Automatic') + ' · ' + T(autoLight() ? 'Light' : 'Dark')
     : T((THEME_BASES[(c && c.base) || 'dark'] || THEME_BASES.dark).name);
   let markSel = () => {};
   const doPreview = () => themePreview(pend());
@@ -14659,9 +14719,10 @@ function themeKitBlock(){
       if(k.base !== 'auto') return base.dark === false;
       try{ return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches); }catch(e){ return false; }
     })();
-    const flip = willLight !== wasLight;
-    if(flip) withThemeReveal(() => { try{ applyThemeKit(); }catch(e){} });
-    else applyThemeKit();
+    /* v301: the circle plays on every switch between bases, in every direction — Ash to Onyx
+       is two dark themes and still gets one. */
+    void wasLight; void willLight;
+    withThemeReveal(() => { try{ applyThemeKit(); }catch(e){}; try{ markSel(); }catch(e){} });
     setSave(); markSel(); toastMsg(T('Theme applied'));
   };
   const wrap = document.createElement('div');
@@ -14682,17 +14743,129 @@ function themeKitBlock(){
   bst.className = 'tk-bar-n';
   const bPv = document.createElement('button');
   bPv.type = 'button'; bPv.className = 'glass-btn quiet'; bPv.textContent = T('Preview');
-  const bAp = document.createElement('button');
-  bAp.type = 'button'; bAp.className = 'glass-btn'; bAp.textContent = T('Apply');
+  /* v303: a tap on a base applies it, so an «تطبيق» button next to it is a second answer to a
+     question already answered — it read as the two-step still being there. Preview stays. */
+  const bAp = { disabled: false };
   bPv.addEventListener('click', doPreview);
-  bAp.addEventListener('click', doApply);
-  bar.appendChild(bst); bar.appendChild(bPv); bar.appendChild(bAp);
+  bar.appendChild(bst); bar.appendChild(bPv);
   wrap.appendChild(bar);
 
   /* ---- base themes ---- */
+  /* ---- v306: Light and Dark leave the row and become one switch ---- */
+  const dmRow = document.createElement('div');
+  dmRow.className = 'dm-row';
+  const dmLab = document.createElement('span');
+  dmLab.className = 'dm-lab';
+  const dmBtn = document.createElement('button');
+  dmBtn.type = 'button';
+  dmBtn.className = 'dm-switch';
+  dmBtn.setAttribute('role','switch');
+  dmBtn.setAttribute('aria-label', T('Light and dark'));
+  dmBtn.innerHTML = '<span class="dm-track"><span class="dm-knob"><canvas class="dm-dots"></canvas></span></span>';
+  dmRow.appendChild(dmLab); dmRow.appendChild(dmBtn);
+  wrap.appendChild(dmRow);
+  const dmCv = dmBtn.querySelector('.dm-dots');
+  const dmKnob = dmBtn.querySelector('.dm-knob');
+  /* a fixed burst of squares, so the pattern is identical every time it is drawn */
+  const DM_DOTS = (function(){
+    const out = [], N = 34, R = 0.60;
+    let seed = 20261230;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+    for(let i = 0; i < N; i++){
+      const a = (i / N) * Math.PI * 2 + rnd() * 0.5;
+      const rad = Math.sqrt(rnd()) * R;
+      out.push({ x: Math.cos(a) * rad, y: Math.sin(a) * rad, s: 0.55 + rnd() * 0.55, ph: rnd() });
+    }
+    return out;
+  })();
+  let dmT = 1, dmRaf = 0, dmFrom = 0, dmTo = 0;
+  function dmSize(){
+    const r = dmKnob.getBoundingClientRect();
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const w = Math.max(24, Math.round(r.width)), h = Math.max(24, Math.round(r.height));
+    if(dmCv.width !== w * dpr || dmCv.height !== h * dpr){ dmCv.width = w * dpr; dmCv.height = h * dpr; }
+    return { w: w * dpr, h: h * dpr, dpr: dpr };
+  }
+  function dmDraw(t, startCol, endCol){
+    const { w, h, dpr } = dmSize();
+    const ctx = dmCv.getContext('2d');
+    if(!ctx) return;
+    ctx.clearRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2, base = Math.min(w, h) / 2;
+    /* t: 0 = fully scattered, 1 = settled. The scatter peaks in the middle of the flip. */
+    const mag = Math.sin(Math.PI * Math.min(1, Math.max(0, t))) ;
+    /* t runs 0 → 1 and the colour runs start → end with it, so the dots finish on the colour
+       of the side being switched to: black on light, warm orange on dark. */
+    const k = Math.min(1, Math.max(0, t));
+    const col = 'rgb(' + Math.round(startCol[0] + (endCol[0] - startCol[0]) * k) + ','
+                      + Math.round(startCol[1] + (endCol[1] - startCol[1]) * k) + ','
+                      + Math.round(startCol[2] + (endCol[2] - startCol[2]) * k) + ')';
+    ctx.fillStyle = col;
+    for(const d of DM_DOTS){
+      const spread = 1 + mag * (0.85 + d.ph * 0.9);
+      const x = cx + d.x * base * spread;
+      const y = cy + d.y * base * spread;
+      const size = Math.max(1, Math.round((1.7 + d.s * 1.5) * dpr * (1 - mag * 0.25)));
+      const a = 1 - mag * 0.45;
+      ctx.globalAlpha = Math.max(0, a);
+      ctx.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
+    }
+    ctx.globalAlpha = 1;
+  }
+  const DM_DARK = [255, 168, 66], DM_LIGHT = [12, 12, 16];
+  function dmSettle(){ const dark = dmBtn.getAttribute('aria-checked') === 'true'; const c = dark ? DM_DARK : DM_LIGHT; dmDraw(1, c, c); }
+  function dmScatter(){
+    const dark = dmBtn.getAttribute('aria-checked') === 'true';
+    const start = dark ? DM_LIGHT : DM_DARK, end = dark ? DM_DARK : DM_LIGHT;
+    const t0 = performance.now(), dur = 520;
+    cancelAnimationFrame(dmRaf);
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / dur);
+      /* out then back: 0 at the ends, 1 in the middle */
+      dmDraw(p, start, end);
+      if(p < 1) dmRaf = requestAnimationFrame(step); else dmSettle();
+    };
+    dmRaf = requestAnimationFrame(step);
+  }
+  let syncDm = () => {};
+  let refreshTuneHook = () => {};
+  const baseNow = () => (themeKit().base || 'dark');
+  syncDm = () => {
+    const b = baseNow();
+    const isLight = (b === 'light') || (b === 'auto' && (function(){ try{ return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches); }catch(e){ return false; } })());
+    dmBtn.setAttribute('aria-checked', isLight ? 'false' : 'true');
+    dmLab.textContent = T(isLight ? 'Light' : 'Dark');
+    requestAnimationFrame(dmSettle);
+  };
+  dmBtn.addEventListener('click', () => {
+    const k = themeKit();
+    const b = k.base || 'dark';
+    const isLight = (b === 'light') || (b === 'auto' && (function(){ try{ return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches); }catch(e){ return false; } })());
+    if(isLight){
+      /* back to whichever dark look he had chosen in the row */
+      k.base = (SET.darkBase && THEME_BASES[SET.darkBase] && THEME_BASES[SET.darkBase].dark) ? SET.darkBase : 'dark';
+    }else{
+      if(b !== 'light' && THEME_BASES[b] && THEME_BASES[b].dark) SET.darkBase = b;
+      else if(b === 'auto'){ /* keep whatever dark base was last chosen */ }
+      k.base = 'light';
+    }
+    k.pend = null;
+    dmBtn.setAttribute('aria-checked', isLight ? 'true' : 'false');
+    dmLab.textContent = T(isLight ? 'Dark' : 'Light');
+    dmScatter();
+    setSave();
+    /* the circle still plays from the tap; the dots are the second layer on top of it */
+    withThemeReveal(() => { try{ applyThemeKit(); }catch(e){}; try{ markSel(); }catch(e){} });
+    /* v307: no toast here. The switch already says which side it is on, and the toast landed
+       as a pill over «رجّع الأصلي» at the bottom of the pane — a control must never cover a
+       button, and a second copy of the same information is not worth that. */
+    try{ markSel(); }catch(e){}
+  });
+
   const baseRow = document.createElement('div');
   baseRow.className = 'tk-row tk-bases';
   for(const id in THEME_BASES){
+    if(id === 'light' || id === 'dark') continue;   /* v306: they live in the switch now */
     const b = THEME_BASES[id];
     const card = document.createElement('button');
     card.type = 'button';
@@ -14705,7 +14878,11 @@ function themeKitBlock(){
       + '<span class="tk-n">' + esc(T(b.name)) + '</span>';
     card.addEventListener('click', () => {
       k.pend = Object.assign(pend(), { base:id, preset:'', custom:null });
-      setSave(); markSel();
+      if(THEME_BASES[id] && THEME_BASES[id].dark) SET.darkBase = id;
+      markSel();
+      /* v301: a tap applies. Waiting for «طبّق» is the delay he called lag — the reveal never
+         started because nothing had changed yet. */
+      try{ doApply(); }catch(e){}
     });
     baseRow.appendChild(card);
   }
@@ -14734,10 +14911,8 @@ function themeKitBlock(){
          circle as any other light↔dark change */
       if(wantDark !== isDark){
         try{ themeKit().base = wantDark ? 'dark' : 'light'; themeKit().pend = null; }catch(e){}
-        withThemeReveal(() => { try{ applyThemeKit(); }catch(e){} });
-      }else{
-        try{ applyPalette(); }catch(e){}
       }
+      withThemeReveal(() => { try{ applyThemeKit(); }catch(e){}; try{ markSel(); }catch(e){} });
       try{ setOpen('appearance'); }catch(e){}
       toastMsg(T(p.en));
     });
@@ -14765,8 +14940,26 @@ function themeKitBlock(){
     const inp = document.createElement('input');
     inp.type = 'text'; inp.className = 'set-input'; inp.dir = 'ltr'; inp.spellcheck = false;
     inp.maxLength = 7;
+    /* v303: these used to be blank unless a palette was chosen, which reads as broken — a
+       line saying "tune the palette you chose" over three empty boxes. They now start from
+       the chosen palette, or from the colours on screen right now when none is chosen. */
     const cur = paletteNow();
-    inp.value = cur ? String(cur.p[key] || '') : '';
+    let startVal = cur ? String(cur.p[key] || '') : '';
+    if(!startVal){
+      try{
+        const cs = getComputedStyle(document.documentElement);
+        const probe = key === 'bg' ? '--bg' : (key === 'surface' ? '--surface' : '--accent');
+        const raw = (cs.getPropertyValue(probe) || '').trim();
+        if(/^#[0-9a-fA-F]{6}$/.test(raw)) startVal = raw.toUpperCase();
+        else if(/^#[0-9a-fA-F]{3}$/.test(raw)) startVal = ('#' + raw[1]+raw[1]+raw[2]+raw[2]+raw[3]+raw[3]).toUpperCase();
+        else {
+          const m = raw.match(/^rgba?\(([^)]+)\)/);
+          if(m){ const p3 = m[1].split(',').map(x=>parseInt(x,10)); startVal = '#' + p3.slice(0,3).map(v=>Math.max(0,Math.min(255,v||0)).toString(16).padStart(2,'0')).join('').toUpperCase(); }
+        }
+      }catch(e){}
+    }
+    inp.value = startVal;
+    if(/^#[0-9a-fA-F]{6}$/.test(startVal)) inp.setAttribute('data-state','ok');
     inp.dataset.key = key;
     inp.addEventListener('input', () => {
       const v = String(inp.value || '').trim();
@@ -14777,6 +14970,29 @@ function themeKitBlock(){
     return inp;
   };
   const iBg = mk('Dominant', 'bg'), iSurf = mk('Secondary', 'surface'), iAcc = mk('Accent', 'accent');
+  /* v307: the boxes were filled once, when the block was built. Switching to Light afterwards
+     left Ash's three dark values sitting on a white page. They are re-read on every apply now,
+     as long as no palette is chosen (with a palette chosen they show that palette, by design). */
+  const refreshTune = () => {
+    if(paletteNow()) return;
+    const pick = (key, inp) => {
+      try{
+        const cs = getComputedStyle(document.documentElement);
+        const probe = key === 'bg' ? '--bg' : (key === 'surface' ? '--surface' : '--accent');
+        let raw = (cs.getPropertyValue(probe) || '').trim();
+        let v = '';
+        if(/^#[0-9a-fA-F]{6}$/.test(raw)) v = raw.toUpperCase();
+        else if(/^#[0-9a-fA-F]{3}$/.test(raw)) v = ('#' + raw[1]+raw[1]+raw[2]+raw[2]+raw[3]+raw[3]).toUpperCase();
+        else {
+          const m = raw.match(/^rgba?\(([^)]+)\)/);
+          if(m){ const p3 = m[1].split(',').map(x=>parseInt(x,10)); v = '#' + p3.slice(0,3).map(n=>Math.max(0,Math.min(255,n||0)).toString(16).padStart(2,'0')).join('').toUpperCase(); }
+        }
+        if(v){ inp.value = v; inp.setAttribute('data-state','ok'); }
+      }catch(e){}
+    };
+    pick('bg', iBg); pick('surface', iSurf); pick('accent', iAcc);
+  };
+  refreshTuneHook = refreshTune;
   tune.appendChild(tRow);
   const tSave = document.createElement('button');
   tSave.type = 'button';
@@ -14966,8 +15182,10 @@ function themeKitBlock(){
   const prev = document.createElement('button');
   prev.type = 'button'; prev.className = 'glass-btn quiet'; prev.textContent = T('Preview');
   prev.addEventListener('click', doPreview);
+  /* v303: same reason as the bar above — the preset and gradient taps still need their own
+     commit, so this one stays only for those and is labelled for what it does. */
   const apply = document.createElement('button');
-  apply.type = 'button'; apply.className = 'glass-btn'; apply.textContent = T('Apply');
+  apply.type = 'button'; apply.className = 'glass-btn'; apply.textContent = T('Apply this colour theme');
   apply.addEventListener('click', doApply);
   markSel = () => {
     const c = pend(), a = { base:k.base, preset:k.preset, custom:k.custom || null };
@@ -14978,11 +15196,16 @@ function themeKitBlock(){
     if(sw){ sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on ? 'true' : 'false'); }
     const line = T('Selected') + ': ' + selName(c) + ' · ' + T('Applied') + ': ' + selName(a);
     stat.textContent = line; bst.textContent = line;
-    apply.disabled = !k.pend; bAp.disabled = !k.pend;
+    /* v303: only a colour theme or a gradient needs committing; a base has already applied. */
+    const needCommit = !!(c.preset || c.custom);
+    apply.disabled = !needCommit; if(bAp) bAp.disabled = !needCommit;
+    try{ syncDm(); }catch(e){}
+    try{ refreshTuneHook(); }catch(e){}
   };
   [surprise, reset, prev, apply].forEach(b => acts.appendChild(b));
   wrap.appendChild(acts);
   markSel();
+  try{ syncDm(); }catch(e){}
   return wrap;
 }
 /* v265: the preview opens a sheet showing the selected theme on a mock of the app. It paints
@@ -17191,6 +17414,21 @@ function wallSet(entry, allTabs){
   const box = document.getElementById('wallName');
   if(box) box.textContent = entry ? T('Set for this tab') : '';
 }
+/* v301: with Automatic chosen, a change of the phone's own light/dark setting is a theme
+   change, so it goes through the same circle instead of waiting for a reload. */
+try{
+  const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+  if(mq && mq.addEventListener){
+    mq.addEventListener('change', () => {
+      try{
+        const k = themeKit();
+        if(k.base !== 'auto') return;
+        withThemeReveal(() => { try{ applyThemeKit(); }catch(e){}; try{ markSel(); }catch(e){} });
+        try{ if(document.getElementById('view-settings').classList.contains('on')) setOpen('appearance'); }catch(e){}
+      }catch(e){}
+    });
+  }
+}catch(e){}
 function autoTheme(){
   if(!SET.themeAuto) return;
   const h = new Date().getHours();
@@ -17359,7 +17597,7 @@ function studioBlock(){
       try{
         const url = await readDataUrl(f);
         const r = await shrinkImg(url, 1200, 0.78, 200);
-        wallSet({ type: 'photo', value: 'data:image/jpeg;base64,' + r.data }, SET.wallScope !== 'tab');
+        wallSet({ type: 'photo', value: 'data:' + r.type + ';base64,' + r.data }, SET.wallScope !== 'tab');
       }catch(e){ try{ toastMsg(T('That photo could not be read.')); }catch(e2){} }
     });
     inp.click();
@@ -18057,7 +18295,7 @@ function buyBlock(){
       box.appendChild(hint);
     }
     if(st.qr){
-      const img = document.createElement('img'); img.className = 'pay-qr'; img.alt = T('QR image'); img.src = st.qr;
+      const img = document.createElement('img'); img.className = 'pay-qr'; img.alt = T('QR image'); img.loading = 'lazy'; img.decoding = 'async'; img.src = st.qr;
       box.appendChild(img);
     } else if(!set.instapay_number){
       const none = document.createElement('div'); none.className = 'micro';
@@ -18083,7 +18321,7 @@ function buyBlock(){
     nameLine.textContent = st.file ? (T('Picked') + ': ' + st.file.name) : T('No image picked yet.');
     pickRow.appendChild(nameLine);
     if(st.file){
-      const img = document.createElement('img'); img.className = 'pay-thumb'; img.alt = T('The screenshot you picked');
+      const img = document.createElement('img'); img.className = 'pay-thumb'; img.alt = T('The screenshot you picked'); img.loading = 'lazy'; img.decoding = 'async';
       img.src = URL.createObjectURL(st.file);
       pickRow.appendChild(img);
     }
@@ -18552,7 +18790,7 @@ function setPlusBlock(){
         card.appendChild(l2);
         if(rec.reason){ const l3 = document.createElement('div'); l3.className = 'rec-why'; l3.textContent = rec.reason; card.appendChild(l3); }
         if(st.shot[rec.id]){
-          const img = document.createElement('img'); img.className = 'rec-shot'; img.alt = T('The transfer screenshot'); img.src = st.shot[rec.id];
+          const img = document.createElement('img'); img.className = 'rec-shot'; img.alt = T('The transfer screenshot'); img.loading = 'lazy'; img.decoding = 'async'; img.src = st.shot[rec.id];
           img.addEventListener('click', () => openShot(st.shot[rec.id]));
           card.appendChild(img);
         }
@@ -22328,13 +22566,20 @@ async function shrinkImg(dataUrl, max, q, thumbMax){
   const c = document.createElement('canvas');
   c.width = cw; c.height = ch;
   c.getContext('2d').drawImage(img, 0, 0, cw, ch);
-  const full = c.toDataURL('image/jpeg', q);
+  /* v305: webp at the same pixels is about half the bytes of jpeg, which is what lets the
+     cap rise without the upload getting heavier. A browser that cannot encode webp falls
+     back to jpeg, and the type comes back with the bytes so the mime handed to the model is
+     the truth about what is being sent. */
+  let full = c.toDataURL('image/webp', q), type = 'image/webp';
+  if(full.indexOf('data:image/webp') !== 0){ full = c.toDataURL('image/jpeg', q); type = 'image/jpeg'; }
   const ts = Math.min(1, thumbMax / Math.max(cw, ch));
   const t = document.createElement('canvas');
   t.width = Math.max(1, Math.round(cw * ts));
   t.height = Math.max(1, Math.round(ch * ts));
   t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
-  return { data: full.split(',')[1], thumb: t.toDataURL('image/jpeg', 0.6) };
+  let thumb = t.toDataURL('image/webp', 0.6), thumbType = 'image/webp';
+  if(thumb.indexOf('data:image/webp') !== 0){ thumb = t.toDataURL('image/jpeg', 0.6); thumbType = 'image/jpeg'; }
+  return { data: full.split(',')[1], type: type, thumb: thumb, thumbType: thumbType };
 }
 
 /* ================= files he actually has =================
@@ -22406,7 +22651,7 @@ async function docxText(file){
 function attPayload(att){
   if(!att) return null;
   if(att.data && att.mime) return { mimeType: att.mime, data: att.data };
-  if(att.thumb && /^data:image\//.test(att.thumb)) return { mimeType: 'image/jpeg', data: att.thumb.split(',')[1] };
+  if(att.thumb && /^data:image\//.test(att.thumb)) return { mimeType: att.thumbType || 'image/jpeg', data: att.thumb.split(',')[1] };
   return null;
 }
 function attPart(att){
@@ -22749,8 +22994,11 @@ function renderAttach(){
         if(scanned) micNote(T('This PDF looks like scanned pages, so it is read as pictures. Clear pages give a good answer; a dark or tilted one does not.'));
       }else{
         const url = await readDataUrl(f);
-        const r = await shrinkImg(url, 1400, 0.82, 320);
-        pending = { mime: 'image/jpeg', data: r.data, thumb: r.thumb, name: f.name, kind: 'img' };
+        /* v305: 2600 instead of 1400, in webp. A page photographed at half a metre lands at
+           729px wide here instead of 392, and the bytes are smaller than the 1400 jpeg this
+           used to send. */
+        const r = await shrinkImg(url, 2600, 0.72, 320);
+        pending = { mime: r.type, data: r.data, thumb: r.thumb, thumbType: r.thumbType, name: f.name, kind: 'img' };
       }
       renderAttach();
       /* the chip is on screen now, so the composer state has to follow it */
