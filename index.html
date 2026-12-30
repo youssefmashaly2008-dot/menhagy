@@ -4455,7 +4455,10 @@ html.tk-revealing::view-transition-new(root){
 /* v309: the reveal is one composited layer now. A disc of the new base colour grows from the
    knob under a transform-only animation, so nothing repaints per frame; the old page colour
    sits under it and hands over as the disc passes. No clip-path anywhere on the page. */
-@property --tk-r{syntax:'<length>';inherits:false;initial-value:0px}
+/* inherited on purpose: the reveal animates on ::view-transition-new(root), a pseudo of <html>,
+   and a non-inherited property would resolve to its initial value there — the circle would stay
+   at 0px and the sweep would be invisible. */
+@property --tk-r{syntax:'<length>';inherits:true;initial-value:0px}
 .tk-cover{position:fixed;inset:0;z-index:2147482400;pointer-events:none;opacity:1;
   transition:opacity .26s ease .10s;will-change:opacity}
 /* the cover is a flat colour, so masking it is a paint of one small layer, not the page: the
@@ -4473,7 +4476,7 @@ html.tk-revealing::view-transition-new(root){
 html.tk-vt::view-transition-old(root),html.tk-vt::view-transition-new(root){animation:none;mix-blend-mode:normal}
 html.tk-vt::view-transition-old(root){z-index:1}
 html.tk-vt::view-transition-new(root){z-index:2;
-  animation:tkReveal .5s cubic-bezier(.4,0,.2,1) both}
+  animation:tkReveal .34s cubic-bezier(.4,0,.2,1) both}
 @keyframes tkReveal{
   from{clip-path:circle(0px at var(--tk-x,50%) var(--tk-y,50%))}
   to{clip-path:circle(var(--tk-r,120%) at var(--tk-x,50%) var(--tk-y,50%))}}
@@ -4481,7 +4484,11 @@ html.tk-vt::view-transition-new(root){z-index:2;
    what turns a reveal into a slideshow */
 html.theming *,html.theming *::before,html.theming *::after{
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
-  filter:none!important}
+  filter:none!important;
+  /* colour fades are what dragged the change out past the circle: the theme lands with the
+     snapshot, so the only motion during the sweep is the circle itself. Transform and opacity
+     keep their transitions, so the switch's own knob and dots still animate. */
+  transition-property:transform,opacity!important}
 html.tk-revealing{ overflow: hidden; }
 
 /* a shimmer shaped like the row it is standing in for, not a spinner */
@@ -10194,10 +10201,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '5.09';
+const APP_VERSION = '5.17';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '1dadaf';
+const BUILD_ID = 'c24a1e';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -14712,11 +14719,9 @@ function themeFade(fn){
 }
 function withThemeReveal(fn){
   const root = document.documentElement;
-  /* his own motion switch is the last word: off means the flip is instant, as it was */
   let appMotion = true;
   try{ appMotion = String(SET.motion) !== '0' && SET.motion !== false; }catch(e){}
   if(!appMotion){ try{ fn(); }catch(e){} return; }
-  /* Reduce Motion: an instant swap with no circle, as he asked */
   let osReduce = false;
   try{ osReduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches); }catch(e){}
   if(osReduce){ try{ fn(); }catch(e){} return; }
@@ -14727,111 +14732,27 @@ function withThemeReveal(fn){
   const y = Math.max(0, Math.min(H, from.y));
   const R = Math.ceil(Math.hypot(Math.max(x, W - x), Math.max(y, H - y)));
 
-  let oldBg = '#000';
-  try{ oldBg = (getComputedStyle(root).getPropertyValue('--bg') || '').trim() || '#000'; }catch(e){}
-
-  /* with View Transitions the circle carries the new page's own content, so the sweep and the
-     content are one event instead of two. The clip is on the snapshot texture, and the glass is
-     frozen for the duration, so nothing on the page repaints per frame. */
-  /* measured on this build: the snapshot path put the content inside the circle but cost frames —
-     33 frames with 6 of them 33ms apart and a 31.3-unit single-frame jump, against 33 frames all
-     16.7ms apart and a 28.9 maximum for the disc. The lag is what he asked to be rid of, so the
-     disc stays and this path is kept behind the flag rather than deleted. */
-  const VT_REVEAL = false;
-  if(VT_REVEAL && typeof document.startViewTransition === 'function'){
-    try{
-      root.style.setProperty('--tk-x', x + 'px');
-      root.style.setProperty('--tk-y', y + 'px');
-      root.style.setProperty('--tk-r', R + 'px');
-    }catch(e){}
-    root.classList.add('tk-vt');
-    root.classList.add('theming');
-    let vt = null;
-    try{ vt = document.startViewTransition(() => { try{ fn(); }catch(e){} }); }
-    catch(e){
-      root.classList.remove('tk-vt'); root.classList.remove('theming');
-      try{ fn(); }catch(e2){} return;
-    }
-    const done = () => { root.classList.remove('tk-vt'); root.classList.remove('theming'); };
-    if(vt && vt.finished && vt.finished.then) vt.finished.then(done).catch(done);
-    else setTimeout(done, 620);
+  /* v312: the circle carries the OLD page outside and the NEW page inside, so both sides of the
+     edge are painted in every frame — the earlier flat cover left everything outside the hole
+     blank, which is the 1.5s of nothing he filmed. The clip is on the snapshot texture (never
+     the page subtree) and the glass is frozen for the duration. */
+  if(typeof document.startViewTransition !== 'function'){ try{ fn(); }catch(e){} return; }
+  try{
+    root.style.setProperty('--tk-x', x + 'px');
+    root.style.setProperty('--tk-y', y + 'px');
+    root.style.setProperty('--tk-r', R + 'px');
+  }catch(e){}
+  try{ root.classList.add('tk-vt'); root.classList.add('theming'); }catch(e){}
+  let vt = null;
+  try{ vt = document.startViewTransition(() => { try{ fn(); }catch(e){} }); }
+  catch(e){
+    try{ root.classList.remove('tk-vt'); root.classList.remove('theming'); }catch(e2){}
+    try{ fn(); }catch(e3){}
     return;
   }
-
-  /* 1. the old page colour covers the screen, so the swap underneath it cannot be seen */
-  const cover = document.createElement('div');
-  cover.className = 'tk-cover';
-  cover.style.background = oldBg;
-  root.appendChild(cover);
-  /* 2. the glass is frozen for the duration, so the sweep is one composited layer */
-  root.classList.add('theming');
-
-  /* 2b. the masked cover path: the hole grows over the real page, so the content is inside the
-        circle the whole way. Used only when the browser can animate a custom property. */
-  const holeOK = (function(){ try{ return CSS.registerProperty ? true : false; }catch(e){ return false; } })();
-  if(holeOK && window.CSS && CSS.supports && CSS.supports('mask-image','radial-gradient(#000,#fff)')){
-    try{
-      cover.style.setProperty('--tk-x', x + 'px');
-      cover.style.setProperty('--tk-y', y + 'px');
-      cover.style.setProperty('--tk-r', '0px');
-      cover.classList.add('tk-hole');
-      root.classList.add('theming');
-      try{ fn(); }catch(e){}
-      void cover.getBoundingClientRect();
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          cover.style.setProperty('--tk-r', R + 'px');
-          setTimeout(() => {
-            try{ cover.style.opacity = '0'; }catch(e){}
-            setTimeout(() => { try{ cover.remove(); }catch(e){} root.classList.remove('theming'); }, 260);
-          }, 480);
-        });
-      });
-      return;
-    }catch(e){ try{ cover.classList.remove('tk-hole'); }catch(e2){} }
-  }
-
-  /* 3. one disc, transform-only, from the knob's centre outwards. It starts on the old colour
-        because at scale 0 nobody can see it — that lets the sweep begin on this frame instead
-        of waiting for the theme's style recalc, which is what used to open with a dead beat. */
-  const disc = document.createElement('div');
-  disc.className = 'tk-disc';
-  disc.style.background = oldBg;
-  disc.style.left = x + 'px';
-  disc.style.top = y + 'px';
-  disc.style.width = (R * 2) + 'px';
-  disc.style.height = (R * 2) + 'px';
-  root.appendChild(disc);
-
-  /* 4. force both layers to be painted before the transform starts, so the first frame is
-        not skipped */
-  void disc.getBoundingClientRect();
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      disc.style.transform = 'translate(-50%,-50%) scale(1)';
-      /* it fades as it lands: the disc is the page's own colour, so the content comes
-         through underneath instead of the screen sitting blank until it is removed */
-      disc.style.opacity = '0';
-      cover.style.opacity = '0';
-      /* 5. the swap and its recalc land while the disc is still a few pixels wide, so the
-            cost is hidden behind the cover and the sweep never stalls */
-      try{ fn(); }catch(e){}
-      try{
-        const nb = (getComputedStyle(root).getPropertyValue('--bg') || '').trim();
-        if(nb) disc.style.background = nb;
-      }catch(e){}
-    });
-  });
-
-  let done = false;
-  const finish = () => {
-    if(done) return; done = true;
-    try{ disc.remove(); }catch(e){}
-    try{ cover.remove(); }catch(e){}
-    root.classList.remove('theming');
-  };
-  disc.addEventListener('transitionend', finish);
-  setTimeout(finish, 640);
+  const done = () => { try{ root.classList.remove('tk-vt'); root.classList.remove('theming'); }catch(e){} };
+  if(vt && vt.finished && vt.finished.then) vt.finished.then(done).catch(done);
+  else setTimeout(done, 560);
 }
 
 /* ===== v298: the 60-30-10 palettes =====
@@ -19443,7 +19364,31 @@ function setControl(c){
       RANGE_BUSY = false;
       try{ maybeRefresh(); }catch(e){}
     };
-    inp.addEventListener('pointerdown', () => { RANGE_BUSY = true; });
+    /* v313: a press on the track lands the value at the point pressed, and a press on the thumb
+       leaves it alone. This is written out rather than left to the browser's own handling, which
+       did nothing here at all — the input was hit-tested and the press went nowhere. */
+    inp.addEventListener('pointerdown', (ev) => {
+      RANGE_BUSY = true;
+      try{
+        const r = inp.getBoundingClientRect();
+        const min = parseFloat(inp.min), max = parseFloat(inp.max), step = parseFloat(inp.step) || 1;
+        const rtl = getComputedStyle(inp).direction === 'rtl';
+        let f = (ev.clientX - r.left) / Math.max(1, r.width);
+        if(rtl) f = 1 - f;
+        f = Math.min(1, Math.max(0, f));
+        const cur = (parseFloat(inp.value) - min) / Math.max(1e-6, (max - min));
+        /* within a thumb's width of where the thumb already is: this is a grab, not a jump */
+        if(Math.abs(f - cur) * r.width < 14) return;
+        let v = min + f * (max - min);
+        v = Math.round((v - min) / step) * step + min;
+        v = Math.min(max, Math.max(min, +v.toFixed(4)));
+        if(String(v) !== String(inp.value)){
+          inp.value = v;
+          val.textContent = c.fmt ? c.fmt(v) : v;
+          setSet(c.k, v);
+        }
+      }catch(e){}
+    });
     inp.addEventListener('pointerup', endGesture);
     inp.addEventListener('pointercancel', endGesture);
     inp.addEventListener('change', endGesture);
