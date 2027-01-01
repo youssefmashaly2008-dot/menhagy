@@ -764,6 +764,16 @@ html[data-motion="0"] #btnSci.ringOut{animation:ringFade 140ms ease reverse both
     radial-gradient(120% 120% at 56% 100%,#53568a 0%,#3e3d5c 32%,rgba(32,31,46,0) 66%),
     linear-gradient(158deg,#3e3e4b 0%,#31303d 50%,#1a1923 100%);
   transition:opacity .26s cubic-bezier(.22,.61,.36,1)}
+.dm-mover{position:absolute;inset:0;pointer-events:none;
+  transform:translateX(0);scale:1;
+  /* the release is instant on purpose: the theme reveal photographs the switch the moment the
+     finger lifts, and a half-squashed knob in that photograph would sit small for the whole
+     glide and pop back at the end */
+  transition:transform var(--dm-t,480ms) var(--dm-e,cubic-bezier(.45,0,.2,1)),scale 140ms cubic-bezier(.4,0,.2,1);
+  will-change:transform}
+.dm-switch[aria-checked="true"] .dm-mover{transform:translateX(-58px)}
+/* a tap squashes the knob a hair before it leaves: the one bit of weight in the move */
+.dm-switch:active .dm-mover{scale:.955;transition:transform var(--dm-t,480ms) var(--dm-e,cubic-bezier(.45,0,.2,1)),scale 90ms cubic-bezier(.4,0,.2,1)}
 .dm-knob{position:absolute;top:2px;right:-1px;width:52px;height:52px;border-radius:15px;
   background:
     radial-gradient(105% 105% at 80% 12%,rgba(255,206,140,.82) 0%,rgba(255,234,204,.42) 24%,rgba(255,255,255,0) 54%),
@@ -772,11 +782,10 @@ html[data-motion="0"] #btnSci.ringOut{animation:ringFade 140ms ease reverse both
     0 10px 18px -9px rgba(40,34,26,.40),
     0 2px 5px -2px rgba(40,34,26,.16),
     inset 0 1px 0 rgba(255,255,255,.95);
-  transition:transform .50s cubic-bezier(.34,1.06,.44,1),background .46s cubic-bezier(.22,.61,.36,1),box-shadow .46s cubic-bezier(.22,.61,.36,1);
-  will-change:transform}
+  transition:background .46s cubic-bezier(.22,.61,.36,1),box-shadow .46s cubic-bezier(.22,.61,.36,1)}
 /* the bloom the knob throws into the room: warm gold on the light side, lilac dust on the dark */
 .dm-halo{position:absolute;top:50%;right:-1px;width:104px;height:104px;transform:translate(0,-50%);
-  border-radius:50%;pointer-events:none;transition:opacity .34s ease,transform .50s cubic-bezier(.34,1.06,.44,1)}
+  border-radius:50%;pointer-events:none;transition:opacity .34s ease}
 .dm-halo.g{background:radial-gradient(circle,rgba(255,176,60,.40) 0%,rgba(255,152,30,.17) 34%,rgba(255,140,20,0) 68%)}
 .dm-halo.l{background:radial-gradient(circle,rgba(158,166,255,.34) 0%,rgba(140,120,255,.14) 34%,rgba(130,110,255,0) 68%);opacity:0}
 /* the bright rim sits on the edge facing the light, so it is a conic ring, not a flat border */
@@ -788,10 +797,22 @@ html[data-motion="0"] #btnSci.ringOut{animation:ringFade 140ms ease reverse both
 .dm-rim.l{background:conic-gradient(from 0deg at 50% 50%,rgba(186,196,255,0) 88deg,rgba(186,196,255,.12) 124deg,rgba(200,208,255,.70) 152deg,#e4e8ff 168deg,#ffffff 180deg,rgba(200,208,255,.55) 196deg,rgba(186,196,255,.12) 226deg,rgba(186,196,255,0) 262deg,rgba(186,196,255,0) 360deg) border-box;opacity:0}
 .dm-dots{position:absolute;left:50%;top:50%;width:72%;height:72%;transform:translate(-50%,-50%);display:block}
 .dm-dots svg{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .18s linear}
-/* the dust carries its own light; the sun is printed in ink */
+/* the moon and the dust carry their own light; the sun is printed in ink */
 .dm-dots svg.on{filter:drop-shadow(0 0 3px rgba(214,220,255,.85)) drop-shadow(0 0 8px rgba(150,150,255,.45))}
 .dm-dots svg.off{opacity:0}
 .dm-dots svg.on{opacity:1}
+/* v316: the dust is not a resting icon any more. It is the cloud the dots turn into while the
+   knob crosses, and it is gone at both ends: the light side rests on the sun, the dark side on
+   the moon he pointed at in the reel. */
+.dm-dots svg.dust{opacity:0;pointer-events:none;
+  filter:drop-shadow(0 0 3px rgba(214,220,255,.85)) drop-shadow(0 0 8px rgba(150,150,255,.45))}
+.dm-dots svg.dust.burst{animation:dmDust var(--dm-t,480ms) cubic-bezier(.3,.7,.4,1) both}
+/* motion off means motion off: the switch snaps and the dust stays away */
+html[data-motion="0"] .dm-dots svg.dust.burst{animation:none;opacity:0}
+@keyframes dmDust{
+  0%{opacity:0;transform:scale(.74)}
+  30%{opacity:.9;transform:scale(1)}
+  100%{opacity:0;transform:scale(1.14)}}
 .dm-switch[aria-checked="true"] .dm-skin{opacity:1}
 .dm-switch[aria-checked="true"] .dm-face{opacity:1}
 .dm-switch[aria-checked="true"] .dm-track{
@@ -804,18 +825,21 @@ html[data-motion="0"] #btnSci.ringOut{animation:ringFade 140ms ease reverse both
   background:linear-gradient(180deg,rgba(0,0,0,.50) 0%,rgba(0,0,0,.24) 42%,rgba(130,130,200,.08) 100%);
   box-shadow:inset 0 2px 6px rgba(0,0,0,.60),inset 0 -1px 0 rgba(255,255,255,.05)}
 .dm-switch[aria-checked="true"] .dm-knob{
-  transform:translateX(-58px);
   box-shadow:
     0 12px 22px -10px rgba(0,0,0,.85),
     0 0 16px 0 rgba(150,155,255,.20),
     inset 0 1px 0 rgba(255,255,255,.13),
     inset 0 -3px 10px rgba(150,150,255,.13)}
-.dm-switch[aria-checked="true"] .dm-halo{transform:translate(-58px,-50%)}
 .dm-switch[aria-checked="true"] .dm-halo.g{opacity:0}
 .dm-switch[aria-checked="true"] .dm-halo.l{opacity:1}
 .dm-switch[aria-checked="true"] .dm-rim.g{opacity:0}
 .dm-switch[aria-checked="true"] .dm-rim.l{opacity:1}
 .dm-dots rect{transition:transform .34s cubic-bezier(.3,.7,.4,1),opacity .34s linear}
+/* v316: this switch does not go through the theme reveal's page snapshot any more. A view
+   transition paints photographs of the page, so the knob's travel and the moon turning into
+   dust and back were never painted - they happened in the live page underneath the picture.
+   The knob animates in the live page instead, where every frame of it is painted. */
+html[data-motion="0"] .dm-mover,
 html[data-motion="0"] .dm-track,html[data-motion="0"] .dm-knob,html[data-motion="0"] .dm-dots rect,
 html[data-motion="0"] .dm-halo,html[data-motion="0"] .dm-rim,
 html[data-motion="0"] .dm-skin,html[data-motion="0"] .dm-face{transition:none}
@@ -10212,10 +10236,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '5.18';
+const APP_VERSION = '5.20';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'e9f983';
+const BUILD_ID = 'ce44ac';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -14950,10 +14974,10 @@ function themeKitBlock(){
   dmBtn.setAttribute('role','switch');
   dmBtn.setAttribute('aria-label', T('Light and dark'));
   dmBtn.innerHTML = '<span class="dm-track"><span class="dm-skin"></span><span class="dm-well"></span>'
-    + '<span class="dm-halo g"></span><span class="dm-halo l"></span>'
+    + '<span class="dm-mover"><span class="dm-halo g"></span><span class="dm-halo l"></span>'
     + '<span class="dm-knob"><span class="dm-face"></span>'
     + '<span class="dm-rim g"></span><span class="dm-rim l"></span>'
-    + '<span class="dm-dots"></span></span></span>';
+    + '<span class="dm-dots"></span></span></span></span>';
   dmRow.appendChild(dmLab); dmRow.appendChild(dmBtn);
   wrap.appendChild(dmRow);
   const dmDots = dmBtn.querySelector('.dm-dots');
@@ -15019,33 +15043,67 @@ function themeKitBlock(){
     out.push({ c: 12.4, r: 9.6, s: 0.26, a: .28 });
     return out;
   })();
-  function onSvg(){
+  /* v316: the dark side rests on a moon, not on the dust. A disc of dots with a bite taken out
+     of its lower right, so the lit limb runs along the upper left and the shadowed part stays
+     as a faint lattice, plus one small cross of dots up and to the right. Read off the crop he
+     sent from the reel; drawn on the same 15x15 grid as the sun, dot for dot. */
+  const MOON_CELLS = (function(){
+    const out = [];
+    const dist = (x, y, cx, cy) => Math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
+    for(let r = 0; r < 15; r++){
+      for(let c = 0; c < 15; c++){
+        const x = c + 0.5, y = r + 0.5;
+        if(dist(x, y, 7.5, 7.4) > 6.1) continue;
+        if(dist(x, y, 10.0, 10.0) <= 5.6){
+          if((c + r) & 1) continue;              /* the unlit face: every other dot, held back */
+          out.push({ c: x, r: y, s: 0.40, a: 0.30 });
+        }else{
+          out.push({ c: x, r: y, s: 0.72, a: 0.95 });
+        }
+      }
+    }
+    out.push({ c: 11.5, r: 3.2, s: 0.62, a: 0.95 });
+    out.push({ c: 10.6, r: 3.2, s: 0.40, a: 0.55 });
+    out.push({ c: 12.4, r: 3.2, s: 0.40, a: 0.55 });
+    out.push({ c: 11.5, r: 2.3, s: 0.40, a: 0.55 });
+    out.push({ c: 11.5, r: 4.1, s: 0.40, a: 0.55 });
+    out.push({ c: 9.3, r: 1.6, s: 0.46, a: 0.60 });
+    return out;
+  })();
+  function dotsSvg(cells, cls, fill){
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '0 0 15 15');
-    svg.setAttribute('class', 'on');
-    for(const d of DUST_CELLS){
+    svg.setAttribute('class', cls);
+    for(const d of cells){
       const r = document.createElementNS(ns, 'rect');
       r.setAttribute('x', (d.c - d.s / 2).toFixed(3));
       r.setAttribute('y', (d.r - d.s / 2).toFixed(3));
       r.setAttribute('width', d.s.toFixed(3));
       r.setAttribute('height', d.s.toFixed(3));
-      r.setAttribute('fill', '#FFFFFF');
+      r.setAttribute('fill', fill);
       r.setAttribute('opacity', d.a);
       svg.appendChild(r);
     }
     return svg;
   }
-  const dmSvgOff = offSvg(), dmSvgOn = onSvg();
-  dmDots.appendChild(dmSvgOff); dmDots.appendChild(dmSvgOn);
+  const dmSvgSun = offSvg();
+  const dmSvgMoon = dotsSvg(MOON_CELLS, 'on', '#FFFFFF');
+  const dmSvgDust = dotsSvg(DUST_CELLS, 'dust', '#FFFFFF');
+  dmDots.appendChild(dmSvgSun); dmDots.appendChild(dmSvgMoon); dmDots.appendChild(dmSvgDust);
   let dmRaf = 0;
+  /* v316: while the dots are in the air the switch must not be re-settled by anything else -
+     syncDm() runs a frame after every state change and it used to wipe the burst and the
+     dissolve a frame after they started, so the crossing was never painted. */
+  let dmBusy = false;
   function dmScatter(){
-    /* the dots leave and arrive rather than sliding: each one gets its own direction, and the
-       outgoing pattern fades as the incoming one settles */
+    /* the dots leave and arrive rather than sliding: each one gets its own direction, the
+       outgoing glyph fades out, a cloud of dust crosses the knob, and the incoming glyph
+       settles. Every frame of this is painted in the live page. */
+    dmBusy = true;
     const toDark = dmBtn.getAttribute('aria-checked') === 'true';
-    const outSvg = toDark ? dmSvgOff : dmSvgOn;
-    const inSvg = toDark ? dmSvgOn : dmSvgOff;
-    const seed = () => (Math.random() - 0.5);
+    const outSvg = toDark ? dmSvgSun : dmSvgMoon;
+    const inSvg = toDark ? dmSvgMoon : dmSvgSun;
     [...outSvg.children].forEach((r, i) => {
       const d = 1.6 + Math.random() * 2.2;
       const a = Math.random() * Math.PI * 2;
@@ -15062,6 +15120,10 @@ function themeKitBlock(){
     });
     outSvg.classList.remove('on'); outSvg.classList.add('off');
     inSvg.classList.remove('off'); inSvg.classList.add('on');
+    /* the dust is the crossing itself: it is not on either side of the switch */
+    dmSvgDust.classList.remove('burst');
+    void dmSvgDust.getBoundingClientRect();
+    dmSvgDust.classList.add('burst');
     requestAnimationFrame(() => requestAnimationFrame(() => {
       [...inSvg.children].forEach((r, i) => {
         r.style.transition = '';
@@ -15073,14 +15135,19 @@ function themeKitBlock(){
     clearTimeout(dmRaf);
     dmRaf = setTimeout(() => {
       [...outSvg.children].forEach(r => { r.style.transform = 'translate(0,0)'; r.style.opacity = r.getAttribute('opacity') || '1'; });
+      dmSvgDust.classList.remove('burst');
+      dmBusy = false;
+      dmSettle();
     }, 620);
   }
   function dmSettle(){
+    if(dmBusy) return;
     const dark = dmBtn.getAttribute('aria-checked') === 'true';
-    dmSvgOff.classList.toggle('off', dark); dmSvgOff.classList.toggle('on', !dark);
-    dmSvgOn.classList.toggle('on', dark); dmSvgOn.classList.toggle('off', !dark);
-    [...dmSvgOff.children].forEach(r => { r.style.transform = ''; r.style.opacity = ''; });
-    [...dmSvgOn.children].forEach(r => { r.style.transform = ''; r.style.opacity = ''; });
+    dmSvgSun.classList.toggle('off', dark); dmSvgSun.classList.toggle('on', !dark);
+    dmSvgMoon.classList.toggle('on', dark); dmSvgMoon.classList.toggle('off', !dark);
+    [...dmSvgSun.children].forEach(r => { r.style.transform = ''; r.style.opacity = ''; });
+    [...dmSvgMoon.children].forEach(r => { r.style.transform = ''; r.style.opacity = ''; });
+    dmSvgDust.classList.remove('burst');
   }
   let syncDm = () => {};
   let refreshTuneHook = () => {};
@@ -15105,16 +15172,20 @@ function themeKitBlock(){
       k.base = 'light';
     }
     k.pend = null;
+    /* v316: the switch animates in the live page, not inside the theme reveal's page snapshot.
+       Everything the reel shows - the travel, the moon turning into dust and the sun coming
+       back, the glow riding along - has to be painted, and a view transition only paints
+       photographs of the page: inside one, none of it is on screen. So this tap changes the
+       colours and lets the knob carry the motion itself. */
     dmBtn.setAttribute('aria-checked', isLight ? 'true' : 'false');
     dmLab.textContent = T(isLight ? 'Dark' : 'Light');
     dmScatter();
     setSave();
-    /* the circle still plays from the tap; the dots are the second layer on top of it */
-    withThemeReveal(() => { try{ applyThemeKit(); }catch(e){}; try{ markSel(); }catch(e){} });
+    try{ applyThemeKit(); }catch(e){}
+    try{ markSel(); }catch(e){}
     /* v307: no toast here. The switch already says which side it is on, and the toast landed
        as a pill over «رجّع الأصلي» at the bottom of the pane — a control must never cover a
        button, and a second copy of the same information is not worth that. */
-    try{ markSel(); }catch(e){}
   });
 
   const baseRow = document.createElement('div');
