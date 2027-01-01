@@ -733,81 +733,92 @@ html[data-motion="0"] #btnSci.ringOut{animation:ringFade 140ms ease reverse both
 .tk-base.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .tk-base .tk-sw{width:46px;height:30px;border-radius:9px;border:1px solid;display:flex;align-items:flex-end;gap:3px;padding:4px}
 .tk-base .tk-sw i{display:block;width:9px;height:9px;border-radius:3px}
-/* v308: the Dot Matrix switch, rebuilt to the reference frame by frame.
-   Track = a raised outer bezel with a bright top-left highlight and a darker bottom-right,
-   wrapping a recessed inner well. The knob is larger than the well and overflows it, which is
-   what makes it read as a physical switch instead of a pill with a dot in it. */
-.dm-row{display:flex;align-items:center;gap:12px;padding:6px 0 10px}
+/* v314: the aura switch, rebuilt frame by frame from the reel he sent on Jan 1.
+   A rounded-rect track, a square knob that overhangs it, a bright rim on the edge the light
+   comes from, and a coloured bloom that travels with the knob: lilac dust in the dark, warm
+   gold sun in the light. Nothing here is a recolour of the old switch: the knob is a squircle,
+   the rim is directional, and both patterns are dot matrices drawn from the reference. */
+.dm-row{display:flex;align-items:center;gap:12px;padding:6px 0 12px}
 .dm-lab{font-size:var(--t4);color:var(--muted);flex:1;min-width:0}
-.dm-switch{flex:none;border:0;background:transparent;padding:0;cursor:pointer;
-  -webkit-tap-highlight-color:transparent;overflow:visible}
-.dm-track{position:relative;display:block;width:142px;height:50px;border-radius:999px;overflow:visible;
-  background:linear-gradient(150deg,#ffffff 0%,#f4f5f8 34%,#e3e6ec 72%,#d6dae2 100%);
+.dm-switch{flex:none;position:relative;width:108px;height:56px;border:0;padding:0;background:transparent;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;overflow:visible;border-radius:18px}
+.dm-track{position:absolute;inset:0;border-radius:18px;
+  background:linear-gradient(158deg,#fbf9f6 0%,#f4f1eb 30%,#ece8e1 68%,#e3ded5 100%);
   box-shadow:
-    0 16px 28px -10px rgba(18,22,34,.34),
-    0 5px 10px -4px rgba(18,22,34,.18),
-    inset 0 1.5px 0 rgba(255,255,255,1),
-    inset 0 -2px 3px rgba(18,22,34,.12),
-    inset 2.5px 2.5px 5px rgba(255,255,255,.95),
-    inset -2.5px -2.5px 6px rgba(18,22,34,.09);
-  transition:background .42s cubic-bezier(.22,.61,.36,1),box-shadow .42s cubic-bezier(.22,.61,.36,1)}
-.dm-well{position:absolute;left:8px;right:8px;top:8px;bottom:8px;border-radius:999px;
-  background:linear-gradient(180deg,#e4e6ec 0%,#eef0f4 40%,#f9fafc 100%);
-  box-shadow:inset 0 2.5px 6px rgba(18,22,34,.16),inset 0 1px 1px rgba(18,22,34,.10),
-             inset 0 -1px 0 rgba(255,255,255,.95);
-  transition:background .42s cubic-bezier(.22,.61,.36,1),box-shadow .42s cubic-bezier(.22,.61,.36,1)}
-.dm-knob{position:absolute;top:50%;right:-2px;width:52px;height:52px;border-radius:50%;
-  transform:translateY(-50%);
-  background:radial-gradient(circle at 62% 30%,#ffffff 0%,#fbfbfd 38%,#eef0f4 74%,#e2e5eb 100%);
+    0 14px 26px -13px rgba(40,34,26,.30),
+    0 4px 9px -5px rgba(40,34,26,.13),
+    inset 0 1.5px 0 rgba(255,255,255,.98),
+    inset 0 -2px 4px rgba(40,34,26,.09);
+  transition:background .46s cubic-bezier(.22,.61,.36,1),box-shadow .46s cubic-bezier(.22,.61,.36,1)}
+.dm-skin{position:absolute;inset:0;border-radius:18px;opacity:0;pointer-events:none;
+  background:linear-gradient(158deg,#24222e 0%,#191821 38%,#111017 74%,#0a0910 100%);
+  transition:opacity .26s cubic-bezier(.22,.61,.36,1)}
+.dm-well{position:absolute;inset:5px;border-radius:14px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(40,34,26,.05) 0%,rgba(40,34,26,.01) 45%,rgba(255,255,255,.14) 100%);
+  box-shadow:inset 0 2px 4px rgba(40,34,26,.07),inset 0 -1px 0 rgba(255,255,255,.45);
+  transition:background .46s cubic-bezier(.22,.61,.36,1),box-shadow .46s cubic-bezier(.22,.61,.36,1)}
+/* the knob's own face cross-fades the same way: a dark glass panel that comes up over the
+   white one, instead of a background-image swap that would snap */
+.dm-face{position:absolute;inset:0;border-radius:15px;opacity:0;pointer-events:none;
+  background:
+    radial-gradient(120% 120% at 56% 100%,#53568a 0%,#3e3d5c 32%,rgba(32,31,46,0) 66%),
+    linear-gradient(158deg,#3e3e4b 0%,#31303d 50%,#1a1923 100%);
+  transition:opacity .26s cubic-bezier(.22,.61,.36,1)}
+.dm-knob{position:absolute;top:2px;right:-1px;width:52px;height:52px;border-radius:15px;
+  background:
+    radial-gradient(105% 105% at 80% 12%,rgba(255,206,140,.82) 0%,rgba(255,234,204,.42) 24%,rgba(255,255,255,0) 54%),
+    radial-gradient(122% 122% at 34% 24%,#ffffff 0%,#fdfaf5 44%,#f4ede3 78%,#eae2d6 100%);
   box-shadow:
-    0 10px 18px -8px rgba(18,22,34,.42),
-    0 3px 6px -2px rgba(18,22,34,.18),
-    inset 0 -2px 4px rgba(18,22,34,.07),
-    inset 0 2px 3px rgba(255,255,255,.95);
-  transition:transform .46s cubic-bezier(.34,1.28,.5,1),background .42s,box-shadow .42s;
+    0 10px 18px -9px rgba(40,34,26,.40),
+    0 2px 5px -2px rgba(40,34,26,.16),
+    inset 0 1px 0 rgba(255,255,255,.95);
+  transition:transform .50s cubic-bezier(.34,1.06,.44,1),background .46s cubic-bezier(.22,.61,.36,1),box-shadow .46s cubic-bezier(.22,.61,.36,1);
   will-change:transform}
-/* the warm halo on the upper-right edge of the off knob, and the shadow falling lower-left */
-.dm-knob::after{content:"";position:absolute;inset:-7px;border-radius:50%;pointer-events:none;
-  background:radial-gradient(circle at 75% 21%,rgba(255,172,48,.58),rgba(255,172,48,.20) 22%,rgba(255,172,48,0) 42%);
-  /* the glow sits outside the knob's edge only, so the face stays white like the reference */
-  -webkit-mask:radial-gradient(circle at 50% 50%,transparent 62%,#000 68%);
-  mask:radial-gradient(circle at 50% 50%,transparent 62%,#000 68%);
-  opacity:1;transition:opacity .42s}
-.dm-glow{position:absolute;left:50%;top:48%;width:150%;height:150%;transform:translate(-50%,-50%);
-  border-radius:50%;pointer-events:none;opacity:0;transition:opacity .32s ease;
-  background:radial-gradient(circle,rgba(255,176,32,.42) 0%,rgba(255,138,0,.20) 38%,rgba(255,120,0,0) 68%)}
-.dm-switch[aria-checked="true"] .dm-glow{opacity:1}
-.dm-dots{position:absolute;left:50%;top:47%;width:63%;height:63%;transform:translate(-50%,-50%);display:block}
-.dm-dots svg{position:absolute;inset:0;width:100%;height:100%;display:block;
-  transition:opacity .18s linear}
-/* the amber dots carry their own light in the reference */
-.dm-dots svg.on{filter:drop-shadow(0 0 4px rgba(255,158,42,.78)) drop-shadow(0 0 9px rgba(255,120,20,.35))}
+/* the bloom the knob throws into the room: warm gold on the light side, lilac dust on the dark */
+.dm-halo{position:absolute;top:50%;right:-1px;width:104px;height:104px;transform:translate(0,-50%);
+  border-radius:50%;pointer-events:none;transition:opacity .34s ease,transform .50s cubic-bezier(.34,1.06,.44,1)}
+.dm-halo.g{background:radial-gradient(circle,rgba(255,176,60,.40) 0%,rgba(255,152,30,.17) 34%,rgba(255,140,20,0) 68%)}
+.dm-halo.l{background:radial-gradient(circle,rgba(158,166,255,.34) 0%,rgba(140,120,255,.14) 34%,rgba(130,110,255,0) 68%);opacity:0}
+/* the bright rim sits on the edge facing the light, so it is a conic ring, not a flat border */
+.dm-rim{position:absolute;inset:-1px;border-radius:16px;pointer-events:none;border:2.2px solid transparent;
+  -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);mask-composite:exclude;
+  transition:opacity .34s ease}
+.dm-rim.g{background:conic-gradient(from 0deg at 50% 50%,rgba(255,190,95,0) 14deg,rgba(255,190,95,.10) 46deg,rgba(255,196,105,.55) 70deg,#ffcb75 84deg,#fff0d6 94deg,rgba(255,190,95,.34) 118deg,rgba(255,190,95,0) 152deg,rgba(255,190,95,0) 360deg) border-box}
+.dm-rim.l{background:conic-gradient(from 0deg at 50% 50%,rgba(186,196,255,0) 88deg,rgba(186,196,255,.12) 124deg,rgba(200,208,255,.70) 152deg,#e4e8ff 168deg,#ffffff 180deg,rgba(200,208,255,.55) 196deg,rgba(186,196,255,.12) 226deg,rgba(186,196,255,0) 262deg,rgba(186,196,255,0) 360deg) border-box;opacity:0}
+.dm-dots{position:absolute;left:50%;top:50%;width:72%;height:72%;transform:translate(-50%,-50%);display:block}
+.dm-dots svg{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .18s linear}
+/* the dust carries its own light; the sun is printed in ink */
+.dm-dots svg.on{filter:drop-shadow(0 0 3px rgba(214,220,255,.85)) drop-shadow(0 0 8px rgba(150,150,255,.45))}
 .dm-dots svg.off{opacity:0}
 .dm-dots svg.on{opacity:1}
+.dm-switch[aria-checked="true"] .dm-skin{opacity:1}
+.dm-switch[aria-checked="true"] .dm-face{opacity:1}
 .dm-switch[aria-checked="true"] .dm-track{
-  background:linear-gradient(150deg,#2a2735 0%,#211f2b 38%,#17151f 78%,#100e17 100%);
   box-shadow:
-    0 16px 30px -12px rgba(0,0,0,.7),
-    0 0 24px 2px rgba(167,139,250,.35),
-    0 0 46px 10px rgba(150,80,240,.22),
-    inset 0 1px 0 rgba(255,255,255,.16),
-    inset 0 -2px 4px rgba(0,0,0,.5)}
+    0 16px 30px -14px rgba(0,0,0,.72),
+    0 0 20px 0 rgba(150,150,255,.14),
+    inset 0 1px 0 rgba(255,255,255,.09),
+    inset 0 -2px 5px rgba(0,0,0,.55)}
 .dm-switch[aria-checked="true"] .dm-well{
-  background:linear-gradient(180deg,#141220 0%,#1c1926 45%,#221f2c 100%);
-  box-shadow:inset 0 2px 6px rgba(0,0,0,.7),inset 0 -1px 0 rgba(255,255,255,.06)}
+  background:linear-gradient(180deg,rgba(0,0,0,.50) 0%,rgba(0,0,0,.24) 42%,rgba(130,130,200,.08) 100%);
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.60),inset 0 -1px 0 rgba(255,255,255,.05)}
 .dm-switch[aria-checked="true"] .dm-knob{
-  transform:translate(-92px,-50%);
-  background:radial-gradient(circle at 50% 40%,rgba(120,96,168,.50) 0%,rgba(58,46,86,.58) 50%,rgba(18,14,26,.80) 100%);
+  transform:translateX(-58px);
   box-shadow:
-    0 0 0 1.2px rgba(232,180,255,.95),
-    0 0 0 1.8px rgba(236,72,153,.28),
-    0 0 16px 3px rgba(192,132,252,.5),
-    0 0 52px 16px rgba(200,110,245,.26),
-    0 0 30px 6px rgba(236,72,153,.18),
-    inset 0 0 14px rgba(255,150,60,.10)}
-.dm-switch[aria-checked="true"] .dm-knob::after{opacity:0}
-.dm-dots rect{transition:transform .30s cubic-bezier(.3,.7,.4,1),opacity .30s linear}
-html[data-motion="0"] .dm-track,html[data-motion="0"] .dm-knob,html[data-motion="0"] .dm-dots rect{transition:none}
+    0 12px 22px -10px rgba(0,0,0,.85),
+    0 0 16px 0 rgba(150,155,255,.20),
+    inset 0 1px 0 rgba(255,255,255,.13),
+    inset 0 -3px 10px rgba(150,150,255,.13)}
+.dm-switch[aria-checked="true"] .dm-halo{transform:translate(-58px,-50%)}
+.dm-switch[aria-checked="true"] .dm-halo.g{opacity:0}
+.dm-switch[aria-checked="true"] .dm-halo.l{opacity:1}
+.dm-switch[aria-checked="true"] .dm-rim.g{opacity:0}
+.dm-switch[aria-checked="true"] .dm-rim.l{opacity:1}
+.dm-dots rect{transition:transform .34s cubic-bezier(.3,.7,.4,1),opacity .34s linear}
+html[data-motion="0"] .dm-track,html[data-motion="0"] .dm-knob,html[data-motion="0"] .dm-dots rect,
+html[data-motion="0"] .dm-halo,html[data-motion="0"] .dm-rim,
+html[data-motion="0"] .dm-skin,html[data-motion="0"] .dm-face{transition:none}
 .tk-preset{flex:none;width:86px;display:flex;flex-direction:column;gap:6px;background:transparent;border:0;color:var(--ink);font:inherit;padding:0}
 .tk-preset .tk-g{display:block;height:52px;border-radius:12px;border:1px solid var(--line-2)}
 .tk-preset.on .tk-g{box-shadow:0 0 0 2px var(--accent)}
@@ -10201,10 +10212,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '5.17';
+const APP_VERSION = '5.18';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'c24a1e';
+const BUILD_ID = 'e9f983';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -14938,78 +14949,88 @@ function themeKitBlock(){
   dmBtn.className = 'dm-switch';
   dmBtn.setAttribute('role','switch');
   dmBtn.setAttribute('aria-label', T('Light and dark'));
-  dmBtn.innerHTML = '<span class="dm-track"><span class="dm-well"></span><span class="dm-knob"><span class="dm-glow"></span><span class="dm-dots"></span></span></span>';
+  dmBtn.innerHTML = '<span class="dm-track"><span class="dm-skin"></span><span class="dm-well"></span>'
+    + '<span class="dm-halo g"></span><span class="dm-halo l"></span>'
+    + '<span class="dm-knob"><span class="dm-face"></span>'
+    + '<span class="dm-rim g"></span><span class="dm-rim l"></span>'
+    + '<span class="dm-dots"></span></span></span>';
   dmRow.appendChild(dmLab); dmRow.appendChild(dmBtn);
   wrap.appendChild(dmRow);
   const dmDots = dmBtn.querySelector('.dm-dots');
-  /* v308: two patterns, not one recoloured. OFF is the eight-point burst on an 11x11 grid,
-     exactly as specified cell by cell. ON is a different silhouette — a wide, flat crown.
-     Both are inline SVG so they scale with the knob and stay square at any device ratio. */
-  const OFF_CELLS = (function(){
-    const rows = { '-5':[0], '-4':[-4,0,4], '-3':[-3,0,3], '-2':[], '-1':[-1,0,1],
-                   '0':[-5,-4,-3,-1,0,1,3,4,5], '1':[-1,0,1], '2':[],
-                   '3':[-3,0,3], '4':[-4,0,4], '5':[0] };
+  /* v314: both patterns are dot matrices read off the reel, drawn as inline SVG so they stay
+     square at any device ratio and scale with the knob.
+     OFF (light side) is a sun: a dense square core with rays of single dots on the four axes
+     and short diagonals, printed in ink. ON (dark side) is a drift of dust: an irregular
+     cluster, dense in the middle, thinning out into a few strays, lit from inside. */
+  const SUN_CELLS = (function(){
     const out = [];
-    for(const r in rows) for(const c of rows[r]){
-      const far = Math.abs(+c) >= 4 || Math.abs(+r) >= 4;
-      const mid = !far && (Math.abs(+c) === 3 || Math.abs(+r) === 3);
-      out.push({ c: +c, r: +r, side: far ? 0.54 : (mid ? 0.71 : 0.89) });
+    const add = (c, r, s, a) => out.push({ c: c, r: r, s: s, a: a });
+    /* core: 5x5, corners lifted so the block reads as a printed dot square, not a fill */
+    for(let r = 5.5; r <= 9.6; r += 1) for(let c = 5.5; c <= 9.6; c += 1){
+      if((c < 6 || c > 9) && (r < 6 || r > 9)) continue;
+      add(c, r, 0.90, 1);
     }
+    /* the four axes: a fat dot next to the core, then two smaller ones falling away */
+    add(7.5, 3.85, 1.02, .97); add(7.5, 2.55, 0.80, .82); add(7.5, 1.45, 0.62, .60);
+    add(7.5, 11.15, 1.02, .97); add(7.5, 12.45, 0.80, .82); add(7.5, 13.55, 0.62, .60);
+    add(3.85, 7.5, 1.02, .97); add(2.55, 7.5, 0.80, .82); add(1.45, 7.5, 0.62, .60);
+    add(11.15, 7.5, 1.02, .97); add(12.45, 7.5, 0.80, .82); add(13.55, 7.5, 0.62, .60);
+    /* diagonals: one dot, one stray */
+    add(4.5, 4.5, 0.70, .74); add(3.5, 3.5, 0.54, .52);
+    add(10.5, 4.5, 0.70, .74); add(11.5, 3.5, 0.54, .52);
+    add(4.5, 10.5, 0.70, .74); add(3.5, 11.5, 0.54, .52);
+    add(10.5, 10.5, 0.70, .74); add(11.5, 11.5, 0.54, .52);
     return out;
   })();
   function offSvg(){
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', '0 0 11 11');
+    svg.setAttribute('viewBox', '0 0 15 15');
     svg.setAttribute('class', 'off');
-    for(const d of OFF_CELLS){
+    for(const d of SUN_CELLS){
       const r = document.createElementNS(ns, 'rect');
-      r.setAttribute('x', (d.c + 5.5 - d.side / 2).toFixed(3));
-      r.setAttribute('y', (d.r + 5.5 - d.side / 2).toFixed(3));
-      r.setAttribute('width', d.side.toFixed(3));
-      r.setAttribute('height', d.side.toFixed(3));
-      r.setAttribute('fill', '#0A0A0A');
+      r.setAttribute('x', (d.c - d.s / 2).toFixed(3));
+      r.setAttribute('y', (d.r - d.s / 2).toFixed(3));
+      r.setAttribute('width', d.s.toFixed(3));
+      r.setAttribute('height', d.s.toFixed(3));
+      r.setAttribute('fill', '#6F6862');
+      r.setAttribute('opacity', d.a);
       svg.appendChild(r);
     }
     return svg;
   }
-  /* the ON silhouette: a dense band, a crown of single dots arcing above it, a wide base row
-     and a short dim tail below. Read off the reference frame, not invented. */
-  const ON_CELLS = (function(){
+  const DUST_CELLS = (function(){
+    /* a fixed seed: the cloud has to look scattered but be the same cloud on every paint */
+    let s = 20270101;
+    const rnd = () => { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
     const out = [];
-    const add = (c, r, s, a) => out.push({ c, r, s, a });
-    /* crown: a peak with two dots either side, arcing down */
-    add(7, 1.00, 0.48, .95); add(6, 1.72, 0.48, .95); add(8, 1.72, 0.48, .95);
-    add(5, 2.44, 0.48, .92); add(9, 2.44, 0.48, .92);
-    /* body: three dense rows, nine wide */
-    for(let c = 3; c <= 11; c++) add(c, 3.16, 0.62, 1);
-    for(let c = 3; c <= 11; c++) add(c, 3.88, 0.62, 1);
-    for(let c = 3; c <= 11; c++) add(c, 4.60, 0.62, 1);
-    /* wide base row */
-    for(let c = 0; c <= 14; c++) add(c, 5.61, 0.55, .95);
-    /* tail */
-    add(4, 6.40, 0.36, .55); add(7, 6.40, 0.36, .68); add(10, 6.40, 0.36, .55);
-    add(5, 7.05, 0.29, .40); add(9, 7.05, 0.29, .40);
-    /* frayed edges: single dots that fall away from the band */
-    add(4, 2.15, 0.34, .55); add(10, 2.15, 0.34, .55);
-    add(3, 3.45, 0.38, .60); add(11, 3.45, 0.38, .60);
-    add(2, 4.31, 0.34, .50); add(12, 4.31, 0.34, .50);
-    add(1, 5.03, 0.29, .38); add(13, 5.03, 0.29, .38);
-    add(6, 6.69, 0.26, .34); add(8, 6.69, 0.26, .34);
+    for(let i = 0; i < 58; i++){
+      const a = rnd() * Math.PI * 2;
+      const rad = Math.pow(rnd(), 0.56) * 5.7;
+      const c = 7.5 + Math.cos(a) * rad * 1.04;
+      const r = 7.5 + Math.sin(a) * rad * 0.96;
+      out.push({ c: c, r: r, s: 0.38 + rnd() * 0.44, a: 0.42 + rnd() * 0.58 });
+    }
+    /* strays that drift up and to the right, the way the dust leaves the knob in the reel */
+    out.push({ c: 10.6, r: 3.4, s: 0.30, a: .40 });
+    out.push({ c: 11.8, r: 5.0, s: 0.26, a: .32 });
+    out.push({ c: 3.2, r: 4.2, s: 0.28, a: .38 });
+    out.push({ c: 5.6, r: 1.7, s: 0.24, a: .30 });
+    out.push({ c: 12.4, r: 9.6, s: 0.26, a: .28 });
     return out;
   })();
   function onSvg(){
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('viewBox', '0 0 15 11');
+    svg.setAttribute('viewBox', '0 0 15 15');
     svg.setAttribute('class', 'on');
-    for(const d of ON_CELLS){
+    for(const d of DUST_CELLS){
       const r = document.createElementNS(ns, 'rect');
-      r.setAttribute('x', (d.c + 0.5 - d.s / 2).toFixed(3));
-      r.setAttribute('y', (d.r + 0.5 - d.s / 2).toFixed(3));
+      r.setAttribute('x', (d.c - d.s / 2).toFixed(3));
+      r.setAttribute('y', (d.r - d.s / 2).toFixed(3));
       r.setAttribute('width', d.s.toFixed(3));
       r.setAttribute('height', d.s.toFixed(3));
-      r.setAttribute('fill', d.a >= 0.95 ? '#FFC24A' : (d.a >= 0.6 ? '#FFAE28' : '#FF8A00'));
+      r.setAttribute('fill', '#FFFFFF');
       r.setAttribute('opacity', d.a);
       svg.appendChild(r);
     }
