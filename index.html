@@ -6651,6 +6651,16 @@ function mRun(str){
         }
       }
       if(name === 'frac' || name === 'dfrac' || name === 'tfrac'){ push(mFrac(arg(), arg())); continue; }
+      /* v306: \binom{n}{r} is how a model writes a binomial coefficient, and it printed as
+         source inside the law and result fields of an exam answer. It is drawn the way the
+         maths prints it: n over r, stacked, inside a bracket. */
+      if(name === 'binom' || name === 'dbinom' || name === 'tbinom'){
+        const a = arg(), b = arg();
+        push('<span class="mbar">(</span><span class="mmat"><span class="mrow"><span class="mcell">'
+          + a + '</span></span><span class="mrow"><span class="mcell">' + b
+          + '</span></span></span><span class="mbar">)</span>');
+        continue;
+      }
       if(name === 'sqrt'){
         let idx = '';
         if(s[i] === '['){ const e = s.indexOf(']', i); if(e > i){ idx = s.slice(i + 1, e); i = e + 1; } }
@@ -9079,7 +9089,7 @@ function curriculumBlock(sid){
    One place for every ceiling on how much an answer may generate, so a runaway answer
    cannot burn the day's allowance. The backup model's cap lives in the function that
    calls it, not here. */
-const OUT_CAP = { fast: 1600, rich: 2400 };
+const OUT_CAP = { fast: 1600, rich: 2400, file: 3200 };
 
 /* ================= v130: the answer cache =================
    The same question, in the same subject, with the same settings, is answered from what
@@ -9196,7 +9206,7 @@ async function ask(text, mode, sid, onDelta, onNote){
   const tries = [
     /* OUT_CAP.fast stays 1600: at 1200 the long answer was cut off (MAX_TOKENS) as soon
        as thinking was on, and a truncated answer is a worse cost than a token saved */
-    { temperature: 0.4, topP: 0.9, maxOutputTokens: OUT_CAP.fast, thinkingConfig: thinkingCfg() },
+    { temperature: 0.4, topP: 0.9, maxOutputTokens: (lastAtt >= 0 ? OUT_CAP.file : OUT_CAP.fast), thinkingConfig: thinkingCfg() },
     { temperature: 0.3, topP: 0.9, maxOutputTokens: OUT_CAP.rich, thinkingConfig: { thinkingBudget: 512 } },
     { temperature: 0.3, topP: 0.9, maxOutputTokens: OUT_CAP.rich }
   ];
@@ -9358,6 +9368,49 @@ async function verifyAnswer(text, p, sid){
   return { from: res, to: to };
 }
 
+/* An answer that hit the model's output limit left questions behind it. The file that
+   came with the question is put back in front of the model, so it carries on with the
+   exam it was already solving instead of inventing the questions it never read. The
+   picture is read off the message that carried it, so no second copy is stored. */
+function prevUserAtt(m, sid){
+  const th = threadOf(sid);
+  let i = th.lastIndexOf(m);
+  if(i < 0) i = th.length;
+  for(let k = i - 1; k >= 0; k--){
+    if(!th[k]) continue;
+    if(th[k].role === 'user') return th[k].att || null;
+  }
+  return null;
+}
+async function finishCut(m, sid){
+  if(!m || !m.cutLen) return m;
+  const s = subById(sid);
+  const parts = [];
+  const at = prevUserAtt(m, sid);
+  const ap = at ? attPart(at) : null;
+  if(ap) parts.push(ap);
+  parts.push({ text: String(m.q || 'The question above.') });
+  const body = {
+    systemInstruction: { parts: [{ text: BASE_RULES + '\n\n' + s.sys + BLOCK_RULES + FILE_RULES + profileContext(sid) + promptExtras(sid) }] },
+    contents: [
+      { role: 'user', parts: parts },
+      { role: 'model', parts: [{ text: String(m.text || '') }] },
+      { role: 'user', parts: [{ text: 'Continue that answer from exactly where it stopped. Do not repeat anything already written. Answer every question in the file that is still unanswered, to the end.' }] }
+    ],
+    generationConfig: { temperature: 0.3, topP: 0.9, maxOutputTokens: OUT_CAP.file, thinkingConfig: { thinkingBudget: 0 } }
+  };
+  const fin = {};
+  const more = String((await callGemini(body, null, fin)) || '').trim();
+  if(!more){ m.cutLen = false; saveChats(); return m; }
+  m.text = (String(m.text || '').replace(/\s+$/, '') + '\n\n' + more).trim();
+  m.parsed = parseAnswer(m.text);
+  m.cutLen = fin.finish === 'MAX_TOKENS';
+  m.cont = false;
+  saveChats();
+  if(state.active === sid) renderThread();
+  return m;
+}
+
 async function continueAnswer(m, sid){
   if(state.busy || !m) return;
   if(m.cont) return;
@@ -9367,20 +9420,27 @@ async function continueAnswer(m, sid){
   threadEl.appendChild(typing);
   try{
     const s = subById(sid);
+    const cparts = [];
+    const cat = prevUserAtt(m, sid);
+    const cap = cat ? attPart(cat) : null;
+    if(cap) cparts.push(cap);
+    cparts.push({ text: String(m.q || 'The question above.') });
     const body = {
       systemInstruction: { parts: [{ text: BASE_RULES + '\n\n' + s.sys + BLOCK_RULES + profileContext(sid) + promptExtras(sid) }] },
       contents: [
-        { role: 'user', parts: [{ text: String(m.q || 'The question above.') }] },
+        { role: 'user', parts: cparts },
         { role: 'model', parts: [{ text: String(m.text || '') }] },
-        { role: 'user', parts: [{ text: 'Continue that answer from exactly where it stopped. Do not repeat anything already written. Finish the answer block.' }] }
+        { role: 'user', parts: [{ text: 'Continue that answer from exactly where it stopped. Do not repeat anything already written. Finish the answer block, and answer every question in the file that is still unanswered.' }] }
       ],
-      generationConfig: { temperature: 0.3, topP: 0.9, maxOutputTokens: 1200, thinkingConfig: { thinkingBudget: 0 } }
+      generationConfig: { temperature: 0.3, topP: 0.9, maxOutputTokens: OUT_CAP.file, thinkingConfig: { thinkingBudget: 0 } }
     };
-    const more = await callGemini(body);
+    const cfin = {};
+    const more = await callGemini(body, null, cfin);
     typing.remove();
     m.text = (String(m.text || '').replace(/\s+$/, '') + '\n' + String(more || '').trim()).trim();
     m.partial = false;
     m.cont = false;
+    m.cutLen = cfin.finish === 'MAX_TOKENS';
     m.parsed = parseAnswer(m.text);
     saveChats();
     if(state.active === sid) renderThread();
@@ -9699,10 +9759,19 @@ async function send(forced){
     if(state.active === sid){
       threadEl.appendChild(messageNode(rec));
       scrollDown();
-      if(typeof SET !== 'undefined' && SET && SET.autoPlay && window.speechSynthesis){
-        const sp = speechText(p, rec.text);
-        if(sp) speak(sp, null, sid);
+    }
+    /* An exam sent as a file runs past one reply. When the model hit its output limit
+       with questions still unanswered, the rest is fetched here, with the file back in
+       front of it, so the whole exam is answered in one send instead of stopping
+       half-way behind a button. Two extra rounds cover about twenty-five questions. */
+    if(rec.cutLen && msg.att){
+      for(let k = 0; k < 2 && rec.cutLen; k++){
+        try{ await finishCut(rec, sid); }catch(e){ break; }
       }
+    }
+    if(state.active === sid && typeof SET !== 'undefined' && SET && SET.autoPlay && window.speechSynthesis){
+      const sp = speechText(rec.parsed || p, rec.text);
+      if(sp) speak(sp, null, sid);
     }
   }catch(err){
     /* v296: a request cut mid-stream throws a plain DOMException from the reader, not the
@@ -10221,10 +10290,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '5.21';
+const APP_VERSION = '5.22';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '915e7f';
+const BUILD_ID = '0903b8';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -22785,8 +22854,8 @@ function attachPrompt(a){
   const en = answerLang(state.active) === 'en';
   const kind = a && a.kind;
   if(kind === 'doc') return en ? 'Read this file and do what it asks: solve the questions or correct the answers in it.' : 'اقرا الملف ده واعمل اللي فيه: حل الأسئلة أو صحّح الإجابات اللي جواه.';
-  if(kind === 'pdf') return en ? 'Read this PDF and pull out what matters for the exam.' : 'اقرا الـ PDF ده وطلّع منه اللي يهمني في الامتحان.';
-  return en ? 'Solve the problem in this photo.' : 'حل المسألة اللي في الصورة.';
+  if(kind === 'pdf') return en ? 'Read this PDF and solve every question in it.' : 'اقرا الـ PDF ده وحل كل الأسئلة اللي فيه.';
+  return en ? 'Solve every question in this photo.' : 'حل كل الأسئلة اللي في الصورة.';
 }
 function renderAttach(){
   const bar = document.getElementById('attachBar');
