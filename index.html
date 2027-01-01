@@ -653,13 +653,13 @@ html.no-glass .sheet-plus{
    colour and scale only, never geometry, so nothing shifts and nothing flickers with the
    glass on. */
 html{-webkit-tap-highlight-color:transparent}
-.tab,.plus-row,.glass-btn,.btn,.sheet-opt,.qsw,.pick-btn,.tool,.sw,.pal-card,.pal-sw,
+.tab,.plus-row,.glass-btn,.btn,.sheet-opt,.qsw,.pick-btn,.tool,.sw,.pal-sw,
 .icon-btn,.set-row,.tab2,.l2,.plus,.mic,.send,.starter,.seg button,.auth-seg-b{
   transition:transform var(--d14) var(--ease), background-color var(--dur-1) var(--ease),
              border-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease), opacity var(--dur-1) var(--ease);
 }
 .tab:active,.plus-row:active,.glass-btn:active,.btn:active,.sheet-opt:active,.tool:active,
-.sw:active,.pal-card:active,.pal-sw:active,.icon-btn:active,.l2:active,.starter:active{
+.sw:active,.pal-sw:active,.icon-btn:active,.l2:active,.starter:active{
   transform:scale(var(--press));
 }
 /* the message he just sent rises a little instead of popping, and the box he typed in
@@ -1855,8 +1855,6 @@ a{transition:color var(--d6) var(--ease),opacity var(--d6) var(--ease)}
 .pal-h b{display:block;font-size:13px;color:var(--ink)}
 .pal-h span{display:block;margin-top:4px;font-size:11px;color:var(--muted);line-height:1.6}
 .pal-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.pal-card{display:flex;flex-direction:column;gap:6px;align-items:center;padding:8px 6px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:11px;cursor:pointer}
-.pal-card.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .pal-dots{display:grid;grid-template-columns:1fr 1fr;gap:2px;width:100%;height:34px;border-radius:9px;overflow:hidden;border:1px solid var(--line)}
 .pal-dots i{display:block}
 .pal-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -3419,10 +3417,6 @@ html[data-motion="0"] .mk::before,html[data-motion="0"] .mk::after{animation-pla
   transform:translate(-50%,-60%) rotate(-45deg);
   filter:drop-shadow(0 1px 1px rgba(0,0,0,.45));
 }
-.pal-card.on{
-  border-color:color-mix(in srgb, var(--ink) 28%, transparent);
-  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent);
-}
 .sw.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
 
 /* the version line: plain, readable, both directions */
@@ -4543,15 +4537,6 @@ html[data-motion="0"] .skel-row.short{ animation: none; }
 .auth-in[data-state="ok"]{ border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 .auth-in[data-state="bad"]{ border-color: color-mix(in srgb, var(--danger) 42%, transparent); }
 
-.pal-tune{margin-top:10px;display:flex;flex-direction:column;gap:12px}
-.pal-tune-row{display:flex;gap:8px;margin:0}
-/* the two full-width buttons under the colour inputs sat flush against each other;
-   they now use the same 12px rhythm as every other stacked pair in this pane */
-.pal-tune-cell{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.pal-tune-cell span{font-size:11px;color:var(--muted)}
-.pal-tune-cell input{font-size:13px;padding:8px 10px;min-height:40px}
-.pal-tune-cell input[data-state="ok"]{border-color:color-mix(in srgb, var(--accent) 55%, transparent)}
-.pal-tune-cell input[data-state="bad"]{border-color:color-mix(in srgb, var(--danger) 42%, transparent)}
 </style>
 <script>
 /* The first painted frame must already be the right theme, direction and accent.
@@ -10236,10 +10221,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '5.20';
+const APP_VERSION = '5.21';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = 'ce44ac';
+const BUILD_ID = '915e7f';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -10596,7 +10581,6 @@ function setApply(){
   r.style.setProperty('--tint', th.tint);
   r.style.setProperty('--accent', SET.accent);
   r.style.setProperty('--seg-ink', isLightHex(SET.accent || '#5865F2') ? '#14161A' : '#FFFFFF');
-  try{ applyPalette(); }catch(e){}
   r.style.setProperty('--r', SET.radius + 'px');
   r.style.setProperty('--r-sm', Math.max(7, SET.radius - 5) + 'px');
   r.style.setProperty('--r-xs', Math.max(5, SET.radius - 8) + 'px');
@@ -10673,9 +10657,6 @@ function setApply(){
       b.style.backgroundImage = patternImage(b.dataset.value);
     });
   }catch(e){}
-  /* v248: the palette is applied last, so nothing else in this function can put the theme's
-     colours back over a palette he chose. It used to sit in the middle of the theme block. */
-  try{ if(SET.palette) applyPalette(Object.assign(basePalette(), SET.palette)); }catch(e){}
   /* the control edge and the default accent, measured against what is actually painted */
   try{
     const l2 = contrastLine();
@@ -12579,21 +12560,9 @@ const DICT_ADD = {
   }
 };
 for(const l in DICT_ADD) DICT[l] = Object.assign(DICT[l] || {}, DICT_ADD[l]);
-/* v301: the palette block shipped with English strings on an Arabic screen. */
+/* v301: the colour-theme apply button shipped with an English label on an Arabic screen. */
 const DICT_V301 = { ar: {
-  'One dominant, one secondary, one accent. A palette only paints while the app is on its own side, and your subject colour still wins over its accent.': 'لون أساسي، ولون ثانوي، ولون تمييز. البالِت بيشتغل بس وهو على ناحيته، ولون المادة بتاعك بيكسب لونه دايماً.',
-  'Tune the chosen palette: dominant, secondary, accent.': 'ظبّط البالِت اللي اخترته: الأساسي، الثانوي، ولون التمييز.',
-  'Dominant': 'الأساسي', 'Secondary': 'الثانوي', 'Accent': 'التمييز',
-  'Save this palette': 'احفظ البالِت ده',
-  'Each value is a hex colour like #141418.': 'كل قيمة لازم تكون لون هيكس زي ‎#141418.',
-  'Saved as your palette': 'اتحفظ كبالِت بتاعك',
-  'Back to the original': 'رجّع الأصلي',
-  'Palettes': 'البالِتات',
-  'Apply this colour theme': 'طبّق ثيم الألوان ده',
-  'Obsidian & Gold': 'أوبسيديان وذهبي',
-  'Deep Navy & Teal': 'كحلي وتيل',
-  'Graphite & Crimson': 'جرافيت وقرمزي',
-  'Ivory & Bronze': 'عاجي وبرونزي'
+  'Apply this colour theme': 'طبّق ثيم الألوان ده'
 } };
 for(const l in DICT_V301) DICT[l] = Object.assign(DICT[l] || {}, DICT_V301[l]);
 
@@ -14515,6 +14484,11 @@ function presetColours(id){
 function normalizePaletteInPlace(){
   try{
     const p = SET.palette;
+    /* v317: the named palettes are gone. A save that still names one is cleared here, and the
+       tuning that belonged to it goes with it, so nothing on the phone or on the server is left
+       pointing at a palette that is not there. */
+    try{ if(SET.paletteCustom !== undefined) delete SET.paletteCustom; }catch(e){}
+    if(typeof p === 'string'){ SET.palette = null; return true; }
     if(!p || typeof p !== 'object') return false;
     /* only a save that still names one of the twelve is touched */
     if(!presetColours(p.name)) return false;
@@ -14790,73 +14764,6 @@ function withThemeReveal(fn){
   else setTimeout(done, 560);
 }
 
-/* ===== v298: the 60-30-10 palettes =====
-   One dominant, one secondary, one accent, decided as a set — not three sliders.
-   A palette only paints while the app is on its own side (dark palettes in dark, the light
-   one in light), so the existing theme still owns light/dark and nothing is replaced.
-   The accent it carries is used only when no subject colour and no theme gradient has
-   claimed --accent: his per-subject override always wins, by design. */
-const PALETTES = {
-  navy: { ar:'كحلي وتيل', en:'Deep Navy & Teal', dark:true,
-    bg:'#070B12', surface:'#101827', surface2:'#162033', ink:'#E6EDF5', muted:'#93A0B4', faint:'#66748A',
-    line:'rgba(255,255,255,.08)', line2:'rgba(255,255,255,.15)', accent:'#2E8B8B' },
-  graphite: { ar:'جرافيت وقرمزي', en:'Graphite & Crimson', dark:true,
-    bg:'#0B0B0D', surface:'#17171A', surface2:'#1E1E23', ink:'#EFEFEF', muted:'#A0A0A6', faint:'#6F6F76',
-    line:'rgba(255,255,255,.075)', line2:'rgba(255,255,255,.14)', accent:'#D46A6A' },
-  ivory: { ar:'عاجي وبرونزي', en:'Ivory & Bronze', dark:false,
-    bg:'#F4F1EA', surface:'#FFFFFF', surface2:'#EAE6DC', ink:'#1C1B18', muted:'#5E5A52', faint:'#8A857B',
-    line:'rgba(20,20,16,.10)', line2:'rgba(20,20,16,.18)', accent:'#6E5220' }
-};
-function paletteNow(){
-  const id = String(SET.palette || '');
-  /* v309: Obsidian & Gold is gone. A profile that still points at it moves to the nearest
-     surviving palette rather than keeping a dead reference. */
-  if(id === 'obsidian'){
-    try{ SET.palette = 'graphite'; setSave(); }catch(e){}
-    return PALETTES.graphite || null;
-  }
-  if(!PALETTES[id]) return null;
-  const base = PALETTES[id];
-  const c = SET.paletteCustom;
-  /* v298b: his own tuning of this palette, when he saved one. Three values only —
-     the ratio is the point, so there is nothing else to move. */
-  if(c && c.id === id && /^#[0-9a-fA-F]{6}$/.test(c.bg || '') && /^#[0-9a-fA-F]{6}$/.test(c.surface || '') && /^#[0-9a-fA-F]{6}$/.test(c.accent || '')){
-    return { id: id, p: Object.assign({}, base, { bg: c.bg, surface: c.surface, accent: c.accent, surface2: c.surface2 || base.surface2 }), custom: true };
-  }
-  return { id: id, p: base };
-}
-function applyPalette(){
-  const root = document.documentElement;
-  const cur = paletteNow();
-  const darkNow = root.getAttribute('data-theme') !== 'light';
-  if(!cur || cur.p.dark !== darkNow){
-    /* v298a: do NOT remove the properties here. Both theme writers set them inline just
-       before this runs, so removing them wiped the theme itself and the light/dark control
-       went dead. A palette that does not match simply leaves the theme's own paint alone. */
-    root.removeAttribute('data-pal');
-    return;
-  }
-  const p = cur.p;
-  root.setAttribute('data-pal', cur.id);
-  root.style.setProperty('--bg', p.bg);
-  root.style.setProperty('--surface', p.surface);
-  root.style.setProperty('--surface-2', p.surface2);
-  root.style.setProperty('--ink', p.ink);
-  root.style.setProperty('--muted', p.muted);
-  root.style.setProperty('--faint', p.faint);
-  root.style.setProperty('--line', p.line);
-  root.style.setProperty('--line-2', p.line2);
-  try{ const l2 = contrastLine(); if(l2) root.style.setProperty('--line-2', l2); }catch(e){}
-  /* his subject colour and the theme gradient both own --accent when they set one */
-  /* the app's own default accent is #8A93A5 and means "no subject has claimed one".
-     Anything else is his per-subject choice, or a theme gradient, and both win. */
-  let owned = true;
-  try{
-    const a = String(SET.accent || '').toUpperCase();
-    owned = (a && a !== '#8A93A5') || (typeof themeKitColours === 'function' && themeKitColours().length > 0);
-  }catch(e){}
-  if(!owned) root.style.setProperty('--accent', p.accent);
-}
 function applyThemeKit(preview){
   const k = themeKit();
   const base = THEME_BASES[k.base] || THEME_BASES.dark;
@@ -14889,7 +14796,6 @@ function applyThemeKit(preview){
   }
   /* the surface has to stay readable on top of the wash */
   root.style.setProperty('--tk-wash', cols.length ? '1' : '0');
-  try{ applyPalette(); }catch(e){}
   /* last word on the control edge: measured once every colour above has landed */
   try{ const l2 = contrastLine(); if(l2) root.style.setProperty('--line-2', l2); }catch(e){}
   /* the default accent measured 2.91 on the light page; this shade is 3.4 */
@@ -15150,7 +15056,6 @@ function themeKitBlock(){
     dmSvgDust.classList.remove('burst');
   }
   let syncDm = () => {};
-  let refreshTuneHook = () => {};
   const baseNow = () => (themeKit().base || 'dark');
   syncDm = () => {
     const b = baseNow();
@@ -15213,142 +15118,6 @@ function themeKitBlock(){
     baseRow.appendChild(card);
   }
   wrap.appendChild(baseRow);
-
-  /* ---- v298: the palettes, one tap each ---- */
-  const palWrap = document.createElement('div');
-  palWrap.className = 'tk-row tk-bases pal-row';
-  palWrap.setAttribute('role', 'group');
-  palWrap.setAttribute('aria-label', T('Palettes'));
-  Object.keys(PALETTES).forEach(id => {
-    const p = PALETTES[id];
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = 'tk-base pal-card' + (String(SET.palette || '') === id ? ' on' : '');
-    card.dataset.pal = id;
-    card.innerHTML = '<span class="tk-sw" style="background:' + p.bg + ';border-color:' + p.surface + '">'
-      + '<i style="background:' + p.accent + '"></i><i style="background:' + p.ink + '"></i></span>'
-      + '<span class="tk-n">' + esc(T(p.en)) + '</span>';
-    card.addEventListener('click', () => {
-      const wantDark = !!p.dark;
-      const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
-      SET.palette = id;
-      setSave();
-      /* a palette that lives on the other side takes the theme with it — but choosing a
-         palette is a selection, not an apply, so it repaints with no circle */
-      if(wantDark !== isDark){
-        try{ themeKit().base = wantDark ? 'dark' : 'light'; themeKit().pend = null; }catch(e){}
-      }
-      try{ applyThemeKit(); }catch(e){}
-      try{ markSel(); }catch(e){}
-      try{ setOpen('appearance'); }catch(e){}
-      toastMsg(T(p.en));
-    });
-    palWrap.appendChild(card);
-  });
-  wrap.appendChild(palWrap);
-  const palNote = document.createElement('p');
-  palNote.className = 'micro';
-  palNote.textContent = T('One dominant, one secondary, one accent. A palette only paints while the app is on its own side, and your subject colour still wins over its accent.');
-  wrap.appendChild(palNote);
-  /* v298b: tune the three values of the chosen palette and keep them as his own */
-  const tune = document.createElement('div');
-  tune.className = 'pal-tune';
-  const tTitle = document.createElement('div');
-  tTitle.className = 'micro';
-  tTitle.textContent = T('Tune the chosen palette: dominant, secondary, accent.');
-  tune.appendChild(tTitle);
-  const tRow = document.createElement('div');
-  tRow.className = 'pal-tune-row';
-  const mk = (label, key) => {
-    const wrap2 = document.createElement('label');
-    wrap2.className = 'pal-tune-cell';
-    const sp = document.createElement('span');
-    sp.textContent = T(label);
-    const inp = document.createElement('input');
-    inp.type = 'text'; inp.className = 'set-input'; inp.dir = 'ltr'; inp.spellcheck = false;
-    inp.maxLength = 7;
-    /* v303: these used to be blank unless a palette was chosen, which reads as broken — a
-       line saying "tune the palette you chose" over three empty boxes. They now start from
-       the chosen palette, or from the colours on screen right now when none is chosen. */
-    const cur = paletteNow();
-    let startVal = cur ? String(cur.p[key] || '') : '';
-    if(!startVal){
-      try{
-        const cs = getComputedStyle(document.documentElement);
-        const probe = key === 'bg' ? '--bg' : (key === 'surface' ? '--surface' : '--accent');
-        const raw = (cs.getPropertyValue(probe) || '').trim();
-        if(/^#[0-9a-fA-F]{6}$/.test(raw)) startVal = raw.toUpperCase();
-        else if(/^#[0-9a-fA-F]{3}$/.test(raw)) startVal = ('#' + raw[1]+raw[1]+raw[2]+raw[2]+raw[3]+raw[3]).toUpperCase();
-        else {
-          const m = raw.match(/^rgba?\(([^)]+)\)/);
-          if(m){ const p3 = m[1].split(',').map(x=>parseInt(x,10)); startVal = '#' + p3.slice(0,3).map(v=>Math.max(0,Math.min(255,v||0)).toString(16).padStart(2,'0')).join('').toUpperCase(); }
-        }
-      }catch(e){}
-    }
-    inp.value = startVal;
-    if(/^#[0-9a-fA-F]{6}$/.test(startVal)) inp.setAttribute('data-state','ok');
-    inp.dataset.key = key;
-    inp.addEventListener('input', () => {
-      const v = String(inp.value || '').trim();
-      inp.setAttribute('data-state', /^#[0-9a-fA-F]{6}$/.test(v) ? 'ok' : 'bad');
-    });
-    wrap2.appendChild(sp); wrap2.appendChild(inp);
-    tRow.appendChild(wrap2);
-    return inp;
-  };
-  const iBg = mk('Dominant', 'bg'), iSurf = mk('Secondary', 'surface'), iAcc = mk('Accent', 'accent');
-  /* v307: the boxes were filled once, when the block was built. Switching to Light afterwards
-     left Ash's three dark values sitting on a white page. They are re-read on every apply now,
-     as long as no palette is chosen (with a palette chosen they show that palette, by design). */
-  const refreshTune = () => {
-    if(paletteNow()) return;
-    const pick = (key, inp) => {
-      try{
-        const cs = getComputedStyle(document.documentElement);
-        const probe = key === 'bg' ? '--bg' : (key === 'surface' ? '--surface' : '--accent');
-        let raw = (cs.getPropertyValue(probe) || '').trim();
-        let v = '';
-        if(/^#[0-9a-fA-F]{6}$/.test(raw)) v = raw.toUpperCase();
-        else if(/^#[0-9a-fA-F]{3}$/.test(raw)) v = ('#' + raw[1]+raw[1]+raw[2]+raw[2]+raw[3]+raw[3]).toUpperCase();
-        else {
-          const m = raw.match(/^rgba?\(([^)]+)\)/);
-          if(m){ const p3 = m[1].split(',').map(x=>parseInt(x,10)); v = '#' + p3.slice(0,3).map(n=>Math.max(0,Math.min(255,n||0)).toString(16).padStart(2,'0')).join('').toUpperCase(); }
-        }
-        if(v){ inp.value = v; inp.setAttribute('data-state','ok'); }
-      }catch(e){}
-    };
-    pick('bg', iBg); pick('surface', iSurf); pick('accent', iAcc);
-  };
-  refreshTuneHook = refreshTune;
-  tune.appendChild(tRow);
-  const tSave = document.createElement('button');
-  tSave.type = 'button';
-  tSave.className = 'glass-btn';
-  tSave.textContent = T('Save this palette');
-  tSave.addEventListener('click', () => {
-    const ok = v => /^#[0-9a-fA-F]{6}$/.test(String(v || '').trim());
-    const bg = iBg.value.trim(), sf = iSurf.value.trim(), ac = iAcc.value.trim();
-    if(!ok(bg) || !ok(sf) || !ok(ac)){ toastMsg(T('Each value is a hex colour like #141418.')); return; }
-    SET.paletteCustom = { id: String(SET.palette || 'graphite'), bg: bg, surface: sf, accent: ac };
-    setSave();
-    try{ applyPalette(); }catch(e){}
-    toastMsg(T('Saved as your palette'));
-  });
-  const tReset = document.createElement('button');
-  tReset.type = 'button';
-  tReset.className = 'glass-btn quiet';
-  tReset.textContent = T('Back to the original');
-  tReset.addEventListener('click', () => {
-    SET.paletteCustom = null; setSave();
-    try{ applyPalette(); }catch(e){}
-    const cur = paletteNow();
-    if(cur){ iBg.value = cur.p.bg; iSurf.value = cur.p.surface; iAcc.value = cur.p.accent; }
-    toastMsg(T('Back to the original'));
-  });
-  tune.appendChild(tSave); tune.appendChild(tReset);
-  wrap.appendChild(tune);
-
-
 
   /* the dark-sidebar switch is gone: the rail follows the active theme, no separate control */
 
@@ -15508,7 +15277,6 @@ function themeKitBlock(){
     const needCommit = !!(c.preset || c.custom);
     apply.disabled = !needCommit; if(bAp) bAp.disabled = !needCommit;
     try{ syncDm(); }catch(e){}
-    try{ refreshTuneHook(); }catch(e){}
   };
   [surprise, reset, prev, apply].forEach(b => acts.appendChild(b));
   wrap.appendChild(acts);
