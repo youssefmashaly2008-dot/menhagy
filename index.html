@@ -10290,10 +10290,10 @@ function syncCopyEmpty(){
 
 /* ================= settings ================= */
 const SET_KEY = 'menhagy.settings.v1';
-const APP_VERSION = '5.22';
+const APP_VERSION = '5.23';
 /* build.sh replaces the placeholder below with a short hash of this file itself,
    so the number on screen cannot drift from the file he uploaded. */
-const BUILD_ID = '0903b8';
+const BUILD_ID = '529015';
 const SET_DEF = {
   name: '', grade: '3', track: 'sci-math', gov: '', initial: 'M', call: '',
   sciTab: true, botSci: true, botBio: true, botLit: true, branch: 'sci-math', theme: 'midnight', accent: '#8A93A5', chatFont: 1, density: 'comfy', radius: 16, glass: true, motion: true, palette: null,
@@ -17125,11 +17125,11 @@ function setUsernameControl(quiet){
     freeState = 'checking';
     paintRules();
     const seq = ++freeSeq;
-    fetch(base + '/rest/v1/usernames?select=name&name=eq.' + encodeURIComponent(v), { headers: sbHeaders() })
+    fetch(base + '/rest/v1/rpc/mn_username_taken', { method:'POST', headers: sbHeaders(), body: JSON.stringify({ p_name: v }) })
       .then(r => r.ok ? r.json() : null)
-      .then(rows => {
+      .then(taken => {
         if(seq !== freeSeq) return;
-        freeState = (Array.isArray(rows) && rows.length) ? 'taken' : 'free';
+        freeState = (taken === true) ? 'taken' : 'free';
         paintRules();
       })
       .catch(() => { if(seq === freeSeq){ freeState = 'idle'; paintRules(); } });
@@ -21360,9 +21360,9 @@ function profileStep(onDone){
     if(!unameCheck(v).ok){ paint(); return; }
     free = 'checking'; paint();
     const mine = ++seq;
-    fetch(sbBase() + '/rest/v1/usernames?select=name&name=eq.' + encodeURIComponent(v), { headers: sbHeaders() })
+    fetch(sbBase() + '/rest/v1/rpc/mn_username_taken', { method:'POST', headers: sbHeaders(), body: JSON.stringify({ p_name: v }) })
       .then(r => r.ok ? r.json() : null)
-      .then(rows => { if(mine !== seq) return; free = (Array.isArray(rows) && rows.length) ? 'taken' : 'free'; paint(); })
+      .then(taken => { if(mine !== seq) return; free = (taken === true) ? 'taken' : 'free'; paint(); })
       .catch(() => { if(mine === seq){ free = 'idle'; paint(); } });
   };
   un.addEventListener('input', () => { free = 'idle'; paint(); if(timer) clearTimeout(timer); timer = setTimeout(ask, 450); });
